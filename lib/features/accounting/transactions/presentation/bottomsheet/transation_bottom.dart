@@ -283,6 +283,14 @@ void showTransactionDetails(
                             label: 'ملاحظة',
                             value: trx.note!,
                           ),
+                        if (trx.expenseAmount > 0)
+                          _buildDetailTile(
+                            context,
+                            icon: Icons.price_change_outlined,
+                            label: 'تكاليف إضافية',
+                            value:
+                                '${(trx.expenseAmount / 100).toStringAsFixed(2)} ج.م',
+                          ),
                         if (trx.relatedTransactionId != null &&
                             trx.relatedTransactionId!.isNotEmpty)
                           _buildDetailTile(

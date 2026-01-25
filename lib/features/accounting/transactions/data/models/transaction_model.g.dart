@@ -30,6 +30,7 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       note: fields[9] as String?,
       relatedTransactionId: fields[11] as String?,
       loanTitle: fields[12] as String?,
+      expenseAmount: fields[13] as int? ?? 0,
     );
   }
 
@@ -62,7 +63,9 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       ..writeByte(11)
       ..write(obj.relatedTransactionId)
       ..writeByte(12)
-      ..write(obj.loanTitle);
+      ..write(obj.loanTitle)
+      ..writeByte(13)
+      ..write(obj.expenseAmount);
   }
 
   @override

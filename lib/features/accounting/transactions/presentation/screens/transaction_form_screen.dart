@@ -32,7 +32,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   TransactionType _type = TransactionType.pay;
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
+
   final TextEditingController _loanTitleController = TextEditingController();
+  final TextEditingController _expenseController = TextEditingController();
+  bool _isExpensePercentage = false;
   String? _selectedAccountId;
   String? _targetAccountId;
   String? _selectedCategoryId;
@@ -113,7 +116,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 ],
 
                 // Amount Card
+                // Amount Card
                 _buildAmountCard(),
+                const SizedBox(height: 16),
+
+                // Expense Card
+                _buildExpenseCard(),
                 const SizedBox(height: 16),
 
                 // Accounts
@@ -302,12 +310,117 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.zero,
                   ),
+                  onChanged: (_) => setState(() {}),
                 ),
               ),
               Text(
                 "ج.م",
                 style: TextStyles.font16BlackBold.copyWith(
                   color: appColors.primary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExpenseCard() {
+    final hasExpense =
+        _expenseController.text.isNotEmpty &&
+        (double.tryParse(_expenseController.text) ?? 0) > 0;
+    final expenseValue = double.tryParse(_expenseController.text) ?? 0;
+    final amountValue = double.tryParse(_amountController.text) ?? 0;
+    final calculatedExpense = _isExpensePercentage
+        ? (expenseValue * amountValue / 100)
+        : expenseValue;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            appColors.orange.withOpacity(0.1),
+            appColors.orange.withOpacity(0.05),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: appColors.orange.withOpacity(0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                "تكاليف إضافية",
+                style: TextStyles.font14BlackBold.copyWith(
+                  color: appColors.orange,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                "(اختياري)",
+                style: TextStyles.font12BlackLight.copyWith(
+                  color: appColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _expenseController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  style: TextStyles.font22BlackBlack.copyWith(
+                    color: appColors.textPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: "0.00",
+                    hintStyle: TextStyles.font22BlackBlack.copyWith(
+                      color: appColors.textSecondary.withOpacity(0.5),
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              if (_isExpensePercentage && hasExpense)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Text(
+                    "= ${calculatedExpense.toStringAsFixed(0)} ج.م",
+                    style: TextStyles.font14BlackMedium.copyWith(
+                      color: appColors.success,
+                    ),
+                  ),
+                ),
+              GestureDetector(
+                onTap: () => setState(
+                  () => _isExpensePercentage = !_isExpensePercentage,
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: appColors.orange.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    _isExpensePercentage ? "%" : "ج.م",
+                    style: TextStyles.font16BlackBold.copyWith(
+                      color: appColors.orange,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -837,12 +950,23 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       loanTitle: _loanTitleController.text.isNotEmpty
           ? _loanTitleController.text
           : null,
+      expenseAmount: _calculateExpense(amount * 100),
     );
 
     context.read<TransactionsBloc>().add(AddTransaction(transaction));
     context.read<AccountsBloc>().add(acc.LoadAccounts());
 
     Navigator.pop(context);
+  }
+
+  int _calculateExpense(double amountInCents) {
+    final val = double.tryParse(_expenseController.text) ?? 0.0;
+    if (val <= 0) return 0;
+    if (_isExpensePercentage) {
+      return (amountInCents * val / 100).toInt();
+    } else {
+      return (val * 100).toInt();
+    }
   }
 
   void _showErrorSnackBar(String message) {

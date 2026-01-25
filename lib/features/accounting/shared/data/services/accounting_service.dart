@@ -25,28 +25,30 @@ class AccountingService {
     final transactions = _transactionRepo.getAll();
 
     for (var t in transactions) {
+      final expense = t.expenseAmount;
+
       // 1. Expense / Pay
       if (t.type == TransactionType.pay && t.fromAccountId == accountId) {
-        balance -= t.amount;
+        balance -= (t.amount + expense);
       }
       // 2. Income / Gain
       else if (t.type == TransactionType.gain && t.toAccountId == accountId) {
-        balance += t.amount;
+        balance += (t.amount - expense);
       }
       // 3. Give Loan (Money leaves account)
       else if (t.type == TransactionType.giveLoan &&
           t.fromAccountId == accountId) {
-        balance -= t.amount;
+        balance -= (t.amount + expense);
       }
       // 4. Get Loan (Money enters account)
       else if (t.type == TransactionType.getLoan &&
           t.toAccountId == accountId) {
-        balance += t.amount;
+        balance += (t.amount - expense);
       }
       // 5. Account Transfer
       else if (t.type == TransactionType.accountTransfer) {
         if (t.fromAccountId == accountId) {
-          balance -= t.amount;
+          balance -= (t.amount + expense);
         } else if (t.toAccountId == accountId) {
           balance += t.amount;
         }
@@ -54,22 +56,22 @@ class AccountingService {
       // 6. Pool to Account
       else if (t.type == TransactionType.poolToAccountTransfer &&
           t.toAccountId == accountId) {
-        balance += t.amount;
+        balance += (t.amount - expense);
       }
       // 7. Account to Pool
       else if (t.type == TransactionType.accountToPoolTransfer &&
           t.fromAccountId == accountId) {
-        balance -= t.amount;
+        balance -= (t.amount + expense);
       }
       // 8. Repay Loan (Money enters account)
       else if (t.type == TransactionType.repayLoan &&
           t.toAccountId == accountId) {
-        balance += t.amount;
+        balance += (t.amount - expense);
       }
       // 9. Collect Loan (Money enters account when collecting from someone)
       else if (t.type == TransactionType.collectLoan &&
           t.toAccountId == accountId) {
-        balance += t.amount;
+        balance += (t.amount - expense);
       }
     }
     return balance;
@@ -88,7 +90,7 @@ class AccountingService {
         if (t.type == TransactionType.accountToPoolTransfer) {
           balance += t.amount;
         } else if (t.type == TransactionType.poolToAccountTransfer) {
-          balance -= t.amount;
+          balance -= (t.amount + (t.expenseAmount));
         }
       }
     }

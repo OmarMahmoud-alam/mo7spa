@@ -70,6 +70,9 @@ class TransactionModel extends Equatable {
   @HiveField(12)
   final String? loanTitle; // Optional title/name for loan transactions
 
+  @HiveField(13)
+  final int expenseAmount;
+
   const TransactionModel({
     required this.id,
     required this.type,
@@ -84,6 +87,7 @@ class TransactionModel extends Equatable {
     this.note,
     this.relatedTransactionId,
     this.loanTitle,
+    this.expenseAmount = 0,
   });
 
   @override
@@ -101,6 +105,7 @@ class TransactionModel extends Equatable {
     createdAt,
     relatedTransactionId,
     loanTitle,
+    expenseAmount,
   ];
 
   TransactionModel copyWith({
@@ -117,6 +122,7 @@ class TransactionModel extends Equatable {
     DateTime? createdAt,
     String? loanTitle,
     String? relatedTransactionId,
+    int? expenseAmount,
   }) {
     return TransactionModel(
       id: id ?? this.id,
@@ -132,6 +138,7 @@ class TransactionModel extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       relatedTransactionId: relatedTransactionId ?? this.relatedTransactionId,
       loanTitle: loanTitle ?? this.loanTitle,
+      expenseAmount: expenseAmount ?? this.expenseAmount,
     );
   }
 
@@ -150,6 +157,7 @@ class TransactionModel extends Equatable {
       note: json['note'] as String?,
       relatedTransactionId: json['relatedTransactionId'] as String?,
       loanTitle: json['loanTitle'] as String?,
+      expenseAmount: json['expenseAmount'] as int? ?? 0,
     );
   }
 
@@ -168,6 +176,7 @@ class TransactionModel extends Equatable {
       'note': note,
       'relatedTransactionId': relatedTransactionId,
       'loanTitle': loanTitle,
+      'expenseAmount': expenseAmount,
     };
   }
 }
