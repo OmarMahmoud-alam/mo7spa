@@ -7,6 +7,8 @@ import '../../data/services/backup_service.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/screens/categories_screen.dart';
 import 'package:mo7spa/features/accounting/pools/presentation/screens/pools_screen.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
+import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
+import 'package:mo7spa/features/accounting/shared/presentation/screens/accounting_defaults_screen.dart';
 import 'package:mo7spa/core/utils/locator.dart';
 
 class AccountingSettingsScreen extends StatelessWidget {
@@ -55,6 +57,31 @@ class AccountingSettingsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // General Section
+            _buildSectionHeader("الإعدادات العامة"),
+            const SizedBox(height: 12),
+            _buildSettingsCard([
+              _buildSettingItem(
+                icon: Icons.tune_rounded,
+                iconColor: appColors.primary,
+                title: "الحسابات الافتراضية",
+                subtitle: "تخصيص الحسابات الافتراضية للدفع والتحويل",
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BlocProvider.value(
+                        value: locator<AccountsBloc>(),
+                        child: const AccountingDefaultsScreen(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ]),
+
+            const SizedBox(height: 24),
+
             // Management Section
             _buildSectionHeader("الإدارة"),
             const SizedBox(height: 12),
@@ -188,7 +215,7 @@ class AccountingSettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_left_rounded, color: appColors.textSecondary),
+            Icon(Icons.chevron_right_rounded, color: appColors.textSecondary),
           ],
         ),
       ),

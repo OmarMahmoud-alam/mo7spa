@@ -19,6 +19,8 @@ import 'package:mo7spa/features/accounting/transactions/presentation/widgets/tra
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_form_fields.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_save_button.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/subcategory_search_sheet.dart';
+import 'package:mo7spa/core/utils/locator.dart';
+import 'package:mo7spa/core/services/storage_service.dart';
 
 class TransactionFormScreen extends StatefulWidget {
   const TransactionFormScreen({
@@ -47,6 +49,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   String? _selectedSubCategoryId;
   String? _selectedLoanId;
   DateTime _selectedDate = DateTime.now();
+  String? _defaultPayId;
+  String? _defaultGainId;
+  List<Map<String, String>> _favoriteTransfers = [];
 
   @override
   void initState() {
@@ -57,6 +62,32 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (widget.initialLoanId != null) {
       _selectedLoanId = widget.initialLoanId;
     }
+    _loadDefaults();
+  }
+
+  Future<void> _loadDefaults() async {
+    final storage = locator<StorageService>();
+    final pay = await storage.getData(key: 'default_pay_account_id');
+    final gain = await storage.getData(key: 'default_gain_account_id');
+    final transfers = await storage.getData(key: 'favorite_transfers');
+
+    if (!mounted) return;
+    setState(() {
+      _defaultPayId = pay;
+      _defaultGainId = gain;
+      if (transfers != null) {
+        _favoriteTransfers = List<Map<String, String>>.from(
+          (transfers as List).map((item) => Map<String, String>.from(item)),
+        );
+      }
+
+      // Apply Initial Defaults
+      if (_type == TransactionType.pay && _selectedAccountId == null) {
+        _selectedAccountId = _defaultPayId;
+      } else if (_type == TransactionType.gain && _targetAccountId == null) {
+        _targetAccountId = _defaultGainId;
+      }
+    });
   }
 
   @override
@@ -84,6 +115,20 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     setState(() {
                       _type = type;
                       _selectedLoanId = null;
+
+                      // Apply Defaults
+                      if (_type == TransactionType.pay) {
+                        _selectedAccountId = _defaultPayId;
+                        _targetAccountId = null;
+                      } else if (_type == TransactionType.gain) {
+                        _selectedAccountId = null;
+                        _targetAccountId = _defaultGainId;
+                      } else if (_type == TransactionType.accountTransfer &&
+                          _favoriteTransfers.isNotEmpty) {
+                        // Default to the first favorite transfer
+                        _selectedAccountId = _favoriteTransfers.first['from'];
+                        _targetAccountId = _favoriteTransfers.first['to'];
+                      }
                     });
                   },
                 ),
