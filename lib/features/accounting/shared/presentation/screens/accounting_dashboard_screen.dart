@@ -19,6 +19,7 @@ import 'accounting_settings_screen.dart';
 import 'package:mo7spa/features/accounting/analysis/presentation/screens/analysis_screen.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/all_transactions_screen.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_card.dart';
 import 'package:intl/intl.dart';
 
 class AccountingDashboardScreen extends StatefulWidget {
@@ -114,7 +115,16 @@ class _AccountingDashboardScreenState extends State<AccountingDashboardScreen> {
                         builder: (_) => MultiBlocProvider(
                           providers: [
                             BlocProvider.value(
+                              value: context.read<TransactionsBloc>(),
+                            ),
+                            BlocProvider.value(
+                              value: context.read<AccountsBloc>(),
+                            ),
+                            BlocProvider.value(
                               value: context.read<CategoriesBloc>(),
+                            ),
+                            BlocProvider.value(
+                              value: context.read<PoolsBloc>(),
                             ),
                           ],
                           child: const AllTransactionsScreen(),
@@ -383,6 +393,7 @@ class _AccountingDashboardScreenState extends State<AccountingDashboardScreen> {
                     BlocProvider.value(value: context.read<AccountsBloc>()),
                     BlocProvider.value(value: context.read<TransactionsBloc>()),
                     BlocProvider.value(value: context.read<CategoriesBloc>()),
+                    BlocProvider.value(value: context.read<PoolsBloc>()),
                   ],
                   child: TransactionFormScreen(initialType: type),
                 ),
@@ -438,7 +449,18 @@ class _AccountingDashboardScreenState extends State<AccountingDashboardScreen> {
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final t = recentTransactions[index];
-              return _buildTransactionCard(context, t);
+              return TransactionCard(
+                transaction: t,
+                onTap: () {
+                  showTransactionDetails(
+                    context,
+                    t,
+                    accounts: context.read<AccountsBloc>().getAll(),
+                    categories: context.read<CategoriesBloc>().getAll(),
+                    pools: context.read<PoolsBloc>().getAll(),
+                  );
+                },
+              );
             },
           );
         }
@@ -450,126 +472,6 @@ class _AccountingDashboardScreenState extends State<AccountingDashboardScreen> {
         );
       },
     );
-  }
-
-  Widget _buildTransactionCard(BuildContext context, TransactionModel t) {
-    final isPositive =
-        t.type == TransactionType.gain ||
-        t.type == TransactionType.getLoan ||
-        t.type == TransactionType.collectLoan ||
-        t.type == TransactionType.poolToAccountTransfer;
-
-    final color = isPositive ? appColors.success : appColors.error;
-
-    return GestureDetector(
-      onTap: () {
-        showTransactionDetails(
-          context,
-          t,
-          accounts: context.read<AccountsBloc>().getAll(),
-          categories: context.read<CategoriesBloc>().getAll(),
-          pools: context.read<PoolsBloc>().getAll(),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: appColors.cardBackground,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: appColors.shadow.withOpacity(0.06),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [color.withOpacity(0.15), color.withOpacity(0.05)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                isPositive
-                    ? Icons.arrow_downward_rounded
-                    : Icons.arrow_upward_rounded,
-                color: color,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    (t.note?.isEmpty ?? true) ? _getTypeLabel(t.type) : t.note!,
-                    style: TextStyles.font14BlackBold.copyWith(
-                      color: appColors.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    DateFormat('dd MMM yyyy', 'ar').format(t.date),
-                    style: TextStyles.font12BlackLight.copyWith(
-                      color: appColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  "${isPositive ? '+' : '-'}${NumberFormat('#,##0.00', 'en').format(t.amount / 100)}",
-                  style: TextStyles.font14BlackBold.copyWith(color: color),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "ج.م",
-                  style: TextStyles.font12BlackLight.copyWith(
-                    color: appColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _getTypeLabel(TransactionType type) {
-    switch (type) {
-      case TransactionType.pay:
-        return "صرف";
-      case TransactionType.gain:
-        return "إيراد";
-      case TransactionType.accountTransfer:
-        return "تحويل";
-      case TransactionType.getLoan:
-        return "استلام قرض";
-      case TransactionType.giveLoan:
-        return "إعطاء قرض";
-      case TransactionType.repayLoan:
-        return "سداد قرض";
-      case TransactionType.collectLoan:
-        return "تحصيل قرض";
-      case TransactionType.accountToPoolTransfer:
-        return "إيداع في صندوق";
-      case TransactionType.poolToAccountTransfer:
-        return "سحب من صندوق";
-    }
   }
 
   Widget _buildEmptyState() {

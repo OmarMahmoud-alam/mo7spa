@@ -7,6 +7,9 @@ import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_card.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/bottomsheet/transation_bottom.dart';
+import 'package:mo7spa/features/accounting/pools/presentation/blocs/pools_bloc.dart';
 
 class AllTransactionsScreen extends StatefulWidget {
   const AllTransactionsScreen({super.key});
@@ -859,111 +862,23 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
                 padding: EdgeInsets.only(
                   bottom: i < dayTransactions.length - 1 ? 8 : 0,
                 ),
-                child: _buildTransactionCard(t),
+                child: TransactionCard(
+                  transaction: t,
+                  onTap: () {
+                    showTransactionDetails(
+                      context,
+                      t,
+                      accounts: context.read<AccountsBloc>().getAll(),
+                      categories: context.read<CategoriesBloc>().getAll(),
+                      pools: context.read<PoolsBloc>().getAll(),
+                    );
+                  },
+                ),
               );
             }),
           ],
         );
       },
-    );
-  }
-
-  Widget _buildTransactionCard(TransactionModel t) {
-    final isPositive =
-        t.type == TransactionType.gain ||
-        t.type == TransactionType.getLoan ||
-        t.type == TransactionType.collectLoan ||
-        t.type == TransactionType.poolToAccountTransfer;
-
-    final color = isPositive ? appColors.success : appColors.error;
-    final amount = (t.amount / 100).toStringAsFixed(2);
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [color.withOpacity(0.15), color.withOpacity(0.05)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              isPositive
-                  ? Icons.arrow_downward_rounded
-                  : Icons.arrow_upward_rounded,
-              color: color,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  t.note ?? _getTypeLabel(t.type),
-                  style: TextStyles.font14BlackBold.copyWith(
-                    color: appColors.textPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    _getTypeLabel(t.type),
-                    style: TextStyles.font12BlackLight.copyWith(
-                      color: color,
-                      fontSize: 10,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                "${isPositive ? '+' : '-'}$amount",
-                style: TextStyles.font14BlackBold.copyWith(color: color),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                "ج.م",
-                style: TextStyles.font12BlackLight.copyWith(
-                  color: appColors.textSecondary,
-                  fontSize: 10,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
