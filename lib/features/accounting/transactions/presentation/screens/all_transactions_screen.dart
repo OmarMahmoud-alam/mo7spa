@@ -183,6 +183,10 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
         return "إيداع صندوق";
       case TransactionType.poolToAccountTransfer:
         return "سحب صندوق";
+      case TransactionType.gameyaPayment:
+        return "دفعة جمعية";
+      case TransactionType.gameyaIncome:
+        return "استلام جمعية";
     }
   }
 

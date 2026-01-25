@@ -27,6 +27,10 @@ enum TransactionType {
   repayLoan, // I pay back a loan I took
   @HiveField(8)
   collectLoan, // I get back money I lent
+  @HiveField(9)
+  gameyaPayment, // Monthly Gam'eya payment (expense)
+  @HiveField(10)
+  gameyaIncome, // Receiving amount on my turn (income)
 }
 
 @HiveType(typeId: AccountingHiveTypes.transaction)
@@ -70,8 +74,11 @@ class TransactionModel extends Equatable {
   @HiveField(12)
   final String? loanTitle; // Optional title/name for loan transactions
 
-  @HiveField(13)
+  @HiveField(13, defaultValue: 0)
   final int expenseAmount;
+
+  @HiveField(14)
+  final String? gameyaId; // Reference to related Gam'eya
 
   const TransactionModel({
     required this.id,
@@ -88,6 +95,7 @@ class TransactionModel extends Equatable {
     this.relatedTransactionId,
     this.loanTitle,
     this.expenseAmount = 0,
+    this.gameyaId,
   });
 
   @override
@@ -106,6 +114,7 @@ class TransactionModel extends Equatable {
     relatedTransactionId,
     loanTitle,
     expenseAmount,
+    gameyaId,
   ];
 
   TransactionModel copyWith({
@@ -123,6 +132,7 @@ class TransactionModel extends Equatable {
     String? loanTitle,
     String? relatedTransactionId,
     int? expenseAmount,
+    String? gameyaId,
   }) {
     return TransactionModel(
       id: id ?? this.id,
@@ -139,6 +149,7 @@ class TransactionModel extends Equatable {
       relatedTransactionId: relatedTransactionId ?? this.relatedTransactionId,
       loanTitle: loanTitle ?? this.loanTitle,
       expenseAmount: expenseAmount ?? this.expenseAmount,
+      gameyaId: gameyaId ?? this.gameyaId,
     );
   }
 
@@ -158,6 +169,7 @@ class TransactionModel extends Equatable {
       relatedTransactionId: json['relatedTransactionId'] as String?,
       loanTitle: json['loanTitle'] as String?,
       expenseAmount: json['expenseAmount'] as int? ?? 0,
+      gameyaId: json['gameyaId'] as String?,
     );
   }
 
@@ -177,6 +189,7 @@ class TransactionModel extends Equatable {
       'relatedTransactionId': relatedTransactionId,
       'loanTitle': loanTitle,
       'expenseAmount': expenseAmount,
+      'gameyaId': gameyaId,
     };
   }
 }

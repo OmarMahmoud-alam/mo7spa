@@ -30,14 +30,15 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       note: fields[9] as String?,
       relatedTransactionId: fields[11] as String?,
       loanTitle: fields[12] as String?,
-      expenseAmount: fields[13] as int? ?? 0,
+      expenseAmount: fields[13] == null ? 0 : (fields[13] as num).toInt(),
+      gameyaId: fields[14] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, TransactionModel obj) {
     writer
-      ..writeByte(13)
+      ..writeByte(15)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -65,7 +66,9 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       ..writeByte(12)
       ..write(obj.loanTitle)
       ..writeByte(13)
-      ..write(obj.expenseAmount);
+      ..write(obj.expenseAmount)
+      ..writeByte(14)
+      ..write(obj.gameyaId);
   }
 
   @override
@@ -104,6 +107,10 @@ class TransactionTypeAdapter extends TypeAdapter<TransactionType> {
         return TransactionType.repayLoan;
       case 8:
         return TransactionType.collectLoan;
+      case 9:
+        return TransactionType.gameyaPayment;
+      case 10:
+        return TransactionType.gameyaIncome;
       default:
         return TransactionType.pay;
     }
@@ -138,6 +145,12 @@ class TransactionTypeAdapter extends TypeAdapter<TransactionType> {
         break;
       case TransactionType.collectLoan:
         writer.writeByte(8);
+        break;
+      case TransactionType.gameyaPayment:
+        writer.writeByte(9);
+        break;
+      case TransactionType.gameyaIncome:
+        writer.writeByte(10);
         break;
     }
   }

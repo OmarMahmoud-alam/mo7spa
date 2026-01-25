@@ -73,6 +73,16 @@ class AccountingService {
           t.toAccountId == accountId) {
         balance += (t.amount - expense);
       }
+      // 10. Gam'eya Payment (expense - money leaves account)
+      else if (t.type == TransactionType.gameyaPayment &&
+          t.fromAccountId == accountId) {
+        balance -= t.amount;
+      }
+      // 11. Gam'eya Income (money enters account on my turn)
+      else if (t.type == TransactionType.gameyaIncome &&
+          t.toAccountId == accountId) {
+        balance += t.amount;
+      }
     }
     return balance;
   }

@@ -11,12 +11,15 @@ import 'transactions/presentation/blocs/transactions_bloc.dart';
 import 'categories/presentation/blocs/categories_bloc.dart';
 import 'pools/presentation/blocs/pools_bloc.dart';
 import 'analysis/presentation/blocs/analysis_bloc.dart';
+import 'gameya/data/repositories/gameya_repository.dart';
+import 'gameya/presentation/blocs/gameya_bloc.dart';
 
 import 'package:hive_ce/hive.dart';
 import 'accounts/data/models/account_model.dart';
 import 'categories/data/models/category_model.dart';
 import 'pools/data/models/pool_model.dart';
 import 'transactions/data/models/transaction_model.dart';
+import 'gameya/data/models/gameya_model.dart';
 
 Future<void> setupAccounting(GetIt locator) async {
   locator.registerLazySingleton<AccountRepository>(() => AccountRepository());
@@ -25,6 +28,7 @@ Future<void> setupAccounting(GetIt locator) async {
   locator.registerLazySingleton<TransactionRepository>(
     () => TransactionRepository(),
   );
+  locator.registerLazySingleton<GameyaRepository>(() => GameyaRepository());
 
   locator.registerLazySingleton(
     () => BackupService(
@@ -68,6 +72,12 @@ Future<void> setupAccounting(GetIt locator) async {
       accountRepo: locator<AccountRepository>(),
     ),
   );
+  locator.registerFactory(
+    () => GameyaBloc(
+      gameyaRepo: locator<GameyaRepository>(),
+      transactionRepo: locator<TransactionRepository>(),
+    ),
+  );
 }
 
 Future<void> initAccountingRepositories() async {
@@ -79,9 +89,11 @@ Future<void> initAccountingRepositories() async {
   Hive.registerAdapter(PoolModelAdapter());
   Hive.registerAdapter(TransactionModelAdapter());
   Hive.registerAdapter(TransactionTypeAdapter());
+  Hive.registerAdapter(GameyaModelAdapter());
 
   await GetIt.I<AccountRepository>().init();
   await GetIt.I<CategoryRepository>().init();
   await GetIt.I<TransactionRepository>().init();
   await GetIt.I<PoolRepository>().init();
+  await GetIt.I<GameyaRepository>().init();
 }

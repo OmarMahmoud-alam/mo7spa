@@ -21,6 +21,8 @@ import 'package:mo7spa/features/accounting/transactions/presentation/screens/all
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_card.dart';
 import 'package:intl/intl.dart';
+import 'package:mo7spa/features/accounting/gameya/presentation/screens/gameya_screen.dart';
+import 'package:mo7spa/features/accounting/gameya/presentation/blocs/gameya_bloc.dart';
 
 class AccountingDashboardScreen extends StatefulWidget {
   const AccountingDashboardScreen({super.key});
@@ -367,6 +369,30 @@ class _AccountingDashboardScreenState extends State<AccountingDashboardScreen> {
             Icons.swap_horiz_rounded,
             appColors.blue,
             TransactionType.accountTransfer,
+          ),
+          _actionButton(
+            context,
+            "الجمعيات",
+            Icons.groups_rounded,
+            appColors.purple,
+            TransactionType.gameyaPayment,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => MultiBlocProvider(
+                    providers: [
+                      BlocProvider(
+                        create: (_) =>
+                            locator<GameyaBloc>()..add(LoadGameyas()),
+                      ),
+                      BlocProvider.value(value: context.read<AccountsBloc>()),
+                    ],
+                    child: const GameyaScreen(),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),

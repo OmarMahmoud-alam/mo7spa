@@ -63,6 +63,10 @@ void showTransactionDetails(
       case TransactionType.accountToPoolTransfer:
       case TransactionType.poolToAccountTransfer:
         return Colors.purple;
+      case TransactionType.gameyaPayment:
+        return Colors.deepOrange;
+      case TransactionType.gameyaIncome:
+        return Colors.green;
     }
   }
 
@@ -87,6 +91,10 @@ void showTransactionDetails(
         return 'تحويل للجمعيه';
       case TransactionType.poolToAccountTransfer:
         return 'سحب من الجمعيه';
+      case TransactionType.gameyaPayment:
+        return 'دفعة جمعية';
+      case TransactionType.gameyaIncome:
+        return 'استلام جمعية';
     }
   }
 
@@ -109,6 +117,10 @@ void showTransactionDetails(
         return Icons.savings_rounded;
       case TransactionType.poolToAccountTransfer:
         return Icons.account_balance_wallet_rounded;
+      case TransactionType.gameyaPayment:
+        return Icons.groups_rounded;
+      case TransactionType.gameyaIncome:
+        return Icons.celebration_rounded;
     }
   }
 
