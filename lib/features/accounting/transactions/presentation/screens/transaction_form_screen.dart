@@ -32,6 +32,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   TransactionType _type = TransactionType.pay;
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
+  final TextEditingController _loanTitleController = TextEditingController();
   String? _selectedAccountId;
   String? _targetAccountId;
   String? _selectedCategoryId;
@@ -118,6 +119,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 // Accounts
                 _buildAccountSelectors(),
                 const SizedBox(height: 16),
+
+                // Loan Title (Only for getLoan/giveLoan)
+                if (_type == TransactionType.getLoan ||
+                    _type == TransactionType.giveLoan) ...[
+                  _buildLoanTitleField(),
+                  const SizedBox(height: 16),
+                ],
 
                 // Category (Only for Pay/Gain)
                 if (_type == TransactionType.pay ||
@@ -656,6 +664,39 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     );
   }
 
+  Widget _buildLoanTitleField() {
+    return Container(
+      decoration: BoxDecoration(
+        color: appColors.cardBackground,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: appColors.shadow.withOpacity(0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: TextField(
+        controller: _loanTitleController,
+        decoration: InputDecoration(
+          labelText: "اسم القرض (اختياري)",
+          labelStyle: TextStyles.font14BlackMedium.copyWith(
+            color: appColors.textSecondary,
+          ),
+          prefixIcon: Icon(Icons.label_outline, color: appColors.primary),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: appColors.cardBackground,
+          contentPadding: const EdgeInsets.all(16),
+        ),
+      ),
+    );
+  }
+
   Widget _buildNoteField() {
     return Container(
       decoration: BoxDecoration(
@@ -793,6 +834,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       subCategoryId: _selectedSubCategoryId,
       note: _noteController.text,
       relatedTransactionId: _selectedLoanId,
+      loanTitle: _loanTitleController.text.isNotEmpty
+          ? _loanTitleController.text
+          : null,
     );
 
     context.read<TransactionsBloc>().add(AddTransaction(transaction));

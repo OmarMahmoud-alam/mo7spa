@@ -29,13 +29,14 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       subCategoryId: fields[8] as String?,
       note: fields[9] as String?,
       relatedTransactionId: fields[11] as String?,
+      loanTitle: fields[12] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, TransactionModel obj) {
     writer
-      ..writeByte(12)
+      ..writeByte(13)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -59,7 +60,9 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       ..writeByte(10)
       ..write(obj.createdAt)
       ..writeByte(11)
-      ..write(obj.relatedTransactionId);
+      ..write(obj.relatedTransactionId)
+      ..writeByte(12)
+      ..write(obj.loanTitle);
   }
 
   @override
@@ -108,22 +111,31 @@ class TransactionTypeAdapter extends TypeAdapter<TransactionType> {
     switch (obj) {
       case TransactionType.pay:
         writer.writeByte(0);
+        break;
       case TransactionType.gain:
         writer.writeByte(1);
+        break;
       case TransactionType.giveLoan:
         writer.writeByte(2);
+        break;
       case TransactionType.getLoan:
         writer.writeByte(3);
+        break;
       case TransactionType.accountTransfer:
         writer.writeByte(4);
+        break;
       case TransactionType.poolToAccountTransfer:
         writer.writeByte(5);
+        break;
       case TransactionType.accountToPoolTransfer:
         writer.writeByte(6);
+        break;
       case TransactionType.repayLoan:
         writer.writeByte(7);
+        break;
       case TransactionType.collectLoan:
         writer.writeByte(8);
+        break;
     }
   }
 

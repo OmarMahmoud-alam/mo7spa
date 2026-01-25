@@ -61,10 +61,8 @@ class CategoryModelAdapter extends TypeAdapter<CategoryModel> {
       name: fields[1] as String,
       color: (fields[2] as num).toInt(),
       iconPoint: fields[3] as IconData,
-      isActive: fields[4] == null ? true : fields[4] as bool,
-      subCategories: fields[5] == null
-          ? const []
-          : (fields[5] as List).cast<SubCategoryModel>(),
+      isActive: fields[4] as bool,
+      subCategories: (fields[5] as List).cast<SubCategoryModel>(),
     );
   }
 

@@ -224,7 +224,7 @@ class _LoansScreenState extends State<LoansScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      loan.note ?? "قرض بدون عنوان",
+                      loan.loanTitle ?? "",
                       style: TextStyles.font14BlackBold.copyWith(
                         color: appColors.textPrimary,
                       ),

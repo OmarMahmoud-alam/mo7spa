@@ -67,6 +67,9 @@ class TransactionModel extends Equatable {
   @HiveField(11)
   final String? relatedTransactionId; // For linking loan repayments to the original loan transaction
 
+  @HiveField(12)
+  final String? loanTitle; // Optional title/name for loan transactions
+
   const TransactionModel({
     required this.id,
     required this.type,
@@ -80,6 +83,7 @@ class TransactionModel extends Equatable {
     this.subCategoryId,
     this.note,
     this.relatedTransactionId,
+    this.loanTitle,
   });
 
   @override
@@ -96,6 +100,7 @@ class TransactionModel extends Equatable {
     note,
     createdAt,
     relatedTransactionId,
+    loanTitle,
   ];
 
   TransactionModel copyWith({
@@ -110,6 +115,7 @@ class TransactionModel extends Equatable {
     String? subCategoryId,
     String? note,
     DateTime? createdAt,
+    String? loanTitle,
     String? relatedTransactionId,
   }) {
     return TransactionModel(
@@ -125,6 +131,7 @@ class TransactionModel extends Equatable {
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
       relatedTransactionId: relatedTransactionId ?? this.relatedTransactionId,
+      loanTitle: loanTitle ?? this.loanTitle,
     );
   }
 
@@ -142,6 +149,7 @@ class TransactionModel extends Equatable {
       subCategoryId: json['subCategoryId'] as String?,
       note: json['note'] as String?,
       relatedTransactionId: json['relatedTransactionId'] as String?,
+      loanTitle: json['loanTitle'] as String?,
     );
   }
 
@@ -159,6 +167,7 @@ class TransactionModel extends Equatable {
       'subCategoryId': subCategoryId,
       'note': note,
       'relatedTransactionId': relatedTransactionId,
+      'loanTitle': loanTitle,
     };
   }
 }
