@@ -6,8 +6,23 @@ import 'package:mo7spa/features/accounting/categories/presentation/blocs/categor
     as cat;
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 
-class CategoriesScreen extends StatelessWidget {
+class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
+
+  @override
+  State<CategoriesScreen> createState() => _CategoriesScreenState();
+}
+
+class _CategoriesScreenState extends State<CategoriesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _onLoadCategories();
+  }
+
+  void _onLoadCategories() {
+    context.read<cat.CategoriesBloc>().add(cat.LoadCategories());
+  }
 
   @override
   Widget build(BuildContext context) {

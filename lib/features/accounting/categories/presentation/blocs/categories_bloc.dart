@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
@@ -83,6 +85,7 @@ class CategoriesBloc extends Bloc<CategoriesEvent, CategoriesState> {
     }
     try {
       final categories = _categoryRepo.getAll();
+      log("categories: $categories", name: "cat");
       emit(CategoriesLoaded(categories));
     } catch (e) {
       emit(CategoriesError(e.toString()));

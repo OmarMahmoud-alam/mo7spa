@@ -8,6 +8,7 @@ import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/features/accounting/accounting_injector.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
+import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'core/Router/logging_route_observer.dart';
@@ -26,7 +27,8 @@ Future<void> main() async {
   runZonedGuarded(
     () async {
       await SentryFlutter.init((options) {
-        options.dsn = 'https://9fc622f623da4d770b45e77d1ed7575a@o4510490109214720.ingest.de.sentry.io/4510490113671248';
+        options.dsn =
+            'https://9fc622f623da4d770b45e77d1ed7575a@o4510490109214720.ingest.de.sentry.io/4510490113671248';
       });
       WidgetsFlutterBinding.ensureInitialized();
       Bloc.observer = MyBlocObserver();
@@ -66,6 +68,7 @@ class MyApp extends StatelessWidget {
           BlocProvider(create: (context) => locator<GeneralCubit>()),
           BlocProvider(create: (context) => locator<AccountsBloc>()),
           BlocProvider(create: (context) => locator<TransactionsBloc>()),
+          BlocProvider(create: (context) => locator<CategoriesBloc>()),
           //   BlocProvider(create: (context) => AudioCubit()),
         ],
         child: BlocConsumer<GeneralCubit, GeneralState>(
@@ -97,7 +100,7 @@ class MyApp extends StatelessWidget {
               supportedLocales: AppLocalizations.supportedLocales,
               builder: (context, child) {
                 SystemChrome.setSystemUIOverlayStyle(
-                  (state.themeMode.isDark(context))
+                  !(state.themeMode.isDark(context))
                       ? SystemUiOverlayStyle.dark
                       : SystemUiOverlayStyle.light,
                 );

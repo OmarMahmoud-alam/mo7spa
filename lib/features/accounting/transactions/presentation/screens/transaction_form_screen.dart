@@ -73,6 +73,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       _selectedLoanId = widget.initialLoanId;
     }
     _loadDefaults();
+    _onLoadCategories();
+  }
+
+  void _onLoadCategories() {
+    context.read<cat.CategoriesBloc>().add(cat.LoadCategories());
   }
 
   Future<void> _loadDefaults() async {
@@ -538,7 +543,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     top: Radius.circular(24),
                   ),
                 ),
-                child: SubCategorySearchSheet(categories: categories),
+                child: SubCategorySearchSheet(),
               ),
             );
 
