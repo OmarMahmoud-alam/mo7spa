@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:mo7spa/features/accounting/shared/data/models/icon_model.dart';
+import 'package:mo7spa/features/accounting/transactions/data/models/transaction_split_model.dart';
 import 'package:mo7spa/features/accounting/shared/data/services/backup_service.dart';
 import 'accounts/data/repositories/account_repository.dart';
 import 'categories/data/repositories/category_repository.dart';
@@ -90,6 +91,7 @@ Future<void> initAccountingRepositories() async {
   Hive.registerAdapter(TransactionModelAdapter());
   Hive.registerAdapter(TransactionTypeAdapter());
   Hive.registerAdapter(GameyaModelAdapter());
+  Hive.registerAdapter(TransactionSplitAdapter());
 
   await GetIt.I<AccountRepository>().init();
   await GetIt.I<CategoryRepository>().init();

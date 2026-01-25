@@ -32,13 +32,15 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       loanTitle: fields[12] as String?,
       expenseAmount: fields[13] == null ? 0 : (fields[13] as num).toInt(),
       gameyaId: fields[14] as String?,
+      fromSplits: (fields[15] as List?)?.cast<TransactionSplit>(),
+      toSplits: (fields[16] as List?)?.cast<TransactionSplit>(),
     );
   }
 
   @override
   void write(BinaryWriter writer, TransactionModel obj) {
     writer
-      ..writeByte(15)
+      ..writeByte(17)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -68,7 +70,11 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       ..writeByte(13)
       ..write(obj.expenseAmount)
       ..writeByte(14)
-      ..write(obj.gameyaId);
+      ..write(obj.gameyaId)
+      ..writeByte(15)
+      ..write(obj.fromSplits)
+      ..writeByte(16)
+      ..write(obj.toSplits);
   }
 
   @override

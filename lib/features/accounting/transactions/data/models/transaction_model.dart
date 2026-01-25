@@ -1,6 +1,7 @@
 import 'package:hive_ce/hive.dart';
 import 'package:equatable/equatable.dart';
 import 'package:mo7spa/features/accounting/shared/data/models/hive_type_ids.dart';
+import 'package:mo7spa/features/accounting/transactions/data/models/transaction_split_model.dart';
 
 part 'transaction_model.g.dart';
 
@@ -80,6 +81,12 @@ class TransactionModel extends Equatable {
   @HiveField(14)
   final String? gameyaId; // Reference to related Gam'eya
 
+  @HiveField(15)
+  final List<TransactionSplit>? fromSplits;
+
+  @HiveField(16)
+  final List<TransactionSplit>? toSplits;
+
   const TransactionModel({
     required this.id,
     required this.type,
@@ -96,6 +103,8 @@ class TransactionModel extends Equatable {
     this.loanTitle,
     this.expenseAmount = 0,
     this.gameyaId,
+    this.fromSplits,
+    this.toSplits,
   });
 
   @override
@@ -114,7 +123,10 @@ class TransactionModel extends Equatable {
     relatedTransactionId,
     loanTitle,
     expenseAmount,
+    expenseAmount,
     gameyaId,
+    fromSplits,
+    toSplits,
   ];
 
   TransactionModel copyWith({
@@ -133,6 +145,8 @@ class TransactionModel extends Equatable {
     String? relatedTransactionId,
     int? expenseAmount,
     String? gameyaId,
+    List<TransactionSplit>? fromSplits,
+    List<TransactionSplit>? toSplits,
   }) {
     return TransactionModel(
       id: id ?? this.id,
@@ -150,6 +164,8 @@ class TransactionModel extends Equatable {
       loanTitle: loanTitle ?? this.loanTitle,
       expenseAmount: expenseAmount ?? this.expenseAmount,
       gameyaId: gameyaId ?? this.gameyaId,
+      fromSplits: fromSplits ?? this.fromSplits,
+      toSplits: toSplits ?? this.toSplits,
     );
   }
 
@@ -170,6 +186,12 @@ class TransactionModel extends Equatable {
       loanTitle: json['loanTitle'] as String?,
       expenseAmount: json['expenseAmount'] as int? ?? 0,
       gameyaId: json['gameyaId'] as String?,
+      fromSplits: (json['fromSplits'] as List?)
+          ?.map((e) => TransactionSplit.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      toSplits: (json['toSplits'] as List?)
+          ?.map((e) => TransactionSplit.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
   }
 
@@ -190,6 +212,8 @@ class TransactionModel extends Equatable {
       'loanTitle': loanTitle,
       'expenseAmount': expenseAmount,
       'gameyaId': gameyaId,
+      'fromSplits': fromSplits?.map((e) => e.toJson()).toList(),
+      'toSplits': toSplits?.map((e) => e.toJson()).toList(),
     };
   }
 }

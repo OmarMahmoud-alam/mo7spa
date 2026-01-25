@@ -9,6 +9,7 @@ import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_state.dart';
+import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 
 class AccountingDefaultsScreen extends StatefulWidget {
   const AccountingDefaultsScreen({super.key});
@@ -21,6 +22,10 @@ class AccountingDefaultsScreen extends StatefulWidget {
 class _AccountingDefaultsScreenState extends State<AccountingDefaultsScreen> {
   String? _defaultPayAccountId;
   String? _defaultGainAccountId;
+  String _defaultExpenseValue = "0";
+  bool _defaultExpenseIsPercentage = false;
+
+  Map<String, dynamic> _accountFees = {}; // key: "accountId_typeIndex"
   List<Map<String, String>> _favoriteTransfers = [];
   bool _isLoading = true;
 
@@ -28,6 +33,11 @@ class _AccountingDefaultsScreenState extends State<AccountingDefaultsScreen> {
   void initState() {
     super.initState();
     _loadDefaults();
+
+    final accountsBloc = context.read<AccountsBloc>();
+    if (accountsBloc.state is! AccountsLoaded) {
+      accountsBloc.add(LoadAccounts());
+    }
   }
 
   Future<void> _loadDefaults() async {
@@ -36,17 +46,26 @@ class _AccountingDefaultsScreenState extends State<AccountingDefaultsScreen> {
       final storage = locator<StorageService>();
       final payId = await storage.getData(key: 'default_pay_account_id');
       final gainId = await storage.getData(key: 'default_gain_account_id');
+      final expenseIsPerc = await storage.getData(
+        key: 'default_expense_is_percentage',
+      );
+      final accFees = await storage.getData(key: 'account_fees');
       final transfers = await storage.getData(key: 'favorite_transfers');
       print('Loading defaults1...');
 
       _defaultPayAccountId = payId;
       _defaultGainAccountId = gainId;
+      if (expenseIsPerc != null) _defaultExpenseIsPercentage = expenseIsPerc;
       print('Loading defaults2.5...');
 
       if (transfers != null) {
         _favoriteTransfers = List<Map<String, String>>.from(
           (transfers as List).map((item) => Map<String, String>.from(item)),
         );
+      }
+
+      if (accFees != null) {
+        _accountFees = Map<String, dynamic>.from(accFees);
       }
       print('Loading defaults2...');
 
@@ -74,6 +93,50 @@ class _AccountingDefaultsScreenState extends State<AccountingDefaultsScreen> {
     await locator<StorageService>().saveData(
       key: 'default_gain_account_id',
       value: id,
+    );
+  }
+
+  Future<void> _saveExpenseValue(String value) async {
+    setState(() => _defaultExpenseValue = value);
+    await locator<StorageService>().saveData(
+      key: 'default_expense_value',
+      value: value,
+    );
+  }
+
+  Future<void> _saveExpenseIsPercentage(bool isPercentage) async {
+    setState(() => _defaultExpenseIsPercentage = isPercentage);
+    await locator<StorageService>().saveData(
+      key: 'default_expense_is_percentage',
+      value: isPercentage,
+    );
+  }
+
+  Future<void> _addAccountFee(
+    String accountId,
+    TransactionType type,
+    String amount,
+    bool isPercentage,
+  ) async {
+    final key = "${accountId}_${type.index}";
+    final newFees = Map<String, dynamic>.from(_accountFees);
+    newFees[key] = {'amount': amount, 'isPercentage': isPercentage};
+
+    setState(() => _accountFees = newFees);
+    await locator<StorageService>().saveData(
+      key: 'account_fees',
+      value: newFees,
+    );
+  }
+
+  Future<void> _removeAccountFee(String key) async {
+    final newFees = Map<String, dynamic>.from(_accountFees);
+    newFees.remove(key);
+
+    setState(() => _accountFees = newFees);
+    await locator<StorageService>().saveData(
+      key: 'account_fees',
+      value: newFees,
     );
   }
 
@@ -178,6 +241,8 @@ class _AccountingDefaultsScreenState extends State<AccountingDefaultsScreen> {
                             onChanged: _saveGainAccount,
                           ),
                         ]),
+                        const SizedBox(height: 24),
+                        _buildAccountFeesSection(state.accounts),
                         const SizedBox(height: 24),
                         _buildTransferSection(state.accounts),
                       ],
@@ -534,6 +599,240 @@ class _AccountingDefaultsScreenState extends State<AccountingDefaultsScreen> {
         return DropdownMenuItem(value: a.id, child: Text(a.name));
       }).toList(),
       onChanged: onChanged,
+    );
+  }
+
+  Widget _buildAccountFeesSection(List<AccountModel> accounts) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _buildSectionHeader("مصاريف خاصة بالحسابات"),
+            IconButton(
+              onPressed: () => _showAddAccountFeeDialog(accounts),
+              icon: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: appColors.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(Icons.add, color: appColors.primary, size: 20),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_accountFees.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: appColors.cardBackground,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              "لا توجد إعدادات مخصصة",
+              style: TextStyles.font14BlackMedium.copyWith(
+                color: appColors.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _accountFees.length,
+            separatorBuilder: (ctx, index) => const SizedBox(height: 12),
+            itemBuilder: (ctx, index) {
+              final key = _accountFees.keys.elementAt(index);
+              final data = _accountFees[key];
+              final parts = key.split('_');
+              final accountId = parts[0];
+              final typeIndex = int.parse(parts[1]);
+              final type = TransactionType.values[typeIndex];
+
+              final account = accounts.firstWhere(
+                (a) => a.id == accountId,
+                orElse: () => AccountModel(
+                  id: 'unknown',
+                  name: '???',
+                  initialBalance: 0,
+                  currency: '',
+                  createdAt: DateTime.now(),
+                ),
+              );
+
+              return Container(
+                decoration: BoxDecoration(
+                  color: appColors.cardBackground,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: appColors.shadow.withOpacity(0.06),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: ListTile(
+                  title: Text(
+                    "${account.name} - ${_getTypeName(type)}",
+                    style: TextStyles.font14BlackBold,
+                  ),
+                  subtitle: Text(
+                    "${data['amount']} ${data['isPercentage'] ? '%' : 'ج.م'}",
+                    style: TextStyles.font12BlackLight,
+                  ),
+                  trailing: IconButton(
+                    icon: Icon(Icons.delete_outline, color: appColors.error),
+                    onPressed: () => _removeAccountFee(key),
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  String _getTypeName(TransactionType type) {
+    switch (type) {
+      case TransactionType.pay:
+        return "دفع";
+      case TransactionType.gain:
+        return "استلام";
+      case TransactionType.accountTransfer:
+        return "تحويل";
+      default:
+        return type.name;
+    }
+  }
+
+  void _showAddAccountFeeDialog(List<AccountModel> accounts) {
+    String? accountId;
+    TransactionType type = TransactionType.pay;
+    String amount = "0";
+    bool isPercentage = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setState) => Container(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+            left: 24,
+            right: 24,
+            top: 24,
+          ),
+          decoration: BoxDecoration(
+            color: appColors.cardBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text("إضافة مصروف مخصص", style: TextStyles.font18BlackBold),
+              const SizedBox(height: 24),
+              _buildDialogDropdown(
+                label: "الحساب",
+                value: accountId,
+                items: accounts,
+                onChanged: (val) => setState(() => accountId = val),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<TransactionType>(
+                value: type,
+                decoration: InputDecoration(
+                  labelText: "نوع المعاملة",
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  filled: true,
+                  fillColor: appColors.scaffoldBackground,
+                ),
+                items:
+                    [
+                          TransactionType.pay,
+                          TransactionType.gain,
+                          TransactionType.accountTransfer,
+                        ]
+                        .map(
+                          (t) => DropdownMenuItem(
+                            value: t,
+                            child: Text(_getTypeName(t)),
+                          ),
+                        )
+                        .toList(),
+                onChanged: (val) => setState(() => type = val!),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      initialValue: amount,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: "قيمة المصروف",
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onChanged: (val) => amount = val,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Row(
+                    children: [
+                      Text("نسبة؟"),
+                      Switch(
+                        value: isPercentage,
+                        onChanged: (val) => setState(() => isPercentage = val),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 32),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: accountId != null
+                      ? () {
+                          _addAccountFee(
+                            accountId!,
+                            type,
+                            amount,
+                            isPercentage,
+                          );
+                          Navigator.pop(ctx);
+                        }
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: appColors.primary,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    "حفظ",
+                    style: TextStyles.font16BlackBold.copyWith(
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

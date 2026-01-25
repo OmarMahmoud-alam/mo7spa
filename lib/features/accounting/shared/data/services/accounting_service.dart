@@ -27,6 +27,28 @@ class AccountingService {
     for (var t in transactions) {
       final expense = t.expenseAmount;
 
+      // New Splits Logic
+      bool handledBySplits = false;
+      if (t.fromSplits != null && t.fromSplits!.isNotEmpty) {
+        for (var s in t.fromSplits!) {
+          if (s.accountId == accountId) {
+            balance -= (s.amount + s.expenseAmount);
+          }
+        }
+        handledBySplits = true;
+      }
+      if (t.toSplits != null && t.toSplits!.isNotEmpty) {
+        for (var s in t.toSplits!) {
+          if (s.accountId == accountId) {
+            balance += (s.amount - s.expenseAmount);
+          }
+        }
+        handledBySplits = true;
+      }
+
+      if (handledBySplits) continue;
+
+      // Legacy Logic
       // 1. Expense / Pay
       if (t.type == TransactionType.pay && t.fromAccountId == accountId) {
         balance -= (t.amount + expense);

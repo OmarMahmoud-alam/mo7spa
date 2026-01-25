@@ -7,10 +7,12 @@ class TransactionAmountCard extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onChanged,
+    this.readOnly = false,
   });
 
   final TextEditingController controller;
   final VoidCallback? onChanged;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +43,7 @@ class TransactionAmountCard extends StatelessWidget {
             children: [
               Expanded(
                 child: TextField(
+                  readOnly: readOnly,
                   controller: controller,
                   keyboardType: TextInputType.number,
                   style: TextStyles.font22BlackBlack.copyWith(
