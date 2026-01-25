@@ -12,7 +12,13 @@ import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_
     as acc;
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart'
     as cat;
-import 'package:intl/intl.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_type_selector.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_amount_card.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_expense_card.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_date_picker.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_form_fields.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_save_button.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/subcategory_search_sheet.dart';
 
 class TransactionFormScreen extends StatefulWidget {
   const TransactionFormScreen({
@@ -32,7 +38,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   TransactionType _type = TransactionType.pay;
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
-
   final TextEditingController _loanTitleController = TextEditingController();
   final TextEditingController _expenseController = TextEditingController();
   bool _isExpensePercentage = false;
@@ -65,39 +70,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
         return Scaffold(
           backgroundColor: appColors.scaffoldBackground,
-          appBar: AppBar(
-            elevation: 0,
-            backgroundColor: Colors.transparent,
-            title: Text(
-              "معاملة جديدة",
-              style: TextStyles.font18BlackBold.copyWith(
-                color: appColors.textPrimary,
-              ),
-            ),
-            centerTitle: true,
-            leading: IconButton(
-              icon: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: appColors.cardBackground,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: [
-                    BoxShadow(
-                      color: appColors.shadow.withOpacity(0.1),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: appColors.textPrimary,
-                ),
-              ),
-              onPressed: () => Navigator.pop(context),
-            ),
-          ),
+          appBar: _buildAppBar(),
           body: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.all(16),
@@ -105,7 +78,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Transaction Type Selector
-                _buildTypeSelector(),
+                TransactionTypeSelector(
+                  selectedType: _type,
+                  onTypeChanged: (type) {
+                    setState(() {
+                      _type = type;
+                      _selectedLoanId = null;
+                    });
+                  },
+                ),
                 const SizedBox(height: 20),
 
                 // Loan Selector (If Repay/Collect)
@@ -116,12 +97,22 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 ],
 
                 // Amount Card
-                // Amount Card
-                _buildAmountCard(),
+                TransactionAmountCard(
+                  controller: _amountController,
+                  onChanged: () => setState(() {}),
+                ),
                 const SizedBox(height: 16),
 
                 // Expense Card
-                _buildExpenseCard(),
+                TransactionExpenseCard(
+                  controller: _expenseController,
+                  amountValue: double.tryParse(_amountController.text) ?? 0,
+                  isPercentage: _isExpensePercentage,
+                  onPercentageToggle: () => setState(
+                    () => _isExpensePercentage = !_isExpensePercentage,
+                  ),
+                  onChanged: () => setState(() {}),
+                ),
                 const SizedBox(height: 16),
 
                 // Accounts
@@ -131,7 +122,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 // Loan Title (Only for getLoan/giveLoan)
                 if (_type == TransactionType.getLoan ||
                     _type == TransactionType.giveLoan) ...[
-                  _buildLoanTitleField(),
+                  TransactionFormFields(
+                    loanTitleController: _loanTitleController,
+                    noteController: _noteController,
+                    showLoanTitle: true,
+                  ),
                   const SizedBox(height: 16),
                 ],
 
@@ -143,15 +138,27 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 ],
 
                 // Date Picker
-                _buildDatePicker(),
+                TransactionDatePicker(
+                  selectedDate: _selectedDate,
+                  onDateChanged: (date) => setState(() => _selectedDate = date),
+                ),
                 const SizedBox(height: 16),
 
-                // Note
-                _buildNoteField(),
-                const SizedBox(height: 32),
+                // Note (when not showing loan title)
+                if (_type != TransactionType.getLoan &&
+                    _type != TransactionType.giveLoan) ...[
+                  TransactionFormFields(
+                    noteController: _noteController,
+                    showLoanTitle: false,
+                  ),
+                  const SizedBox(height: 32),
+                ] else
+                  const SizedBox(height: 16),
 
                 // Save Button
-                _buildSaveButton(allTransactions),
+                TransactionSaveButton(
+                  onPressed: () => _submit(allTransactions),
+                ),
                 const SizedBox(height: 16),
               ],
             ),
@@ -161,271 +168,38 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     );
   }
 
-  Widget _buildTypeSelector() {
-    final types = [
-      (TransactionType.pay, "صرف", Icons.arrow_upward_rounded, appColors.error),
-      (
-        TransactionType.gain,
-        "إيراد",
-        Icons.arrow_downward_rounded,
-        appColors.success,
-      ),
-      (
-        TransactionType.accountTransfer,
-        "تحويل",
-        Icons.swap_horiz_rounded,
-        appColors.blue,
-      ),
-      (TransactionType.getLoan, "استلام قرض", Icons.money, appColors.orange),
-      (
-        TransactionType.giveLoan,
-        "إعطاء قرض",
-        Icons.monetization_on,
-        appColors.purple,
-      ),
-      (TransactionType.repayLoan, "سداد قرض", Icons.payment, appColors.error),
-      (
-        TransactionType.collectLoan,
-        "تحصيل قرض",
-        Icons.receipt,
-        appColors.success,
-      ),
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "نوع المعاملة",
-            style: TextStyles.font14BlackBold.copyWith(
-              color: appColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: types.map((t) {
-              final isSelected = _type == t.$1;
-              return InkWell(
-                onTap: () {
-                  setState(() {
-                    _type = t.$1;
-                    _selectedLoanId = null;
-                  });
-                },
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: isSelected
-                        ? LinearGradient(colors: [t.$4, t.$4.withOpacity(0.8)])
-                        : null,
-                    color: isSelected ? null : t.$4.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: t.$4.withOpacity(isSelected ? 0 : 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        t.$3,
-                        size: 18,
-                        color: isSelected ? Colors.white : t.$4,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        t.$2,
-                        style: TextStyles.font12BlackBold.copyWith(
-                          color: isSelected ? Colors.white : t.$4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAmountCard() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            appColors.primary.withOpacity(0.1),
-            appColors.primary.withOpacity(0.05),
-          ],
+  AppBar _buildAppBar() {
+    return AppBar(
+      elevation: 0,
+      backgroundColor: Colors.transparent,
+      title: Text(
+        "معاملة جديدة",
+        style: TextStyles.font18BlackBold.copyWith(
+          color: appColors.textPrimary,
         ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: appColors.primary.withOpacity(0.2)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "المبلغ",
-            style: TextStyles.font14BlackBold.copyWith(
-              color: appColors.primary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _amountController,
-                  keyboardType: TextInputType.number,
-                  style: TextStyles.font22BlackBlack.copyWith(
-                    color: appColors.textPrimary,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: "0.00",
-                    hintStyle: TextStyles.font22BlackBlack.copyWith(
-                      color: appColors.textSecondary.withOpacity(0.5),
-                    ),
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              Text(
-                "ج.م",
-                style: TextStyles.font16BlackBold.copyWith(
-                  color: appColors.primary,
-                ),
+      centerTitle: true,
+      leading: IconButton(
+        icon: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: appColors.cardBackground,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+              BoxShadow(
+                color: appColors.shadow.withOpacity(0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildExpenseCard() {
-    final hasExpense =
-        _expenseController.text.isNotEmpty &&
-        (double.tryParse(_expenseController.text) ?? 0) > 0;
-    final expenseValue = double.tryParse(_expenseController.text) ?? 0;
-    final amountValue = double.tryParse(_amountController.text) ?? 0;
-    final calculatedExpense = _isExpensePercentage
-        ? (expenseValue * amountValue / 100)
-        : expenseValue;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            appColors.orange.withOpacity(0.1),
-            appColors.orange.withOpacity(0.05),
-          ],
+          child: Icon(
+            Icons.close_rounded,
+            size: 18,
+            color: appColors.textPrimary,
+          ),
         ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: appColors.orange.withOpacity(0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                "تكاليف إضافية",
-                style: TextStyles.font14BlackBold.copyWith(
-                  color: appColors.orange,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                "(اختياري)",
-                style: TextStyles.font12BlackLight.copyWith(
-                  color: appColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _expenseController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  style: TextStyles.font22BlackBlack.copyWith(
-                    color: appColors.textPrimary,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: "0.00",
-                    hintStyle: TextStyles.font22BlackBlack.copyWith(
-                      color: appColors.textSecondary.withOpacity(0.5),
-                    ),
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              if (_isExpensePercentage && hasExpense)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Text(
-                    "= ${calculatedExpense.toStringAsFixed(0)} ج.م",
-                    style: TextStyles.font14BlackMedium.copyWith(
-                      color: appColors.success,
-                    ),
-                  ),
-                ),
-              GestureDetector(
-                onTap: () => setState(
-                  () => _isExpensePercentage = !_isExpensePercentage,
-                ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: appColors.orange.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    _isExpensePercentage ? "%" : "ج.م",
-                    style: TextStyles.font16BlackBold.copyWith(
-                      color: appColors.orange,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        onPressed: () => Navigator.pop(context),
       ),
     );
   }
@@ -719,175 +493,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     );
   }
 
-  Widget _buildDatePicker() {
-    return InkWell(
-      onTap: () async {
-        final picked = await showDatePicker(
-          context: context,
-          initialDate: _selectedDate,
-          firstDate: DateTime(2000),
-          lastDate: DateTime(2100),
-        );
-        if (picked != null) {
-          setState(() => _selectedDate = picked);
-        }
-      },
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: appColors.cardBackground,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: appColors.shadow.withOpacity(0.06),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.calendar_today_outlined, color: appColors.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "التاريخ",
-                    style: TextStyles.font12BlackLight.copyWith(
-                      color: appColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    DateFormat('dd MMMM yyyy', 'ar').format(_selectedDate),
-                    style: TextStyles.font14BlackBold.copyWith(
-                      color: appColors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.edit_calendar_outlined, color: appColors.textSecondary),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLoanTitleField() {
-    return Container(
-      decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: TextField(
-        controller: _loanTitleController,
-        decoration: InputDecoration(
-          labelText: "اسم القرض (اختياري)",
-          labelStyle: TextStyles.font14BlackMedium.copyWith(
-            color: appColors.textSecondary,
-          ),
-          prefixIcon: Icon(Icons.label_outline, color: appColors.primary),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: appColors.cardBackground,
-          contentPadding: const EdgeInsets.all(16),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNoteField() {
-    return Container(
-      decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: TextField(
-        controller: _noteController,
-        maxLines: 3,
-        decoration: InputDecoration(
-          labelText: "ملاحظات",
-          labelStyle: TextStyles.font14BlackMedium.copyWith(
-            color: appColors.textSecondary,
-          ),
-          prefixIcon: Padding(
-            padding: const EdgeInsets.only(bottom: 48),
-            child: Icon(Icons.note_outlined, color: appColors.primary),
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: appColors.cardBackground,
-          contentPadding: const EdgeInsets.all(16),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSaveButton(List<TransactionModel> allTransactions) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [appColors.primary, appColors.primaryDark],
-        ),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.primary.withOpacity(0.4),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ElevatedButton(
-        onPressed: () => _submit(allTransactions),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.save_outlined, color: Colors.white),
-            const SizedBox(width: 12),
-            Text(
-              "حفظ المعاملة",
-              style: TextStyles.font16BlackBold.copyWith(color: Colors.white),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   int _calculateRemaining(
     TransactionModel loan,
     List<TransactionModel> allTransactions,
@@ -903,70 +508,51 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   }
 
   void _submit(List<TransactionModel> allTransactions) {
-    final amount = double.tryParse(_amountController.text) ?? 0.0;
-    if (amount <= 0) {
-      _showErrorSnackBar("أدخل مبلغاً صحيحاً");
+    final amountText = _amountController.text.trim();
+    if (amountText.isEmpty) {
+      _showErrorSnackBar("يرجى إدخال المبلغ");
       return;
     }
 
-    if (_type == TransactionType.pay && _selectedAccountId == null) {
-      _showErrorSnackBar("اختر حساباً");
+    final parsedAmount = double.tryParse(amountText);
+    if (parsedAmount == null || parsedAmount <= 0) {
+      _showErrorSnackBar("يرجى إدخال مبلغ صحيح");
       return;
     }
 
-    if ((_type == TransactionType.repayLoan ||
-            _type == TransactionType.collectLoan) &&
-        _selectedLoanId == null) {
-      _showErrorSnackBar("اختر القرض");
-      return;
-    }
-
-    if (_type == TransactionType.repayLoan && _targetAccountId == null) {
-      _showErrorSnackBar("اختر الحساب الذي سيستلم المبلغ");
-      return;
-    }
-
-    if (_selectedLoanId != null) {
-      final loan = allTransactions.firstWhere((t) => t.id == _selectedLoanId);
-      final remaining = _calculateRemaining(loan, allTransactions);
-      if ((amount * 100).toInt() > remaining) {
-        _showErrorSnackBar("المبلغ أكبر من المتبقي من القرض");
-        return;
-      }
-    }
+    final amountInCents = (parsedAmount * 100).round();
+    final expenseInCents = _calculateExpense(amountInCents.toDouble());
 
     final transaction = TransactionModel(
       id: const Uuid().v4(),
       type: _type,
-      amount: (amount * 100).toInt(),
-      date: _selectedDate,
-      createdAt: DateTime.now(),
+      amount: amountInCents,
+      expenseAmount: expenseInCents,
       fromAccountId: _selectedAccountId,
       toAccountId: _targetAccountId,
       categoryId: _selectedCategoryId,
       subCategoryId: _selectedSubCategoryId,
-      note: _noteController.text,
-      relatedTransactionId: _selectedLoanId,
+      note: _noteController.text.isNotEmpty ? _noteController.text : null,
       loanTitle: _loanTitleController.text.isNotEmpty
           ? _loanTitleController.text
           : null,
-      expenseAmount: _calculateExpense(amount * 100),
+      relatedTransactionId: _selectedLoanId,
+      date: _selectedDate,
+      createdAt: DateTime.now(),
     );
 
     context.read<TransactionsBloc>().add(AddTransaction(transaction));
-    context.read<AccountsBloc>().add(acc.LoadAccounts());
-
     Navigator.pop(context);
   }
 
   int _calculateExpense(double amountInCents) {
-    final val = double.tryParse(_expenseController.text) ?? 0.0;
-    if (val <= 0) return 0;
+    final expenseText = _expenseController.text.trim();
+    if (expenseText.isEmpty) return 0;
+    final expenseValue = double.tryParse(expenseText) ?? 0;
     if (_isExpensePercentage) {
-      return (amountInCents * val / 100).toInt();
-    } else {
-      return (val * 100).toInt();
+      return ((expenseValue * amountInCents / 100)).round();
     }
+    return (expenseValue * 100).round();
   }
 
   void _showErrorSnackBar(String message) {
@@ -974,153 +560,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       SnackBar(
         content: Row(
           children: [
-            Icon(Icons.error_outline, color: Colors.white),
+            const Icon(Icons.error_outline, color: Colors.white),
             const SizedBox(width: 12),
             Text(message),
           ],
         ),
         backgroundColor: appColors.error,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.all(16),
       ),
-    );
-  }
-}
-
-class SubCategorySearchSheet extends StatefulWidget {
-  final List<CategoryModel> categories;
-  const SubCategorySearchSheet({super.key, required this.categories});
-
-  @override
-  State<SubCategorySearchSheet> createState() => _SubCategorySearchSheetState();
-}
-
-class _SubCategorySearchSheetState extends State<SubCategorySearchSheet> {
-  String _searchQuery = "";
-  final TextEditingController _searchController = TextEditingController();
-
-  @override
-  Widget build(BuildContext context) {
-    final List<({CategoryModel category, SubCategoryModel sub})> allItems = [];
-
-    for (var cat in widget.categories) {
-      for (var sub in cat.subCategories) {
-        allItems.add((category: cat, sub: sub));
-      }
-    }
-
-    final filtered = allItems.where((item) {
-      final q = _searchQuery.toLowerCase();
-      return item.sub.name.toLowerCase().contains(q) ||
-          item.category.name.toLowerCase().contains(q);
-    }).toList();
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: appColors.grey,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  labelText: "البحث في التصنيفات",
-                  prefixIcon: Icon(Icons.search, color: appColors.primary),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: appColors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: appColors.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: appColors.primary, width: 2),
-                  ),
-                  filled: true,
-                  fillColor: appColors.surface,
-                ),
-                onChanged: (val) => setState(() => _searchQuery = val),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            itemCount: filtered.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final item = filtered[index];
-              return InkWell(
-                onTap: () => Navigator.pop(context, item.sub),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: appColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: appColors.border.withOpacity(0.5),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Color(item.category.color).withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          item.category.iconPoint,
-                          color: Color(item.category.color),
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.sub.name,
-                              style: TextStyles.font14BlackBold.copyWith(
-                                color: appColors.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              item.category.name,
-                              style: TextStyles.font12BlackLight.copyWith(
-                                color: appColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_left_rounded,
-                        color: appColors.textSecondary,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 20),
-      ],
     );
   }
 }
