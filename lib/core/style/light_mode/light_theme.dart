@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_theme.dart';
 import '../font_styles.dart';
 
 ThemeData get lightApplicationTheme {
+  print("dasdasdasdsadasd");
   return ThemeData(
     useMaterial3: true,
     // main colors
@@ -102,6 +104,7 @@ ThemeData get lightApplicationTheme {
       // toolbarHeight: 90.sp,
       surfaceTintColor: appColors.greySemiLight,
       backgroundColor: appColors.greySemiLight,
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
     ),
     navigationBarTheme: NavigationBarThemeData(
       indicatorColor: appColors.primaryLight,

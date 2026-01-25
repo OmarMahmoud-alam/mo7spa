@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
+import 'package:mo7spa/core/style/light_mode/light_theme_colors.dart';
 import 'package:mo7spa/features/accounting/accounting_injector.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
@@ -99,18 +100,16 @@ class MyApp extends StatelessWidget {
 
               supportedLocales: AppLocalizations.supportedLocales,
               builder: (context, child) {
-                SystemChrome.setSystemUIOverlayStyle(
-                  !(state.themeMode.isDark(context))
-                      ? SystemUiOverlayStyle.dark
-                      : SystemUiOverlayStyle.light,
-                );
+                final isDark = state.themeMode.isDark(context);
+                print('T2hemeMode: ${state.themeMode}, isDark: $isDark');
+
                 return AppResponsiveWrapper(child: child);
               },
               onGenerateRoute: RouteGenerator.getRoute,
               // themeMode: cubit.isLightMode ? ThemeMode.light : ThemeMode.dark,
               // theme: cubit.isLightMode ? LightTheme.getTheme() : DarkTheme.getTheme(),
               // themeMode: ThemeMode.system,
-              theme: AppThemes().theme.appTheme,
+              // theme: LightTheme(), //AppThemes().theme.appTheme,
               //   darkTheme: DarkTheme.getTheme(),
               initialRoute: Routes.splashScreen,
             );

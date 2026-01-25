@@ -14,7 +14,6 @@ enum ThemeModeEnum {
   // Convert enum → String
   String toValue() => name;
   bool isDark(BuildContext context) {
-    return true;
     switch (this) {
       case ThemeModeEnum.dark:
         return true;
