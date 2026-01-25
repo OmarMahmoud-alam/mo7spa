@@ -9,6 +9,7 @@ import 'package:mo7spa/features/accounting/gameya/presentation/blocs/gameya_bloc
 import 'package:mo7spa/features/accounting/gameya/presentation/widgets/gameya_options_sheet.dart';
 import 'package:mo7spa/features/accounting/gameya/presentation/widgets/income_bottom_sheet.dart';
 import 'package:mo7spa/features/accounting/gameya/presentation/widgets/payment_bottom_sheet.dart';
+import 'package:mo7spa/features/accounting/gameya/presentation/widgets/gameya_form_bottom_sheet.dart';
 
 class GameyaCard extends StatelessWidget {
   final GameyaModel gameya;
@@ -28,7 +29,7 @@ class GameyaCard extends StatelessWidget {
     final color = appColors.primary;
 
     return GestureDetector(
-      onTap: () => _showPaymentDialog(context),
+      onTap: remaining > 0 ? () => _showPaymentDialog(context) : null,
       onLongPress: () => _showOptionsSheet(context),
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -71,9 +72,14 @@ class GameyaCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'اضغط لدفع الشهر التالي',
+                        remaining > 0 ? 'اضغط لدفع الشهر التالي' : 'مكتملة',
                         style: TextStyles.font12BlackLight.copyWith(
-                          color: appColors.textSecondary,
+                          color: remaining > 0
+                              ? appColors.textSecondary
+                              : appColors.success,
+                          fontWeight: remaining > 0
+                              ? FontWeight.normal
+                              : FontWeight.bold,
                         ),
                       ),
                     ],
@@ -145,10 +151,8 @@ class GameyaCard extends StatelessWidget {
               ],
             ),
 
-            // Show income button if it's my turn and not received yet
-            if (gameya.myTurn != null &&
-                gameya.receivedAmount == null &&
-                paidCount >= (gameya.myTurn! - 1)) ...[
+            // Show big income button if NOTHING received yet (regardless of my turn)
+            if (gameya.receivedAmount == null) ...[
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -176,35 +180,63 @@ class GameyaCard extends StatelessWidget {
               ),
             ],
 
-            // Show received badge
-            if (gameya.receivedAmount != null) ...[
+            // Show received badge/progress + small add button if partial
+            if (gameya.receivedAmount != null &&
+                gameya.receivedAmount! > 0) ...[
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: appColors.success.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.check_circle,
-                      color: appColors.success,
-                      size: 18,
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
                     ),
+                    decoration: BoxDecoration(
+                      color: appColors.success.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          gameya.receivedAmount! >= gameya.totalAmount
+                              ? Icons.check_circle
+                              : Icons.pie_chart,
+                          color: appColors.success,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'تم استلام: ${NumberFormat('#,##0', 'en').format(gameya.receivedAmount! / 100)} / ${NumberFormat('#,##0', 'en').format(totalAmount)} ج.م',
+                          style: TextStyles.font12BlackBold.copyWith(
+                            color: appColors.success,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Small receive more button if partial
+                  if (gameya.receivedAmount! < gameya.totalAmount) ...[
                     const SizedBox(width: 8),
-                    Text(
-                      'تم الاستلام: ${NumberFormat('#,##0', 'en').format(gameya.receivedAmount! / 100)} ج.م',
-                      style: TextStyles.font12BlackBold.copyWith(
-                        color: appColors.success,
+                    InkWell(
+                      onTap: () => _showIncomeDialog(context),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: appColors.success,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.add,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
             ],
           ],
@@ -275,13 +307,65 @@ class GameyaCard extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => MultiBlocProvider(
-        providers: [
-          BlocProvider.value(value: gameyaBloc),
-          BlocProvider.value(value: accountsBloc),
-        ],
-        child: GameyaOptionsSheet(gameya: gameya),
+      builder: (ctx) => GameyaOptionsSheet(
+        gameya: gameya,
+        onEdit: (myContext) {
+          Navigator.pop(myContext); // Close options sheet
+          // Open edit sheet using the original context's providers
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => MultiBlocProvider(
+              providers: [
+                BlocProvider.value(value: gameyaBloc),
+                BlocProvider.value(value: accountsBloc),
+              ],
+              child: GameyaFormBottomSheet(gameya: gameya),
+            ),
+          );
+        },
+        onDelete: (myContext) {
+          Navigator.pop(myContext); // Close options sheet
+          _confirmDelete(context, gameyaBloc);
+        },
       ),
+    );
+  }
+
+  void _confirmDelete(BuildContext context, GameyaBloc gameyaBloc) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: Text(
+            'حذف الجمعية',
+            style: TextStyles.font18BlackBold.copyWith(
+              color: appColors.textPrimary,
+            ),
+          ),
+          content: Text(
+            'هل أنت متأكد من حذف "${gameya.name}"؟\nسيتم حذف جميع الدفعات المرتبطة.',
+            style: TextStyles.font14BlackMedium.copyWith(
+              color: appColors.textSecondary,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('إلغاء'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                gameyaBloc.add(DeleteGameya(gameya.id));
+                Navigator.pop(context);
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: appColors.error),
+              child: const Text('حذف', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
     );
   }
 }

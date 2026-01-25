@@ -391,7 +391,12 @@ class _AccountingDashboardScreenState extends State<AccountingDashboardScreen> {
                     child: const GameyaScreen(),
                   ),
                 ),
-              );
+              ).then((value) {
+                if (mounted) {
+                  context.read<AccountsBloc>().add(LoadAccounts());
+                  context.read<TransactionsBloc>().add(tx.LoadTransactions());
+                }
+              });
             },
           ),
         ],

@@ -20,7 +20,7 @@ class GameyaFormBottomSheet extends StatefulWidget {
 
 class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
   late TextEditingController nameController;
-  late TextEditingController totalController;
+  late TextEditingController monthlyController; // Changed from totalController
   late TextEditingController durationController;
   int? myTurn;
   late DateTime startDate;
@@ -30,14 +30,19 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
   void initState() {
     super.initState();
     nameController = TextEditingController(text: widget.gameya?.name ?? '');
-    totalController = TextEditingController(
+    // Init with monthly amount (total / duration)
+    monthlyController = TextEditingController(
       text: widget.gameya != null
-          ? (widget.gameya!.totalAmount / 100).toStringAsFixed(0)
+          ? (widget.gameya!.monthlyPayment / 100).toStringAsFixed(0)
           : '',
     );
     durationController = TextEditingController(
       text: widget.gameya?.durationMonths.toString() ?? '',
     );
+    // Listen to changes to update UI if needed (for total calculation display)
+    monthlyController.addListener(() => setState(() {}));
+    durationController.addListener(() => setState(() {}));
+
     myTurn = widget.gameya?.myTurn;
     startDate = widget.gameya?.startDate ?? DateTime.now();
     selectedAccountId = widget.gameya?.accountId;
@@ -46,7 +51,7 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
   @override
   void dispose() {
     nameController.dispose();
-    totalController.dispose();
+    monthlyController.dispose();
     durationController.dispose();
     super.dispose();
   }
@@ -54,6 +59,12 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final accounts = context.read<AccountsBloc>().getAll();
+    final isEditMode = widget.gameya != null;
+
+    // Calculate total dynamically
+    final monthly = double.tryParse(monthlyController.text) ?? 0;
+    final duration = int.tryParse(durationController.text) ?? 0;
+    final calculatedTotal = monthly * duration;
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -86,7 +97,7 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
             ),
             const SizedBox(height: 20),
             Text(
-              widget.gameya == null ? 'جمعية جديدة' : 'تعديل الجمعية',
+              isEditMode ? 'تعديل الجمعية' : 'جمعية جديدة',
               style: TextStyles.font18BlackBold.copyWith(
                 color: appColors.textPrimary,
               ),
@@ -106,21 +117,26 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Total Amount
+            // Monthly Amount (Locked in Edit Mode)
             TextField(
-              controller: totalController,
+              controller: monthlyController,
               keyboardType: TextInputType.number,
+              enabled: !isEditMode, // Locked in edit mode
               decoration: InputDecoration(
-                labelText: 'المبلغ الإجمالي',
+                labelText: 'القسط الشهري',
                 prefixIcon: Icon(Icons.attach_money, color: appColors.primary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
+                filled: isEditMode,
+                fillColor: isEditMode
+                    ? appColors.grey.withOpacity(0.1)
+                    : Colors.transparent,
               ),
             ),
             const SizedBox(height: 16),
 
-            // Duration
+            // Duration (Always Editable)
             TextField(
               controller: durationController,
               keyboardType: TextInputType.number,
@@ -133,6 +149,35 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Calculated Total Display
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: appColors.primary.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: appColors.primary.withOpacity(0.2)),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'المبلغ الإجمالي (محسوب)',
+                    style: TextStyles.font12BlackLight.copyWith(
+                      color: appColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${NumberFormat('#,##0', 'en').format(calculatedTotal)} ج.م',
+                    style: TextStyles.font16BlackBold.copyWith(
+                      color: appColors.primary,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
@@ -208,11 +253,11 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
               child: ElevatedButton(
                 onPressed: () {
                   final name = nameController.text.trim();
-                  final totalAmount =
-                      (double.tryParse(totalController.text) ?? 0) * 100;
+                  final monthly = double.tryParse(monthlyController.text) ?? 0;
                   final duration = int.tryParse(durationController.text) ?? 0;
+                  final totalAmount = (monthly * duration) * 100; // In cents
 
-                  if (name.isEmpty || totalAmount <= 0 || duration <= 0) {
+                  if (name.isEmpty || monthly <= 0 || duration <= 0) {
                     return;
                   }
 
@@ -226,6 +271,8 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
                     myTurn: myTurn,
                     accountId: selectedAccountId,
                     isActive: true,
+                    receivedAmount:
+                        widget.gameya?.receivedAmount, // Preserve received
                   );
 
                   if (widget.gameya == null) {

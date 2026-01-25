@@ -25,8 +25,12 @@ class _IncomeBottomSheetState extends State<IncomeBottomSheet> {
   @override
   void initState() {
     super.initState();
+    // Calculate remaining amount
+    final received = widget.gameya.receivedAmount ?? 0;
+    final remaining = widget.gameya.totalAmount - received;
+
     amountController = TextEditingController(
-      text: (widget.gameya.totalAmount / 100).toStringAsFixed(0),
+      text: (remaining / 100).toStringAsFixed(0),
     );
     selectedDate = DateTime.now();
   }
@@ -40,6 +44,8 @@ class _IncomeBottomSheetState extends State<IncomeBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final accounts = context.read<AccountsBloc>().getAll();
+    final received = widget.gameya.receivedAmount ?? 0;
+    final remaining = widget.gameya.totalAmount - received;
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -67,11 +73,32 @@ class _IncomeBottomSheetState extends State<IncomeBottomSheet> {
             ),
           ),
           const SizedBox(height: 20),
-          Text(
-            'استلام الجمعية',
-            style: TextStyles.font18BlackBold.copyWith(
-              color: appColors.textPrimary,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'استلام دفعة',
+                style: TextStyles.font18BlackBold.copyWith(
+                  color: appColors.textPrimary,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: appColors.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'المتبقي: ${NumberFormat('#,##0', 'en').format(remaining / 100)}',
+                  style: TextStyles.font12BlackBold.copyWith(
+                    color: appColors.primary,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 24),
 

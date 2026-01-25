@@ -258,8 +258,11 @@ class GameyaBloc extends Bloc<GameyaEvent, GameyaState> {
 
       await _transactionRepo.add(transaction);
 
-      // Update gameya with received amount
-      final updatedGameya = gameya.copyWith(receivedAmount: event.amount);
+      // Update gameya with accumulated received amount
+      final currentReceived = gameya.receivedAmount ?? 0;
+      final newTotalReceived = currentReceived + event.amount;
+
+      final updatedGameya = gameya.copyWith(receivedAmount: newTotalReceived);
       await _gameyaRepo.update(gameya.id, updatedGameya);
 
       add(LoadGameyas());
