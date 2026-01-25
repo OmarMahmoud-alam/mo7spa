@@ -305,6 +305,38 @@ class _LoansScreenState extends State<LoansScreen>
           ),
           const SizedBox(height: 16),
 
+          // Note Section
+          if (loan.note != null && loan.note!.isNotEmpty) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: appColors.scaffoldBackground,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.note_alt_outlined,
+                    size: 16,
+                    color: appColors.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      loan.note!,
+                      style: TextStyles.font12BlackBold.copyWith(
+                        color: appColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
           // Action Button
           SizedBox(
             width: double.infinity,
