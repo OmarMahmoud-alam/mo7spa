@@ -4,13 +4,10 @@ import 'package:mo7spa/shared/screen/language_screen.dart';
 import 'package:mo7spa/shared/screen/splashscreen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:mo7spa/features/accounting/presentation/screens/accounting_dashboard_screen.dart';
-import 'package:mo7spa/features/accounting/presentation/blocs/accounts/accounts_bloc.dart';
-import 'package:mo7spa/features/accounting/presentation/blocs/transactions/transactions_bloc.dart';
-import 'package:mo7spa/features/accounting/presentation/blocs/categories/categories_bloc.dart';
-import 'package:mo7spa/features/accounting/presentation/blocs/pools/pools_bloc.dart';
-import 'package:mo7spa/features/accounting/presentation/screens/categories_screen.dart';
-import 'package:mo7spa/features/accounting/presentation/screens/loans_screen.dart';
+import 'package:mo7spa/features/accounting/shared/presentation/screens/accounting_dashboard_screen.dart';
+import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
+import 'package:mo7spa/features/accounting/pools/presentation/blocs/pools_bloc.dart';
+import 'package:mo7spa/features/accounting/loans/presentation/screens/loans_screen.dart';
 
 class Routes {
   static const String splashScreen = "/";

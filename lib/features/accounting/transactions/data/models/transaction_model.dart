@@ -1,0 +1,164 @@
+import 'package:hive_ce/hive.dart';
+import 'package:equatable/equatable.dart';
+import 'package:mo7spa/features/accounting/shared/data/models/hive_type_ids.dart';
+
+part 'transaction_model.g.dart';
+
+@HiveType(typeId: AccountingHiveTypes.transactionType)
+// Using 0 for Enum is safe or defined a new ID? I'll use a new one or part of Transaction file.
+// Actually, Enums need a TypeId too if stored.
+// Let's use 6 for TransactionType.
+enum TransactionType {
+  @HiveField(0)
+  pay,
+  @HiveField(1)
+  gain,
+  @HiveField(2)
+  giveLoan,
+  @HiveField(3)
+  getLoan,
+  @HiveField(4)
+  accountTransfer,
+  @HiveField(5)
+  poolToAccountTransfer,
+  @HiveField(6)
+  accountToPoolTransfer,
+  @HiveField(7)
+  repayLoan, // I pay back a loan I took
+  @HiveField(8)
+  collectLoan, // I get back money I lent
+}
+
+@HiveType(typeId: AccountingHiveTypes.transaction)
+class TransactionModel extends Equatable {
+  @HiveField(0)
+  final String id;
+
+  @HiveField(1)
+  final TransactionType type;
+
+  @HiveField(2)
+  final int amount; // In cents
+
+  @HiveField(3)
+  final DateTime date;
+
+  @HiveField(4)
+  final String? fromAccountId;
+
+  @HiveField(5)
+  final String? toAccountId;
+
+  @HiveField(6)
+  final String? poolId;
+
+  @HiveField(7)
+  final String? categoryId;
+
+  @HiveField(8)
+  final String? subCategoryId;
+
+  @HiveField(9)
+  final String? note;
+
+  @HiveField(10)
+  final DateTime createdAt;
+
+  @HiveField(11)
+  final String? relatedTransactionId; // For linking loan repayments to the original loan transaction
+
+  const TransactionModel({
+    required this.id,
+    required this.type,
+    required this.amount,
+    required this.date,
+    required this.createdAt,
+    this.fromAccountId,
+    this.toAccountId,
+    this.poolId,
+    this.categoryId,
+    this.subCategoryId,
+    this.note,
+    this.relatedTransactionId,
+  });
+
+  @override
+  List<Object?> get props => [
+    id,
+    type,
+    amount,
+    date,
+    fromAccountId,
+    toAccountId,
+    poolId,
+    categoryId,
+    subCategoryId,
+    note,
+    createdAt,
+    relatedTransactionId,
+  ];
+
+  TransactionModel copyWith({
+    String? id,
+    TransactionType? type,
+    int? amount,
+    DateTime? date,
+    String? fromAccountId,
+    String? toAccountId,
+    String? poolId,
+    String? categoryId,
+    String? subCategoryId,
+    String? note,
+    DateTime? createdAt,
+    String? relatedTransactionId,
+  }) {
+    return TransactionModel(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      amount: amount ?? this.amount,
+      date: date ?? this.date,
+      fromAccountId: fromAccountId ?? this.fromAccountId,
+      toAccountId: toAccountId ?? this.toAccountId,
+      poolId: poolId ?? this.poolId,
+      categoryId: categoryId ?? this.categoryId,
+      subCategoryId: subCategoryId ?? this.subCategoryId,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      relatedTransactionId: relatedTransactionId ?? this.relatedTransactionId,
+    );
+  }
+
+  factory TransactionModel.fromJson(Map<String, dynamic> json) {
+    return TransactionModel(
+      id: json['id'] as String,
+      type: TransactionType.values[json['type'] as int],
+      amount: json['amount'] as int,
+      date: DateTime.parse(json['date'] as String),
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      fromAccountId: json['fromAccountId'] as String?,
+      toAccountId: json['toAccountId'] as String?,
+      poolId: json['poolId'] as String?,
+      categoryId: json['categoryId'] as String?,
+      subCategoryId: json['subCategoryId'] as String?,
+      note: json['note'] as String?,
+      relatedTransactionId: json['relatedTransactionId'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'type': type.index,
+      'amount': amount,
+      'date': date.toIso8601String(),
+      'createdAt': createdAt.toIso8601String(),
+      'fromAccountId': fromAccountId,
+      'toAccountId': toAccountId,
+      'poolId': poolId,
+      'categoryId': categoryId,
+      'subCategoryId': subCategoryId,
+      'note': note,
+      'relatedTransactionId': relatedTransactionId,
+    };
+  }
+}

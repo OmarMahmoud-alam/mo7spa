@@ -5,16 +5,6 @@ import 'package:get_it/get_it.dart';
 import 'package:mo7spa/core/Router/navigation_helper.dart';
 import 'package:mo7spa/core/data_source/secure_storage.dart';
 import 'package:mo7spa/core/data_source/super_interceptor.dart';
-import 'package:mo7spa/features/accounting/data/repositories/account_repository.dart';
-import 'package:mo7spa/features/accounting/data/repositories/category_repository.dart';
-import 'package:mo7spa/features/accounting/data/repositories/pool_repository.dart';
-import 'package:mo7spa/features/accounting/data/repositories/transaction_repository.dart';
-import 'package:mo7spa/features/accounting/data/services/accounting_service.dart';
-import 'package:mo7spa/features/accounting/data/services/backup_service.dart';
-import 'package:mo7spa/features/accounting/presentation/blocs/accounts/accounts_bloc.dart';
-import 'package:mo7spa/features/accounting/presentation/blocs/categories/categories_bloc.dart';
-import 'package:mo7spa/features/accounting/presentation/blocs/pools/pools_bloc.dart';
-import 'package:mo7spa/features/accounting/presentation/blocs/transactions/transactions_bloc.dart';
 
 import '../Router/router.dart';
 import '../data_source/dio_helper.dart';

@@ -3,10 +3,11 @@
 // Check in to version control
 
 import 'package:hive_ce/hive.dart';
-import 'package:mo7spa/features/accounting/data/models/account_model.dart';
-import 'package:mo7spa/features/accounting/data/models/category_model.dart';
-import 'package:mo7spa/features/accounting/data/models/pool_model.dart';
-import 'package:mo7spa/features/accounting/data/models/transaction_model.dart';
+import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
+import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
+
+import 'package:mo7spa/features/accounting/pools/data/models/pool_model.dart';
+import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 
 extension HiveRegistrar on HiveInterface {
   void registerAdapters() {

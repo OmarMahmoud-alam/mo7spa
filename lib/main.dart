@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/features/accounting/accounting_injector.dart';
-import 'package:mo7spa/features/accounting/presentation/blocs/accounts/accounts_bloc.dart';
-import 'package:mo7spa/features/accounting/presentation/blocs/transactions/transactions_bloc.dart';
+import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'core/Router/logging_route_observer.dart';
