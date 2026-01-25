@@ -343,13 +343,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             _type != TransactionType.gain &&
             _type != TransactionType.getLoan &&
             _type != TransactionType.poolToAccountTransfer &&
-            _type != TransactionType.collectLoan;
+            _type != TransactionType.collectLoan &&
+            _type != TransactionType.repayLoan;
         bool showTo =
             _type == TransactionType.gain ||
             _type == TransactionType.getLoan ||
             _type == TransactionType.accountTransfer ||
             _type == TransactionType.poolToAccountTransfer ||
-            _type == TransactionType.collectLoan;
+            _type == TransactionType.collectLoan ||
+            _type == TransactionType.repayLoan;
 
         return Column(
           children: [
@@ -762,6 +764,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             _type == TransactionType.collectLoan) &&
         _selectedLoanId == null) {
       _showErrorSnackBar("اختر القرض");
+      return;
+    }
+
+    if (_type == TransactionType.repayLoan && _targetAccountId == null) {
+      _showErrorSnackBar("اختر الحساب الذي سيستلم المبلغ");
       return;
     }
 

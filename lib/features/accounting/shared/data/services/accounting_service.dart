@@ -61,6 +61,16 @@ class AccountingService {
           t.fromAccountId == accountId) {
         balance -= t.amount;
       }
+      // 8. Repay Loan (Money enters account)
+      else if (t.type == TransactionType.repayLoan &&
+          t.toAccountId == accountId) {
+        balance += t.amount;
+      }
+      // 9. Collect Loan (Money enters account when collecting from someone)
+      else if (t.type == TransactionType.collectLoan &&
+          t.toAccountId == accountId) {
+        balance += t.amount;
+      }
     }
     return balance;
   }
