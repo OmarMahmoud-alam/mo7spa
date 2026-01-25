@@ -1,0 +1,27 @@
+{ 
+ "unexpectedError": "An unexpected error occurred.",
+  "connectionTimeout": "Connection timeout. Please try again.",
+  "serverError": "Server error.",
+  "noNetwork": "No network. Please check your connection.",
+  "pickLocation": "Pick Location",
+ "requiredField": "required Field",
+    "requiredPhone": "required phone",
+    "phoneDoseNotMatch": "phone dose not match",
+    "requiredEmail": "required Email",
+    "wrongEmailValidation": "wrong Email Validation",
+    "requiredPassword": "required Password",
+    "smallPassword": "small Password",
+    "confirmPassword": "Confirm Password",
+    "passwordNotMatch": "password not match",
+     "camera": "Camera",
+    "gallery": "Gallery",
+    "noImageSelected": "No image was selected.",
+    "mediaPickError": "An error occurred while selecting the image.",
+     "permissionRequired": "Permission Required",
+    "enablePermissions": "Please enable the required permissions from app settings.",
+    "cancel": "Cancel",
+    "settings": "Settings",
+    "next": "Next"
+  
+ 
+}

@@ -1,0 +1,42 @@
+import 'package:hive_ce/hive.dart';
+import '../models/transaction_model.dart';
+import 'base_hive_repo.dart';
+
+class TransactionRepository implements BaseHiveRepository<TransactionModel> {
+  static const String boxName = 'transactions_box';
+  late Box<TransactionModel> _box;
+
+  @override
+  Future<void> init() async {
+    _box = await Hive.openBox<TransactionModel>(boxName);
+  }
+
+  @override
+  List<TransactionModel> getAll() => _box.values.toList();
+
+  @override
+  TransactionModel? get(String id) => _box.get(id);
+
+  @override
+  Future<void> add(TransactionModel item) async {
+    await _box.put(item.id, item);
+  }
+
+  @override
+  Future<void> update(String id, TransactionModel item) async {
+    await _box.put(id, item);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    await _box.delete(id);
+  }
+
+  List<TransactionModel> getTransactionsForAccount(String accountId) {
+    return _box.values
+        .where(
+          (t) => t.fromAccountId == accountId || t.toAccountId == accountId,
+        )
+        .toList();
+  }
+}

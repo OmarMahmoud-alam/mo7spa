@@ -1,0 +1,139 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'transaction_model.dart';
+
+// **************************************************************************
+// TypeAdapterGenerator
+// **************************************************************************
+
+class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
+  @override
+  final int typeId = 1;
+
+  @override
+  TransactionModel read(BinaryReader reader) {
+    final numOfFields = reader.readByte();
+    final fields = <int, dynamic>{
+      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
+    };
+    return TransactionModel(
+      id: fields[0] as String,
+      type: fields[1] as TransactionType,
+      amount: (fields[2] as num).toInt(),
+      date: fields[3] as DateTime,
+      createdAt: fields[10] as DateTime,
+      fromAccountId: fields[4] as String?,
+      toAccountId: fields[5] as String?,
+      poolId: fields[6] as String?,
+      categoryId: fields[7] as String?,
+      subCategoryId: fields[8] as String?,
+      note: fields[9] as String?,
+      relatedTransactionId: fields[11] as String?,
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, TransactionModel obj) {
+    writer
+      ..writeByte(12)
+      ..writeByte(0)
+      ..write(obj.id)
+      ..writeByte(1)
+      ..write(obj.type)
+      ..writeByte(2)
+      ..write(obj.amount)
+      ..writeByte(3)
+      ..write(obj.date)
+      ..writeByte(4)
+      ..write(obj.fromAccountId)
+      ..writeByte(5)
+      ..write(obj.toAccountId)
+      ..writeByte(6)
+      ..write(obj.poolId)
+      ..writeByte(7)
+      ..write(obj.categoryId)
+      ..writeByte(8)
+      ..write(obj.subCategoryId)
+      ..writeByte(9)
+      ..write(obj.note)
+      ..writeByte(10)
+      ..write(obj.createdAt)
+      ..writeByte(11)
+      ..write(obj.relatedTransactionId);
+  }
+
+  @override
+  int get hashCode => typeId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransactionModelAdapter &&
+          runtimeType == other.runtimeType &&
+          typeId == other.typeId;
+}
+
+class TransactionTypeAdapter extends TypeAdapter<TransactionType> {
+  @override
+  final int typeId = 6;
+
+  @override
+  TransactionType read(BinaryReader reader) {
+    switch (reader.readByte()) {
+      case 0:
+        return TransactionType.pay;
+      case 1:
+        return TransactionType.gain;
+      case 2:
+        return TransactionType.giveLoan;
+      case 3:
+        return TransactionType.getLoan;
+      case 4:
+        return TransactionType.accountTransfer;
+      case 5:
+        return TransactionType.poolToAccountTransfer;
+      case 6:
+        return TransactionType.accountToPoolTransfer;
+      case 7:
+        return TransactionType.repayLoan;
+      case 8:
+        return TransactionType.collectLoan;
+      default:
+        return TransactionType.pay;
+    }
+  }
+
+  @override
+  void write(BinaryWriter writer, TransactionType obj) {
+    switch (obj) {
+      case TransactionType.pay:
+        writer.writeByte(0);
+      case TransactionType.gain:
+        writer.writeByte(1);
+      case TransactionType.giveLoan:
+        writer.writeByte(2);
+      case TransactionType.getLoan:
+        writer.writeByte(3);
+      case TransactionType.accountTransfer:
+        writer.writeByte(4);
+      case TransactionType.poolToAccountTransfer:
+        writer.writeByte(5);
+      case TransactionType.accountToPoolTransfer:
+        writer.writeByte(6);
+      case TransactionType.repayLoan:
+        writer.writeByte(7);
+      case TransactionType.collectLoan:
+        writer.writeByte(8);
+    }
+  }
+
+  @override
+  int get hashCode => typeId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransactionTypeAdapter &&
+          runtimeType == other.runtimeType &&
+          typeId == other.typeId;
+}

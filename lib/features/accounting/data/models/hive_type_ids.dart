@@ -1,0 +1,8 @@
+class AccountingHiveTypes {
+  static const int transaction = 1;
+  static const int account = 2;
+  static const int category = 3;
+  static const int subCategory = 4;
+  static const int pool = 5;
+  static const int transactionType = 6;
+}
