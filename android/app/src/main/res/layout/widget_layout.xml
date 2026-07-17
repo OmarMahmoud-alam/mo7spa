@@ -4,35 +4,203 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp"
-    android:background="#FFFFFF"
-    android:gravity="center">
+    android:padding="8dp"
+    android:background="@android:color/transparent">
 
-    <TextView
-        android:id="@+id/tv_title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="إجمالي الرصيد"
-        android:textColor="#888888"
-        android:textSize="14sp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="@drawable/widget_background"
+        android:padding="16dp">
 
-    <TextView
-        android:id="@+id/tv_balance"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="0.00"
-        android:textColor="#000000"
-        android:textSize="24sp"
-        android:textStyle="bold" />
+        <!-- Header: Balance and Title -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="إجمالي الرصيد"
+                android:textColor="#9CA3AF"
+                android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tv_balance"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0.00"
+                android:textColor="#20A566"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
-    <Button
-        android:id="@+id/btn_add"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:backgroundTint="#4CAF50"
-        android:textColor="#FFFFFF"
-        android:text="إضافة معاملة" />
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:background="#333333" />
+
+        <!-- Input Display Area -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/balance_card_bg"
+            android:padding="12dp"
+            android:gravity="center">
+            
+            <TextView
+                android:id="@+id/tv_draft_amount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0"
+                android:textColor="#FFFFFF"
+                android:textSize="32sp"
+                android:textStyle="bold" />
+                
+            <TextView
+                android:id="@+id/tv_draft_category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="بدون تصنيف"
+                android:textColor="#9CA3AF"
+                android:textSize="12sp"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
+
+        <!-- Categories Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal"
+            android:weightSum="4">
+            <FrameLayout
+                android:id="@+id/btn_cat_0"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/btn_cat_bg"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/tv_cat_0"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/btn_cat_1"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/btn_cat_bg"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/tv_cat_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/btn_cat_2"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/btn_cat_bg"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/tv_cat_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/btn_cat_3"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_weight="1"
+                android:background="@drawable/btn_cat_bg"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/tv_cat_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- Numpad -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:weightSum="4">
+            <!-- Row 1 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:weightSum="3"
+                android:layout_marginBottom="4dp">
+                <FrameLayout android:id="@+id/btn_num_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="1" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+                <FrameLayout android:id="@+id/btn_num_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="2" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+                <FrameLayout android:id="@+id/btn_num_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="3" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+            </LinearLayout>
+            <!-- Row 2 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:weightSum="3"
+                android:layout_marginBottom="4dp">
+                <FrameLayout android:id="@+id/btn_num_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="4" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+                <FrameLayout android:id="@+id/btn_num_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="5" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+                <FrameLayout android:id="@+id/btn_num_6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="6" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+            </LinearLayout>
+            <!-- Row 3 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:weightSum="3"
+                android:layout_marginBottom="4dp">
+                <FrameLayout android:id="@+id/btn_num_7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="7" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+                <FrameLayout android:id="@+id/btn_num_8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="8" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+                <FrameLayout android:id="@+id/btn_num_9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="9" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+            </LinearLayout>
+            <!-- Row 4 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:weightSum="3">
+                <FrameLayout android:id="@+id/btn_num_clear" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="C" android:textColor="#E53935" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+                <FrameLayout android:id="@+id/btn_num_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_keypad_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="0" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /></FrameLayout>
+                <FrameLayout android:id="@+id/btn_save" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/btn_add_bg"><TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="حفظ" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" /></FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+    </LinearLayout>
 
 </LinearLayout>

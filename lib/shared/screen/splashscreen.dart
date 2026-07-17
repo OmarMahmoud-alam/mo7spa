@@ -1,14 +1,12 @@
-import 'dart:async';
+import 'dart:developer';
 
 import 'package:flutter/material.dart';
 
-import 'package:flutter_svg/svg.dart';
 import 'package:mo7spa/core/Router/router.dart';
 import 'package:mo7spa/core/Router/navigation_helper.dart';
-import 'package:mo7spa/core/generated/images.dart';
-import 'package:widget_and_text_animator/widget_and_text_animator.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/transaction_form_screen.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/screens/quick_add_transaction_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -28,34 +26,86 @@ class _SplashScreenState extends State<SplashScreen> {
     final uri = await HomeWidget.initiallyLaunchedFromHomeWidget();
 
     HomeWidget.widgetClicked.listen((Uri? clickedUri) {
-      if (clickedUri?.scheme == 'mo7sba' &&
-          clickedUri?.host == 'add_transaction') {
-        if (NavigationService.navigatorKey.currentContext != null) {
-          Navigator.push(
-            NavigationService.navigatorKey.currentContext!,
-            MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
-          );
-        }
-      }
+      if (clickedUri == null) return;
+      if (clickedUri.scheme != 'mo7sba') return;
+      if (NavigationService.navigatorKey.currentContext == null) return;
+
+      final ctx = NavigationService.navigatorKey.currentContext!;
+      _handleDeepLink(ctx, clickedUri);
     });
 
     Future.delayed(const Duration(milliseconds: 900), () {
+      log(uri.toString(), name: 'home widget uri');
+      log(uri?.host.toString() ?? '', name: 'home widget');
+      log(uri?.scheme.toString() ?? '', name: 'home widget scheme');
+      log(uri?.path.toString() ?? '', name: 'home widget path');
       if (mounted) {
         setState(() {
           NavigationService.pushNamedAndRemoveUntil(Routes.accountingDashboard);
-          if (uri?.scheme == 'mo7sba' && uri?.host == 'add_transaction') {
+          if (uri != null && uri.scheme == 'mo7sba') {
             Future.delayed(const Duration(milliseconds: 500), () {
-              Navigator.push(
-                NavigationService.navigatorKey.currentContext!,
-                MaterialPageRoute(
-                  builder: (_) => const TransactionFormScreen(),
-                ),
-              );
+              final ctx = NavigationService.navigatorKey.currentContext!;
+              _handleDeepLink(ctx, uri);
             });
           }
         });
       }
     });
+  }
+
+  /// Routes the deep link URI to the appropriate screen.
+  void _handleDeepLink(BuildContext context, Uri uri) {
+    // Parse amount from query params if present (e.g. ?amount=50)
+    final amountStr = uri.queryParameters['amount'];
+    final initialAmount = amountStr != null ? double.tryParse(amountStr) : null;
+
+    switch (uri.host) {
+      case 'add_transaction':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
+        );
+        break;
+
+      case 'quick_add_pay':
+        Navigator.push(
+          context,
+          PageRouteBuilder(
+            opaque: false,
+            pageBuilder: (_, __, ___) => QuickAddTransactionScreen(
+              mode: QuickAddMode.payOnly,
+              initialAmount: initialAmount,
+            ),
+          ),
+        );
+        break;
+
+      case 'quick_add':
+        Navigator.push(
+          context,
+          PageRouteBuilder(
+            opaque: false,
+            pageBuilder: (_, __, ___) => QuickAddTransactionScreen(
+              mode: QuickAddMode.general,
+              initialAmount: initialAmount,
+            ),
+          ),
+        );
+        break;
+
+      case 'quick_add_voice':
+        Navigator.push(
+          context,
+          PageRouteBuilder(
+            opaque: false,
+            pageBuilder: (_, __, ___) => QuickAddTransactionScreen(
+              mode: QuickAddMode.voice,
+              initialAmount: initialAmount,
+            ),
+          ),
+        );
+        break;
+    }
   }
 
   @override

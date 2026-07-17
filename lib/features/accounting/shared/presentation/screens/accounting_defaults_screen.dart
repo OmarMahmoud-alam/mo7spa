@@ -8,6 +8,7 @@ import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
+import 'package:mo7spa/core/services/home_widget_service.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_state.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 
@@ -86,6 +87,8 @@ class _AccountingDefaultsScreenState extends State<AccountingDefaultsScreen> {
       key: 'default_pay_account_id',
       value: id,
     );
+    // Sync to widget shared prefs for background callback
+    await HomeWidgetService.syncDefaultAccounts(defaultPayId: id);
   }
 
   Future<void> _saveGainAccount(String? id) async {
@@ -94,6 +97,8 @@ class _AccountingDefaultsScreenState extends State<AccountingDefaultsScreen> {
       key: 'default_gain_account_id',
       value: id,
     );
+    // Sync to widget shared prefs for background callback
+    await HomeWidgetService.syncDefaultAccounts(defaultGainId: id);
   }
 
   Future<void> _saveExpenseValue(String value) async {

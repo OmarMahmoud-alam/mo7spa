@@ -50,6 +50,17 @@ Future<void> main() async {
       // Initialize Boxes (Async)
       await initAccountingRepositories();
 
+      // Sync default accounts to widget shared prefs
+      final storage = locator<StorageService>();
+      final defaultPayId = await storage.getData(key: 'default_pay_account_id');
+      final defaultGainId = await storage.getData(
+        key: 'default_gain_account_id',
+      );
+      await HomeWidgetService.syncDefaultAccounts(
+        defaultPayId: defaultPayId,
+        defaultGainId: defaultGainId,
+      );
+
       runApp(const MyApp());
     },
     (error, stack) async {
@@ -76,48 +87,59 @@ class MyApp extends StatelessWidget {
           BlocProvider(create: (context) => locator<CategoriesBloc>()),
           //   BlocProvider(create: (context) => AudioCubit()),
         ],
-        child: BlocConsumer<GeneralCubit, GeneralState>(
-          listener: (context, state) {},
-          builder: (context, state) {
-            final cubit = GeneralCubit.get(context);
-            return MaterialApp(
-              title: 'mo7spa',
-              navigatorObservers: [LoggingRouteObserver()],
-              themeAnimationDuration: const Duration(milliseconds: 700),
-              themeAnimationCurve: Curves.easeInOutCubic,
-              debugShowCheckedModeBanner: false,
-              localizationsDelegates: [
-                ...AppLocalizations.localizationsDelegates,
-                LocalizationHelper.delegate,
-              ],
-              locale: Locale('ar'), //LocalizationHelper.currentLocale,
-              localeResolutionCallback: (locale, supportedLocales) {
-                for (var supportedLocale in supportedLocales) {
-                  if (supportedLocale.languageCode == locale?.languageCode &&
-                      supportedLocale.countryCode == locale?.countryCode) {
-                    return supportedLocale;
-                  }
+        child: MultiBlocListener(
+          listeners: [
+            BlocListener<CategoriesBloc, CategoriesState>(
+              listener: (context, state) {
+                if (state is CategoriesLoaded) {
+                  HomeWidgetService.syncTopCategories(state.categories);
                 }
-                return supportedLocales.first;
               },
-              navigatorKey: NavigationService.navigatorKey,
+            ),
+          ],
+          child: BlocConsumer<GeneralCubit, GeneralState>(
+            listener: (context, state) {},
+            builder: (context, state) {
+              final cubit = GeneralCubit.get(context);
+              return MaterialApp(
+                title: 'mo7spa',
+                navigatorObservers: [LoggingRouteObserver()],
+                themeAnimationDuration: const Duration(milliseconds: 700),
+                themeAnimationCurve: Curves.easeInOutCubic,
+                debugShowCheckedModeBanner: false,
+                localizationsDelegates: [
+                  ...AppLocalizations.localizationsDelegates,
+                  LocalizationHelper.delegate,
+                ],
+                locale: Locale('ar'), //LocalizationHelper.currentLocale,
+                localeResolutionCallback: (locale, supportedLocales) {
+                  for (var supportedLocale in supportedLocales) {
+                    if (supportedLocale.languageCode == locale?.languageCode &&
+                        supportedLocale.countryCode == locale?.countryCode) {
+                      return supportedLocale;
+                    }
+                  }
+                  return supportedLocales.first;
+                },
+                navigatorKey: NavigationService.navigatorKey,
 
-              supportedLocales: AppLocalizations.supportedLocales,
-              builder: (context, child) {
-                final isDark = state.themeMode.isDark(context);
-                print('T2hemeMode: ${state.themeMode}, isDark: $isDark');
+                supportedLocales: AppLocalizations.supportedLocales,
+                builder: (context, child) {
+                  final isDark = state.themeMode.isDark(context);
+                  print('T2hemeMode: ${state.themeMode}, isDark: $isDark');
 
-                return AppResponsiveWrapper(child: child);
-              },
-              onGenerateRoute: RouteGenerator.getRoute,
-              // themeMode: cubit.isLightMode ? ThemeMode.light : ThemeMode.dark,
-              // theme: cubit.isLightMode ? LightTheme.getTheme() : DarkTheme.getTheme(),
-              // themeMode: ThemeMode.system,
-              // theme: LightTheme(), //AppThemes().theme.appTheme,
-              //   darkTheme: DarkTheme.getTheme(),
-              initialRoute: Routes.splashScreen,
-            );
-          },
+                  return AppResponsiveWrapper(child: child);
+                },
+                onGenerateRoute: RouteGenerator.getRoute,
+                // themeMode: cubit.isLightMode ? ThemeMode.light : ThemeMode.dark,
+                // theme: cubit.isLightMode ? LightTheme.getTheme() : DarkTheme.getTheme(),
+                // themeMode: ThemeMode.system,
+                // theme: LightTheme(), //AppThemes().theme.appTheme,
+                //   darkTheme: DarkTheme.getTheme(),
+                initialRoute: Routes.splashScreen,
+              );
+            },
+          ),
         ),
       ),
     );
