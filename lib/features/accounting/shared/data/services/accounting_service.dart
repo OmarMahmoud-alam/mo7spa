@@ -85,10 +85,10 @@ class AccountingService {
           t.fromAccountId == accountId) {
         balance -= (t.amount + expense);
       }
-      // 8. Repay Loan (Money enters account)
+      // 8. Repay Loan (Money leaves account)
       else if (t.type == TransactionType.repayLoan &&
-          t.toAccountId == accountId) {
-        balance += (t.amount - expense);
+          t.fromAccountId == accountId) {
+        balance -= (t.amount + expense);
       }
       // 9. Collect Loan (Money enters account when collecting from someone)
       else if (t.type == TransactionType.collectLoan &&

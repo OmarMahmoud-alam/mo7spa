@@ -325,16 +325,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             _type != TransactionType.gain &&
             _type != TransactionType.getLoan &&
             _type != TransactionType.poolToAccountTransfer &&
-            _type != TransactionType.collectLoan &&
-            _type != TransactionType.repayLoan;
+            _type != TransactionType.collectLoan;
 
         bool showTo =
             _type == TransactionType.gain ||
             _type == TransactionType.getLoan ||
             _type == TransactionType.accountTransfer ||
             _type == TransactionType.poolToAccountTransfer ||
-            _type == TransactionType.collectLoan ||
-            _type == TransactionType.repayLoan;
+            _type == TransactionType.collectLoan;
 
         bool isSplitAllowed =
             _type == TransactionType.pay ||
@@ -694,6 +692,39 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (parsedAmount == null || parsedAmount <= 0) {
       _showErrorSnackBar("يرجى إدخال مبلغ صحيح");
       return;
+    }
+
+    bool showFrom =
+        _type != TransactionType.gain &&
+        _type != TransactionType.getLoan &&
+        _type != TransactionType.poolToAccountTransfer &&
+        _type != TransactionType.collectLoan;
+
+    bool showTo =
+        _type == TransactionType.gain ||
+        _type == TransactionType.getLoan ||
+        _type == TransactionType.accountTransfer ||
+        _type == TransactionType.poolToAccountTransfer ||
+        _type == TransactionType.collectLoan;
+
+    if (!_isMultiAccountMode) {
+      if (showFrom && _selectedAccountId == null) {
+        _showErrorSnackBar("يرجى اختيار حساب الدفع (من حساب)");
+        return;
+      }
+      if (showTo && _targetAccountId == null) {
+        _showErrorSnackBar("يرجى اختيار حساب الاستلام (إلى حساب)");
+        return;
+      }
+    } else {
+      if (showFrom && _fromSplits.isEmpty) {
+        _showErrorSnackBar("يرجى إضافة حساب دفع واحد على الأقل");
+        return;
+      }
+      if (showTo && _toSplits.isEmpty) {
+        _showErrorSnackBar("يرجى إضافة حساب استلام واحد على الأقل");
+        return;
+      }
     }
 
     final amountInCents = (parsedAmount * 100).round();
