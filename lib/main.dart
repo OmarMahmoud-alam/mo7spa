@@ -20,6 +20,7 @@ import 'core/localization/localization_helper.dart';
 
 import 'core/Router/router.dart';
 import 'core/services/storage_service.dart';
+import 'core/services/home_widget_service.dart';
 import 'core/utils/locator.dart';
 import 'core/utils/responsive_framework_widget.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -42,6 +43,9 @@ Future<void> main() async {
       ]);
 
       await locator<StorageService>().init();
+
+      // Initialize Home Widget
+      await HomeWidgetService.init();
 
       // Initialize Boxes (Async)
       await initAccountingRepositories();

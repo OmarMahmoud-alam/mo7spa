@@ -7,6 +7,8 @@ import 'package:mo7spa/core/Router/router.dart';
 import 'package:mo7spa/core/Router/navigation_helper.dart';
 import 'package:mo7spa/core/generated/images.dart';
 import 'package:widget_and_text_animator/widget_and_text_animator.dart';
+import 'package:home_widget/home_widget.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/screens/transaction_form_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -18,14 +20,42 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
+    super.initState();
+    _checkDeepLinkAndNavigate();
+  }
+
+  void _checkDeepLinkAndNavigate() async {
+    final uri = await HomeWidget.initiallyLaunchedFromHomeWidget();
+
+    HomeWidget.widgetClicked.listen((Uri? clickedUri) {
+      if (clickedUri?.scheme == 'mo7sba' &&
+          clickedUri?.host == 'add_transaction') {
+        if (NavigationService.navigatorKey.currentContext != null) {
+          Navigator.push(
+            NavigationService.navigatorKey.currentContext!,
+            MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
+          );
+        }
+      }
+    });
+
     Future.delayed(const Duration(milliseconds: 900), () {
       if (mounted) {
         setState(() {
           NavigationService.pushNamedAndRemoveUntil(Routes.accountingDashboard);
+          if (uri?.scheme == 'mo7sba' && uri?.host == 'add_transaction') {
+            Future.delayed(const Duration(milliseconds: 500), () {
+              Navigator.push(
+                NavigationService.navigatorKey.currentContext!,
+                MaterialPageRoute(
+                  builder: (_) => const TransactionFormScreen(),
+                ),
+              );
+            });
+          }
         });
       }
     });
-    super.initState();
   }
 
   @override
