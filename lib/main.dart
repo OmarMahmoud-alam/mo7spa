@@ -8,6 +8,7 @@ import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/light_mode/light_theme_colors.dart';
 import 'package:mo7spa/features/accounting/accounting_injector.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
+import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_state.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -93,6 +94,13 @@ class MyApp extends StatelessWidget {
               listener: (context, state) {
                 if (state is CategoriesLoaded) {
                   HomeWidgetService.syncTopCategories(state.categories);
+                }
+              },
+            ),
+            BlocListener<TransactionsBloc, TransactionsState>(
+              listener: (context, state) {
+                if (state is TransactionsLoaded) {
+                  context.read<AccountsBloc>().add(LoadAccounts());
                 }
               },
             ),
