@@ -19,7 +19,6 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   dio: ^5.9.0
   shimmer: ^3.0.0
-  dotted_border: ^3.1.0
   get_it: ^8.2.0
   responsive_framework: ^1.5.1
   intl: ^0.20.2
