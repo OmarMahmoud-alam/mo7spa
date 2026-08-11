@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/utils/transaction_type_extension.dart';
 
 class TransactionCard extends StatelessWidget {
   final TransactionModel transaction;
@@ -13,13 +14,8 @@ class TransactionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = transaction;
-    final isPositive =
-        t.type == TransactionType.gain ||
-        t.type == TransactionType.getLoan ||
-        t.type == TransactionType.collectLoan ||
-        t.type == TransactionType.poolToAccountTransfer;
-
-    final color = isPositive ? appColors.success : appColors.error;
+    final color = t.type.color;
+    final prefix = t.type.amountPrefix;
 
     return GestureDetector(
       onTap: onTap,
@@ -48,13 +44,7 @@ class TransactionCard extends StatelessWidget {
                 ),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                isPositive
-                    ? Icons.arrow_downward_rounded
-                    : Icons.arrow_upward_rounded,
-                color: color,
-                size: 22,
-              ),
+              child: Icon(t.type.icon, color: color, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -62,7 +52,7 @@ class TransactionCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    (t.note?.isEmpty ?? true) ? _getTypeLabel(t.type) : t.note!,
+                    (t.note?.isEmpty ?? true) ? t.type.label : t.note!,
                     style: TextStyles.font14BlackBold.copyWith(
                       color: appColors.textPrimary,
                     ),
@@ -83,7 +73,7 @@ class TransactionCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  "${isPositive ? '+' : '-'}${NumberFormat('#,##0.00', 'en').format(t.amount / 100)}",
+                  "$prefix${NumberFormat('#,##0.00', 'en').format(t.amount / 100)}",
                   style: TextStyles.font14BlackBold.copyWith(color: color),
                 ),
                 const SizedBox(height: 4),
@@ -99,32 +89,5 @@ class TransactionCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _getTypeLabel(TransactionType type) {
-    switch (type) {
-      case TransactionType.pay:
-        return "صرف";
-      case TransactionType.gain:
-        return "إيراد";
-      case TransactionType.accountTransfer:
-        return "تحويل";
-      case TransactionType.getLoan:
-        return "استلام قرض";
-      case TransactionType.giveLoan:
-        return "إعطاء قرض";
-      case TransactionType.repayLoan:
-        return "سداد قرض";
-      case TransactionType.collectLoan:
-        return "تحصيل قرض";
-      case TransactionType.accountToPoolTransfer:
-        return "إيداع في صندوق";
-      case TransactionType.poolToAccountTransfer:
-        return "سحب من صندوق";
-      case TransactionType.gameyaPayment:
-        return "دفعة جمعية";
-      case TransactionType.gameyaIncome:
-        return "استلام جمعية";
-    }
   }
 }
