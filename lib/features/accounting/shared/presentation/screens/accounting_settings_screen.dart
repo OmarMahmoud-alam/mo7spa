@@ -9,6 +9,7 @@ import 'package:mo7spa/features/accounting/pools/presentation/screens/pools_scre
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/screens/accounting_defaults_screen.dart';
+import 'package:mo7spa/features/accounting/shared/presentation/screens/widget_categories_screen.dart';
 import 'package:mo7spa/core/utils/locator.dart';
 
 class AccountingSettingsScreen extends StatelessWidget {
@@ -73,6 +74,25 @@ class AccountingSettingsScreen extends StatelessWidget {
                       builder: (_) => BlocProvider.value(
                         value: locator<AccountsBloc>(),
                         child: const AccountingDefaultsScreen(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              _buildDivider(),
+              _buildSettingItem(
+                icon: Icons.widgets_outlined,
+                iconColor: appColors.orange,
+                title: "تصنيفات الويدجت",
+                subtitle:
+                    "اختيار التصنيفات التي تظهر على ويدجت الشاشة الرئيسية",
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BlocProvider.value(
+                        value: locator<CategoriesBloc>(),
+                        child: const WidgetCategoriesScreen(),
                       ),
                     ),
                   );

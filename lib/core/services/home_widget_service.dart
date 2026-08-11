@@ -14,6 +14,8 @@ import 'package:mo7spa/features/accounting/pools/data/models/pool_model.dart';
 import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
 import 'package:mo7spa/features/accounting/accounts/data/repositories/account_repository.dart';
+import 'package:mo7spa/core/services/storage_service.dart';
+import 'package:mo7spa/core/utils/locator.dart';
 
 class HomeWidgetService {
   static const String _appGroupId = 'group.com.tech.mo7sba';
@@ -68,20 +70,50 @@ class HomeWidgetService {
 
   /// Syncs the top 4 active categories to the widget.
   static Future<void> syncTopCategories(List<CategoryModel> categories) async {
-    final activeCategories = categories.where((c) => c.isActive).take(4).toList();
-    
+    final storage = locator<StorageService>();
+    final List<dynamic>? storedIdsDynamic = await storage.getData(
+      key: 'widget_category_ids',
+    );
+
+    List<CategoryModel> selectedCategories = [];
+
+    if (storedIdsDynamic != null && storedIdsDynamic.isNotEmpty) {
+      final storedIds = storedIdsDynamic.cast<String>();
+      for (final id in storedIds) {
+        try {
+          final cat = categories.firstWhere((c) => c.id == id && c.isActive);
+          selectedCategories.add(cat);
+        } catch (_) {
+          // Ignore if category not found or inactive
+        }
+      }
+    }
+
+    // Fallback to first 4 active categories if no custom selection
+    if (selectedCategories.isEmpty) {
+      selectedCategories = categories.where((c) => c.isActive).take(4).toList();
+    } else {
+      selectedCategories = selectedCategories.take(4).toList();
+    }
+
     // Clear old categories first
     for (int i = 0; i < 4; i++) {
       await HomeWidget.saveWidgetData<String>('category_id_$i', null);
       await HomeWidget.saveWidgetData<String>('category_name_$i', null);
     }
-    
+
     // Save new ones
-    for (int i = 0; i < activeCategories.length; i++) {
-      await HomeWidget.saveWidgetData<String>('category_id_$i', activeCategories[i].id);
-      await HomeWidget.saveWidgetData<String>('category_name_$i', activeCategories[i].name);
+    for (int i = 0; i < selectedCategories.length; i++) {
+      await HomeWidget.saveWidgetData<String>(
+        'category_id_$i',
+        selectedCategories[i].id,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'category_name_$i',
+        selectedCategories[i].name,
+      );
     }
-    
+
     await HomeWidget.updateWidget(
       iOSName: _iOSWidgetName,
       androidName: _androidWidgetName,
