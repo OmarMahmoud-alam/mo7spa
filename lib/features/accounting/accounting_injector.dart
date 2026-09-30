@@ -37,6 +37,7 @@ Future<void> setupAccounting(GetIt locator) async {
       locator<TransactionRepository>(),
       locator<CategoryRepository>(),
       locator<PoolRepository>(),
+      locator<GameyaRepository>(),
     ),
   );
 
@@ -47,7 +48,12 @@ Future<void> setupAccounting(GetIt locator) async {
 
   // Blocs
   locator.registerFactory(
-    () => AccountsBloc(accountRepo: locator(), accountingService: locator()),
+    () => AccountsBloc(
+      accountRepo: locator(),
+      accountingService: locator(),
+      transactionRepo: locator(),
+      gameyaRepo: locator(),
+    ),
   );
   locator.registerFactory(() => TransactionsBloc(transactionRepo: locator()));
 
@@ -65,6 +71,7 @@ Future<void> setupAccounting(GetIt locator) async {
       transactionRepo: locator<TransactionRepository>(),
       categoryRepo: locator<CategoryRepository>(),
       accountRepo: locator<AccountRepository>(),
+      accountingService: locator<AccountingService>(),
     ),
   );
   locator.registerFactory(

@@ -7,6 +7,7 @@ import 'package:mo7spa/features/accounting/accounts/data/repositories/account_re
 import 'package:mo7spa/features/accounting/analysis/presentation/blocs/analysis_bloc.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 import 'package:mo7spa/features/accounting/categories/data/repositories/category_repository.dart';
+import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
 
@@ -15,6 +16,8 @@ class MockTransactionRepository extends Mock implements TransactionRepository {}
 class MockCategoryRepository extends Mock implements CategoryRepository {}
 
 class MockAccountRepository extends Mock implements AccountRepository {}
+
+class MockAccountingService extends Mock implements AccountingService {}
 
 // Fixed 3-day window: 2024-01-01 .. 2024-01-03 (end of day).
 final _start = DateTime(2024, 1, 1);
@@ -131,20 +134,28 @@ void main() {
   late MockTransactionRepository txRepo;
   late MockCategoryRepository catRepo;
   late MockAccountRepository accRepo;
+  late MockAccountingService service;
 
   setUp(() {
     txRepo = MockTransactionRepository();
     catRepo = MockCategoryRepository();
     accRepo = MockAccountRepository();
+    service = MockAccountingService();
     when(() => txRepo.getAll()).thenReturn(_transactions);
     when(() => catRepo.getAll()).thenReturn(_categories);
     when(() => accRepo.getAll()).thenReturn(_accounts);
+    // Ledger balances over ALL transactions (t7 included):
+    // a1: 1000 + 5000 - 1000 - 2000 - 700 - 999 = 1301
+    // a2: 500 - 4000 + 700 - 500 = -3300
+    when(() => service.getAccountBalance('a1')).thenReturn(1301);
+    when(() => service.getAccountBalance('a2')).thenReturn(-3300);
   });
 
   AnalysisBloc build() => AnalysisBloc(
     transactionRepo: txRepo,
     categoryRepo: catRepo,
     accountRepo: accRepo,
+    accountingService: service,
   );
 
   AnalysisLoaded loadedFor(AnalysisBloc bloc) => bloc.state as AnalysisLoaded;
@@ -208,11 +219,13 @@ void main() {
         expect(s.dailyTrend.map((d) => d.income), [5000, 0, 0]);
         expect(s.dailyTrend.map((d) => d.expense), [1000, 4000, 2500]);
 
-        // Account balances use ALL transactions, sorted desc.
+        // Account balances come from AccountingService (ledger), sorted desc.
         expect(s.accountBalances.map((a) => a.accountId), ['a1', 'a2']);
         expect(s.accountBalances.map((a) => a.balance), [1301, -3300]);
         expect(s.accountBalances[0].name, 'Cash');
         expect(s.accountBalances[0].color, 1);
+        verify(() => service.getAccountBalance('a1')).called(1);
+        verify(() => service.getAccountBalance('a2')).called(1);
 
         // Spending stats.
         expect(s.averageDailySpending, 2500); // 7500 ~/ 3 days
@@ -236,6 +249,47 @@ void main() {
         expect(s.averageDailySpending, 0);
         expect(s.highestSpendingDay, isNull);
         expect(s.highestSpendingAmount, 0);
+      },
+    );
+
+    blocTest<AnalysisBloc, AnalysisState>(
+      'totals include fees and gameya, exclude pool transfers',
+      setUp: () => when(() => txRepo.getAll()).thenReturn([
+        TransactionModel(
+          id: 'f',
+          type: TransactionType.pay,
+          amount: 1000,
+          expenseAmount: 30,
+          date: DateTime(2024, 1, 1, 9),
+          createdAt: _created,
+          fromAccountId: 'a1',
+          categoryId: 'c1',
+        ),
+        _tx('gp', TransactionType.gameyaPayment, 200, DateTime(2024, 1, 2)),
+        _tx('gi', TransactionType.gameyaIncome, 900, DateTime(2024, 1, 2)),
+        _tx(
+          'ap',
+          TransactionType.accountToPoolTransfer,
+          5000,
+          DateTime(2024, 1, 2),
+        ),
+        _tx(
+          'pa',
+          TransactionType.poolToAccountTransfer,
+          4000,
+          DateTime(2024, 1, 3),
+        ),
+      ]),
+      build: build,
+      act: (b) => b.add(LoadAnalysis(startDate: _start, endDate: _end)),
+      verify: (b) {
+        final s = b.state as AnalysisLoaded;
+        expect(s.totalIncome, 900);
+        expect(s.totalExpense, 1230); // 1000 + 30 + 200
+        expect(s.netBalance, -330);
+        expect(s.categoryBreakdown.single.totalAmount, 1030);
+        expect(s.dailyTrend.map((d) => d.expense), [1030, 200, 0]);
+        expect(s.averageDailySpending, 410); // 1230 ~/ 3
       },
     );
 

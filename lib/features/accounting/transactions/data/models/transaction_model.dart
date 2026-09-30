@@ -216,4 +216,11 @@ class TransactionModel extends Equatable {
       'toSplits': toSplits?.map((e) => e.toJson()).toList(),
     };
   }
+
+  /// Whether this transaction touches [accountId], directly or via splits.
+  bool involvesAccount(String accountId) {
+    if (fromAccountId == accountId || toAccountId == accountId) return true;
+    return (fromSplits?.any((s) => s.accountId == accountId) ?? false) ||
+        (toSplits?.any((s) => s.accountId == accountId) ?? false);
+  }
 }

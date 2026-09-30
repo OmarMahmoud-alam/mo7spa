@@ -84,6 +84,7 @@ class GameyaModel extends Equatable {
     bool? isActive,
     String? notes,
     String? accountId,
+    bool clearAccountId = false,
     DateTime? createdAt,
   }) {
     return GameyaModel(
@@ -98,7 +99,7 @@ class GameyaModel extends Equatable {
       startDate: startDate ?? this.startDate,
       isActive: isActive ?? this.isActive,
       notes: notes ?? this.notes,
-      accountId: accountId ?? this.accountId,
+      accountId: clearAccountId ? null : (accountId ?? this.accountId),
       createdAt: createdAt ?? this.createdAt,
     );
   }

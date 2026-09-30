@@ -4,6 +4,7 @@ import 'package:mo7spa/features/accounting/accounts/data/models/account_model.da
 import 'package:mo7spa/features/accounting/analysis/data/services/analysis_calculator.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
+import 'package:mo7spa/features/accounting/transactions/data/models/transaction_split_model.dart';
 
 final _start = DateTime(2024, 1, 1);
 final _end = DateTime(2024, 1, 3, 23, 59);
@@ -17,6 +18,7 @@ TransactionModel _tx(
   String? from,
   String? to,
   String? cat,
+  int fee = 0,
 }) => TransactionModel(
   id: id,
   type: type,
@@ -26,6 +28,7 @@ TransactionModel _tx(
   fromAccountId: from,
   toAccountId: to,
   categoryId: cat,
+  expenseAmount: fee,
 );
 
 final _accounts = [
@@ -115,7 +118,7 @@ void main() {
         TransactionType.gain,
         TransactionType.getLoan,
         TransactionType.collectLoan,
-        TransactionType.poolToAccountTransfer,
+        TransactionType.gameyaIncome,
       ]) {
         expect(calc.isIncomeType(t), isTrue);
         expect(calc.isExpenseType(t), isFalse);
@@ -127,16 +130,128 @@ void main() {
         TransactionType.pay,
         TransactionType.giveLoan,
         TransactionType.repayLoan,
-        TransactionType.accountToPoolTransfer,
+        TransactionType.gameyaPayment,
       ]) {
         expect(calc.isExpenseType(t), isTrue);
         expect(calc.isIncomeType(t), isFalse);
       }
     });
 
-    test('account transfer is neither', () {
-      expect(calc.isIncomeType(TransactionType.accountTransfer), isFalse);
-      expect(calc.isExpenseType(TransactionType.accountTransfer), isFalse);
+    test('account and pool transfers are neither', () {
+      for (final t in [
+        TransactionType.accountTransfer,
+        TransactionType.poolToAccountTransfer,
+        TransactionType.accountToPoolTransfer,
+      ]) {
+        expect(calc.isIncomeType(t), isFalse, reason: '$t');
+        expect(calc.isExpenseType(t), isFalse, reason: '$t');
+      }
+    });
+  });
+
+  group('expenseOf / totals', () {
+    test('expenseOf adds the fee to the amount', () {
+      final t = _tx('f', TransactionType.pay, 1000, _start, fee: 25);
+      expect(calc.expenseOf(t), 1025);
+    });
+
+    test('totals counts income amounts and expenses incl. fees', () {
+      final list = [
+        _tx('i1', TransactionType.gain, 5000, _start, fee: 100),
+        _tx('i2', TransactionType.getLoan, 300, _start),
+        _tx('i3', TransactionType.collectLoan, 200, _start),
+        _tx('i4', TransactionType.gameyaIncome, 1000, _start),
+        _tx('e1', TransactionType.pay, 1000, _start, fee: 25),
+        _tx('e2', TransactionType.giveLoan, 400, _start, fee: 10),
+        _tx('e3', TransactionType.repayLoan, 50, _start),
+        _tx('e4', TransactionType.gameyaPayment, 700, _start),
+        // Neither income nor expense.
+        _tx('n1', TransactionType.accountTransfer, 9000, _start, fee: 5),
+        _tx('n2', TransactionType.poolToAccountTransfer, 8000, _start),
+        _tx('n3', TransactionType.accountToPoolTransfer, 7000, _start),
+      ];
+      // income  = 5000 + 300 + 200 + 1000          = 6500
+      // expense = 1025 + 410 + 50 + 700            = 2185
+      expect(calc.totals(list), (6500, 2185));
+    });
+
+    test('totals of an empty list is zero', () {
+      expect(calc.totals(const []), (0, 0));
+    });
+
+    test('fees are counted in breakdown, trend and stats', () {
+      final list = [
+        _tx('a', TransactionType.pay, 1000, _start, cat: 'c1', fee: 50),
+        _tx('b', TransactionType.gameyaPayment, 200, _start),
+      ];
+      expect(
+        calc.categoryBreakdown(list, _categories).single.totalAmount,
+        1050,
+      );
+      final trend = calc.dailyTrend(list, _start, _start);
+      expect(trend.single.expense, 1250);
+      final (avg, day, amount) = calc.spendingStats(list, _start, _start);
+      expect((avg, day, amount), (1250, _start, 1250));
+    });
+  });
+
+  group('TransactionModel.involvesAccount', () {
+    TransactionModel split({
+      String? from,
+      String? to,
+      List<String>? fromSplits,
+      List<String>? toSplits,
+    }) => TransactionModel(
+      id: 's',
+      type: TransactionType.accountTransfer,
+      amount: 100,
+      date: _start,
+      createdAt: _created,
+      fromAccountId: from,
+      toAccountId: to,
+      fromSplits: fromSplits
+          ?.map((id) => TransactionSplit(accountId: id, amount: 50))
+          .toList(),
+      toSplits: toSplits
+          ?.map((id) => TransactionSplit(accountId: id, amount: 50))
+          .toList(),
+    );
+
+    test('matches direct from/to ids', () {
+      final t = split(from: 'a1', to: 'a2');
+      expect(t.involvesAccount('a1'), isTrue);
+      expect(t.involvesAccount('a2'), isTrue);
+      expect(t.involvesAccount('a3'), isFalse);
+    });
+
+    test('matches fromSplits and toSplits', () {
+      final t = split(fromSplits: ['a1', 'a2'], toSplits: ['a3']);
+      expect(t.involvesAccount('a1'), isTrue);
+      expect(t.involvesAccount('a2'), isTrue);
+      expect(t.involvesAccount('a3'), isTrue);
+      expect(t.involvesAccount('a4'), isFalse);
+    });
+
+    test('no ids and no splits matches nothing', () {
+      expect(split().involvesAccount('a1'), isFalse);
+      expect(
+        split(fromSplits: const [], toSplits: const []).involvesAccount('a1'),
+        isFalse,
+      );
+    });
+
+    test('applyFilters account filter includes split transactions', () {
+      final list = [
+        ..._txs,
+        split(fromSplits: ['a2'], toSplits: ['a1']),
+      ];
+      final r = calc.applyFilters(
+        list,
+        startDate: _start,
+        endDate: _end,
+        accountId: 'a2',
+      );
+      expect(r.map((t) => t.id), ['t3', 't5', 's']);
     });
   });
 
@@ -219,15 +334,23 @@ void main() {
   });
 
   group('accountBalances', () {
-    test('initial balance plus flows, sorted desc', () {
-      final r = calc.accountBalances(_accounts, _txs);
-      // a1: 1000 + 5000 - 1000 - 2000 - 700 - 9999 = -7699
-      // a2: 500 - 4000 + 700 = -2800
+    test('uses the balance callback, sorted desc', () {
+      const ledger = {'a1': -7699, 'a2': -2800};
+      final asked = <String>[];
+      final r = calc.accountBalances(_accounts, (id) {
+        asked.add(id);
+        return ledger[id]!;
+      });
+      expect(asked, unorderedEquals(['a1', 'a2']));
       expect(r.map((a) => a.accountId), ['a2', 'a1']);
       expect(r[0].balance, -2800);
       expect(r[1].balance, -7699);
       expect(r[0].name, 'Bank');
       expect(r[0].color, 2);
+    });
+
+    test('empty accounts yields empty list', () {
+      expect(calc.accountBalances(const [], (_) => 0), isEmpty);
     });
   });
 

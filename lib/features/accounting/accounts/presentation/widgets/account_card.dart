@@ -7,8 +7,14 @@ import 'package:mo7spa/features/accounting/accounts/data/models/account_model.da
 class AccountCard extends StatelessWidget {
   final AccountModel account;
   final int balance;
+  final VoidCallback? onDelete;
 
-  const AccountCard({super.key, required this.account, required this.balance});
+  const AccountCard({
+    super.key,
+    required this.account,
+    required this.balance,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +74,12 @@ class AccountCard extends StatelessWidget {
               _CurrencyLabel(account.currency),
             ],
           ),
+          if (onDelete != null)
+            IconButton(
+              tooltip: "حذف الحساب",
+              icon: Icon(Icons.delete_outline, color: appColors.error),
+              onPressed: onDelete,
+            ),
         ],
       ),
     );

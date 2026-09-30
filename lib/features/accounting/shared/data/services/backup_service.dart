@@ -6,6 +6,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
+import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
+import 'package:mo7spa/features/accounting/gameya/data/repositories/gameya_repository.dart';
 import 'package:mo7spa/features/accounting/pools/data/models/pool_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/accounts/data/repositories/account_repository.dart';
@@ -18,12 +20,14 @@ class BackupService {
   final TransactionRepository _transactionRepo;
   final CategoryRepository _categoryRepo;
   final PoolRepository _poolRepo;
+  final GameyaRepository _gameyaRepo;
 
   BackupService(
     this._accountRepo,
     this._transactionRepo,
     this._categoryRepo,
     this._poolRepo,
+    this._gameyaRepo,
   );
 
   Future<Map<String, dynamic>> createBackupJson() async {
@@ -40,6 +44,7 @@ class BackupService {
       'transactions': transactions.map((e) => e.toJson()).toList(),
       'categories': categories.map((e) => e.toJson()).toList(),
       'pools': pools.map((e) => e.toJson()).toList(),
+      'gameyas': _gameyaRepo.getAll().map((e) => e.toJson()).toList(),
     };
   }
 
@@ -100,6 +105,11 @@ class BackupService {
     if (jsonMap['pools'] != null) {
       for (var item in jsonMap['pools']) {
         await _poolRepo.add(PoolModel.fromJson(item));
+      }
+    }
+    if (jsonMap['gameyas'] != null) {
+      for (var item in jsonMap['gameyas']) {
+        await _gameyaRepo.add(GameyaModel.fromJson(item));
       }
     }
     if (jsonMap['transactions'] != null) {

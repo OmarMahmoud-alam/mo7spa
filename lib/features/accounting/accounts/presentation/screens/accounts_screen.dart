@@ -4,6 +4,7 @@ import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/widgets/account_card.dart';
+import 'package:mo7spa/features/accounting/accounts/presentation/widgets/account_delete_dialogs.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/widgets/accounts_empty_state.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/widgets/accounts_summary_card.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/widgets/add_account_sheet.dart';
@@ -92,7 +93,11 @@ class AccountsScreen extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final account = state.accounts[index];
                       final balance = state.balances[account.id] ?? 0;
-                      return AccountCard(account: account, balance: balance);
+                      return AccountCard(
+                        account: account,
+                        balance: balance,
+                        onDelete: () => showAccountDeleteFlow(context, account),
+                      );
                     },
                   ),
                 ],

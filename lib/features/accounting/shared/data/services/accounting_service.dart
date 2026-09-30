@@ -74,7 +74,8 @@ class AccountingService {
       // 6. Pool to Account
       else if (t.type == TransactionType.poolToAccountTransfer &&
           t.toAccountId == accountId) {
-        balance += (t.amount - expense);
+        // The fee is charged to the pool only (see getPoolBalance).
+        balance += t.amount;
       }
       // 7. Account to Pool
       else if (t.type == TransactionType.accountToPoolTransfer &&

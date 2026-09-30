@@ -6,6 +6,7 @@ import 'package:mo7spa/features/accounting/analysis/data/models/analysis_models.
 import 'package:mo7spa/features/accounting/analysis/data/services/analysis_calculator.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 import 'package:mo7spa/features/accounting/categories/data/repositories/category_repository.dart';
+import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
 
@@ -16,6 +17,7 @@ class AnalysisBloc extends Bloc<AnalysisEvent, AnalysisState> {
   final TransactionRepository _transactionRepo;
   final CategoryRepository _categoryRepo;
   final AccountRepository _accountRepo;
+  final AccountingService _accountingService;
   final AnalysisCalculator _calculator = const AnalysisCalculator();
 
   // Current filter state
@@ -29,7 +31,9 @@ class AnalysisBloc extends Bloc<AnalysisEvent, AnalysisState> {
     required TransactionRepository transactionRepo,
     required CategoryRepository categoryRepo,
     required AccountRepository accountRepo,
+    required AccountingService accountingService,
   }) : _transactionRepo = transactionRepo,
+       _accountingService = accountingService,
        _categoryRepo = categoryRepo,
        _accountRepo = accountRepo,
        super(const AnalysisInitial()) {
@@ -115,15 +119,7 @@ class AnalysisBloc extends Bloc<AnalysisEvent, AnalysisState> {
       transactionType: _transactionType,
     );
 
-    int totalIncome = 0;
-    int totalExpense = 0;
-    for (final t in transactions) {
-      if (_calculator.isIncomeType(t.type)) {
-        totalIncome += t.amount;
-      } else if (_calculator.isExpenseType(t.type)) {
-        totalExpense += t.amount;
-      }
-    }
+    final (totalIncome, totalExpense) = _calculator.totals(transactions);
 
     final categoryBreakdown = _calculator.categoryBreakdown(
       transactions,
@@ -149,7 +145,7 @@ class AnalysisBloc extends Bloc<AnalysisEvent, AnalysisState> {
       dailyTrend: _calculator.dailyTrend(transactions, _startDate, _endDate),
       accountBalances: _calculator.accountBalances(
         _accountRepo.getAll(),
-        _transactionRepo.getAll(),
+        _accountingService.getAccountBalance,
       ),
       averageDailySpending: avgDaily,
       highestSpendingDay: highestDay,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/core/utils/money_format.dart';
+import 'package:mo7spa/features/accounting/analysis/data/services/analysis_calculator.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 
 /// Income / expense totals row shown above the transactions list.
@@ -12,22 +13,9 @@ class TransactionsSummaryCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    int totalIncome = 0;
-    int totalExpense = 0;
-
-    for (var t in transactions) {
-      if (t.type == TransactionType.gain ||
-          t.type == TransactionType.getLoan ||
-          t.type == TransactionType.collectLoan ||
-          t.type == TransactionType.gameyaIncome) {
-        totalIncome += t.amount;
-      } else if (t.type == TransactionType.pay ||
-          t.type == TransactionType.giveLoan ||
-          t.type == TransactionType.repayLoan ||
-          t.type == TransactionType.gameyaPayment) {
-        totalExpense += (t.amount + t.expenseAmount);
-      }
-    }
+    final (totalIncome, totalExpense) = const AnalysisCalculator().totals(
+      transactions,
+    );
 
     return Row(
       children: [

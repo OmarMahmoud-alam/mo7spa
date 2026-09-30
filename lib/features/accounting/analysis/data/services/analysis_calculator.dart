@@ -35,7 +35,7 @@ class AnalysisCalculator {
     if (accountId != null) {
       transactions = transactions
           .where(
-            (t) => t.fromAccountId == accountId || t.toAccountId == accountId,
+            (t) => t.involvesAccount(accountId),
           )
           .toList();
     }
@@ -54,14 +54,31 @@ class AnalysisCalculator {
     return type == TransactionType.gain ||
         type == TransactionType.getLoan ||
         type == TransactionType.collectLoan ||
-        type == TransactionType.poolToAccountTransfer;
+        type == TransactionType.gameyaIncome;
   }
 
   bool isExpenseType(TransactionType type) {
     return type == TransactionType.pay ||
         type == TransactionType.giveLoan ||
         type == TransactionType.repayLoan ||
-        type == TransactionType.accountToPoolTransfer;
+        type == TransactionType.gameyaPayment;
+  }
+
+  /// Amount counted as spent for an expense transaction (includes the fee).
+  int expenseOf(TransactionModel t) => t.amount + t.expenseAmount;
+
+  /// Income / expense totals — the single source of truth for every screen.
+  (int income, int expense) totals(List<TransactionModel> transactions) {
+    int income = 0;
+    int expense = 0;
+    for (final t in transactions) {
+      if (isIncomeType(t.type)) {
+        income += t.amount;
+      } else if (isExpenseType(t.type)) {
+        expense += expenseOf(t);
+      }
+    }
+    return (income, expense);
   }
 
   /// Expense totals grouped by category, sorted by amount descending.
@@ -81,8 +98,8 @@ class AnalysisCalculator {
     for (final t in transactions) {
       if (isExpenseType(t.type) && t.categoryId != null) {
         categoryTotals[t.categoryId!] =
-            (categoryTotals[t.categoryId!] ?? 0) + t.amount;
-        totalExpenseForPie += t.amount;
+            (categoryTotals[t.categoryId!] ?? 0) + expenseOf(t);
+        totalExpenseForPie += expenseOf(t);
       }
     }
 
@@ -143,7 +160,7 @@ class AnalysisCalculator {
           dailyMap[key] = DailyData(
             date: existing.date,
             income: existing.income,
-            expense: existing.expense + t.amount,
+            expense: existing.expense + expenseOf(t),
           );
         }
       }
@@ -159,41 +176,24 @@ class AnalysisCalculator {
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 
-  /// Current balance per account (initial balance plus all transfers), sorted
-  /// by balance descending.
+  /// Current balance per account, sorted by balance descending. [balanceOf]
+  /// must be the ledger-based balance (AccountingService.getAccountBalance) so
+  /// fees and splits are honoured.
   List<AccountBalanceData> accountBalances(
     List<AccountModel> accounts,
-    List<TransactionModel> allTransactions,
+    int Function(String accountId) balanceOf,
   ) {
-    final result = <AccountBalanceData>[];
-
-    for (final account in accounts) {
-      int balance = account.initialBalance;
-
-      for (final t in allTransactions) {
-        // Add to balance if receiving
-        if (t.toAccountId == account.id) {
-          balance += t.amount;
-        }
-        // Subtract from balance if sending
-        if (t.fromAccountId == account.id) {
-          balance -= t.amount;
-        }
-      }
-
-      result.add(
-        AccountBalanceData(
-          accountId: account.id,
-          name: account.name,
-          balance: balance,
-          color: account.color,
-        ),
-      );
-    }
-
-    // Sort by balance descending
+    final result = accounts
+        .map(
+          (account) => AccountBalanceData(
+            accountId: account.id,
+            name: account.name,
+            balance: balanceOf(account.id),
+            color: account.color,
+          ),
+        )
+        .toList();
     result.sort((a, b) => b.balance.compareTo(a.balance));
-
     return result;
   }
 
@@ -209,7 +209,7 @@ class AnalysisCalculator {
     for (final t in transactions) {
       if (isExpenseType(t.type)) {
         final key = _dateKey(t.date);
-        dailyExpenses[key] = (dailyExpenses[key] ?? 0) + t.amount;
+        dailyExpenses[key] = (dailyExpenses[key] ?? 0) + expenseOf(t);
       }
     }
 

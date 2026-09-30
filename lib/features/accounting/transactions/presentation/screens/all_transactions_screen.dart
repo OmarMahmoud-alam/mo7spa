@@ -81,9 +81,7 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
       if (_selectedTransactionType != null &&
           t.type != _selectedTransactionType)
         return false;
-      if (_selectedAccountId != null &&
-          t.fromAccountId != _selectedAccountId &&
-          t.toAccountId != _selectedAccountId)
+      if (_selectedAccountId != null && !t.involvesAccount(_selectedAccountId!))
         return false;
       if (_selectedCategoryId != null && t.categoryId != _selectedCategoryId)
         return false;
