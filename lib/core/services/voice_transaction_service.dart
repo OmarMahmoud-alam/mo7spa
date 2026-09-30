@@ -7,13 +7,7 @@ import 'package:mo7spa/features/accounting/accounts/data/models/account_model.da
 import 'voice_transaction_result.dart';
 
 /// Status of the voice input session.
-enum VoiceInputStatus {
-  idle,
-  listening,
-  processing,
-  done,
-  error,
-}
+enum VoiceInputStatus { idle, listening, processing, done, error }
 
 /// Service that handles speech-to-text and parses Arabic voice commands
 /// into transaction data.
@@ -160,7 +154,9 @@ class VoiceTransactionService {
       if (_payKeywords.any((kw) => normalized.contains(_normalizeArabic(kw)))) {
         return TransactionType.pay;
       }
-      if (_gainKeywords.any((kw) => normalized.contains(_normalizeArabic(kw)))) {
+      if (_gainKeywords.any(
+        (kw) => normalized.contains(_normalizeArabic(kw)),
+      )) {
         return TransactionType.gain;
       }
     }
@@ -199,8 +195,12 @@ class VoiceTransactionService {
             .trim();
         if (afterPrep.isNotEmpty) {
           // Remove any trailing numbers
-          final cleanedAfterPrep = afterPrep.replaceAll(RegExp(r'\d+'), '').trim();
-          final textToMatch = cleanedAfterPrep.isNotEmpty ? cleanedAfterPrep : afterPrep;
+          final cleanedAfterPrep = afterPrep
+              .replaceAll(RegExp(r'\d+'), '')
+              .trim();
+          final textToMatch = cleanedAfterPrep.isNotEmpty
+              ? cleanedAfterPrep
+              : afterPrep;
 
           // Find best matching account
           final match = _findBestAccountMatch(textToMatch, accounts);

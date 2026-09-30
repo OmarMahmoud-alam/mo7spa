@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
-import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
 import 'package:mo7spa/features/accounting/gameya/presentation/blocs/gameya_bloc.dart';
+import 'package:mo7spa/features/accounting/gameya/presentation/widgets/gameya_form_fields.dart';
 import 'package:uuid/uuid.dart';
 
 class GameyaFormBottomSheet extends StatefulWidget {
@@ -20,7 +19,7 @@ class GameyaFormBottomSheet extends StatefulWidget {
 
 class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
   late TextEditingController nameController;
-  late TextEditingController monthlyController; // Changed from totalController
+  late TextEditingController monthlyController;
   late TextEditingController durationController;
   int? myTurn;
   late DateTime startDate;
@@ -30,7 +29,6 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
   void initState() {
     super.initState();
     nameController = TextEditingController(text: widget.gameya?.name ?? '');
-    // Init with monthly amount (total / duration)
     monthlyController = TextEditingController(
       text: widget.gameya != null
           ? (widget.gameya!.monthlyPayment / 100).toStringAsFixed(0)
@@ -54,6 +52,18 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
     monthlyController.dispose();
     durationController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickStartDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: startDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null) {
+      setState(() => startDate = picked);
+    }
   }
 
   @override
@@ -153,33 +163,7 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
             ),
             const SizedBox(height: 12),
 
-            // Calculated Total Display
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: appColors.primary.withOpacity(0.05),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: appColors.primary.withOpacity(0.2)),
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    'المبلغ الإجمالي (محسوب)',
-                    style: TextStyles.font12BlackLight.copyWith(
-                      color: appColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${NumberFormat('#,##0', 'en').format(calculatedTotal)} ج.م',
-                    style: TextStyles.font16BlackBold.copyWith(
-                      color: appColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            GameyaTotalPreview(total: calculatedTotal),
             const SizedBox(height: 16),
 
             // My Turn (Optional)
@@ -198,52 +182,15 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Start Date
-            GestureDetector(
-              onTap: () async {
-                final picked = await showDatePicker(
-                  context: context,
-                  initialDate: startDate,
-                  firstDate: DateTime(2020),
-                  lastDate: DateTime.now().add(const Duration(days: 365)),
-                );
-                if (picked != null) {
-                  setState(() => startDate = picked);
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: appColors.scaffoldBackground,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: appColors.border),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_today,
-                      color: appColors.primary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'تاريخ البدء: ${DateFormat('dd MMM yyyy', 'ar').format(startDate)}',
-                      style: TextStyles.font14BlackMedium.copyWith(
-                        color: appColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            GameyaStartDateField(date: startDate, onTap: _pickStartDate),
             const SizedBox(height: 16),
 
             // Account Dropdown with default label
-            _buildAccountDropdown(
-              accounts,
-              selectedAccountId,
-              'حساب الدفع الافتراضي',
-              (val) => setState(() => selectedAccountId = val),
+            GameyaAccountDropdown(
+              accounts: accounts,
+              value: selectedAccountId,
+              label: 'حساب الدفع الافتراضي',
+              onChanged: (val) => setState(() => selectedAccountId = val),
             ),
             const SizedBox(height: 24),
 
@@ -298,60 +245,6 @@ class _GameyaFormBottomSheetState extends State<GameyaFormBottomSheet> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAccountDropdown(
-    List<AccountModel> accounts,
-    String? selectedValue,
-    String label,
-    Function(String?) onChanged,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: appColors.scaffoldBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: appColors.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: selectedValue,
-          isExpanded: true,
-          hint: Text(
-            label,
-            style: TextStyles.font14BlackMedium.copyWith(
-              color: appColors.textSecondary,
-            ),
-          ),
-          dropdownColor: appColors.cardBackground,
-          items: accounts.map((account) {
-            return DropdownMenuItem<String>(
-              value: account.id,
-              child: Row(
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: Color(account.color),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    account.name,
-                    style: TextStyles.font14BlackMedium.copyWith(
-                      color: appColors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-          onChanged: onChanged,
         ),
       ),
     );

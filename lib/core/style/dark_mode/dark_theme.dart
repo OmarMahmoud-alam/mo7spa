@@ -7,7 +7,6 @@ ThemeData get darkApplicationTheme {
   return ThemeData(
     useMaterial3: true,
 
-    // main colors
     primaryColor: appColors.primaryDark,
     canvasColor: appColors.greyExtraDark,
     primarySwatch: AppThemes().createMaterialColor(appColors.primaryDark),
@@ -24,15 +23,6 @@ ThemeData get darkApplicationTheme {
       seedColor: appColors.primaryDark,
       primary: appColors.primaryDark,
       secondary: appColors.secondaryDark,
-      // onPrimary: appColors.greyExtraDark, // header text color
-      // onPrimaryContainer: appColors.greyExtraDark, // body text color
-      // onSecondary: appColors.greyExtraDark,
-      // background: appColors.greyExtraDark,
-      // onBackground: appColors.white, // body text color
-      // surface: appColors.greyExtraDark,
-      // surfaceTint: appColors.greyExtraDark,
-      // onSurface: appColors.primaryDark, // body text color
-      // onSurfaceVariant: appColors.white, // EX: range picker text color
     ),
     datePickerTheme: DatePickerThemeData(
       headerBackgroundColor: appColors.primary,
@@ -40,62 +30,23 @@ ThemeData get darkApplicationTheme {
       rangePickerHeaderForegroundColor: appColors.heavyBlueColor,
       inputDecorationTheme: InputDecorationTheme(
         floatingLabelStyle: TextStyle(fontSize: 18),
-        // floatingLabelStyle: defaultTextStyle(fontSize: 18.sp),
-        // labelStyle: defaultTextStyle(),
-        // prefixIconColor: ThemeConstants.defaultMaterialStateColor(),
-        // suffixIconColor: ThemeConstants.defaultMaterialStateColor(),
-        // isCollapsed: true,
-        // isDense: true,
         fillColor: appColors.white,
         filled: true,
         errorMaxLines: 2,
-        // floatingLabelBehavior: FloatingLabelBehavior.never,
-        // alignLabelWithHint: true,
-        // floatingLabelAlignment: FloatingLabelAlignment.start,
         focusColor: appColors.primaryDark,
-        // content padding
         contentPadding: const EdgeInsetsDirectional.fromSTEB(10, 6, 10, 6),
-        // hint style
         hintStyle: TextStyles.font14BlackMedium.copyWith(
           color: appColors.greyExtraDarkWithOpacity,
         ),
-        // labelStyle: TextStyles.font16BlackRegular.copyWith(color: appColors.primary, fontSize: 14.sp),
-        // errorStyle: TextStyles.font16BlackRegular.copyWith(color: appColors.error, fontSize: 12.sp),
-        // helperStyle: TextStyles.font12BlackLight.copyWith(),
         activeIndicatorBorder: BorderSide(color: appColors.grey),
         outlineBorder: BorderSide(color: appColors.grey),
-        // border: ThemeConstants.defaultInputBorder(
-        //   borderColor: appColors.greyLight,
-        // ),
-        // disabledBorder: ThemeConstants.defaultInputBorder(
-        //   borderColor: appColors.greyLight,
-        //   borderRadius: BorderRadius.circular(12),
-        // ),
-        // enabledBorder: ThemeConstants.defaultInputBorder(
-        //   borderColor: appColors.greyLight,
-        //   borderRadius: BorderRadius.circular(12),
-        // ),
-        // focusedBorder: ThemeConstants.defaultInputBorder(
-        //   borderColor: appColors.greyLight,
-        //   borderRadius: BorderRadius.circular(12),
-        // ),
-        // focusedErrorBorder: ThemeConstants.defaultInputBorder(
-        //   borderColor: appColors.error,
-        //   shadowColor: appColors.error.withOpacity(0.4),
-        // ),
-        // errorBorder: ThemeConstants.defaultInputBorder(
-        //   borderColor: appColors.error.withOpacity(0.4),
-        //   shadowColor: appColors.error.withOpacity(0.4),
-        // ),
       ),
     ),
     dividerTheme: DividerThemeData(color: appColors.greyDark, space: 16),
-    // ripple effect color
     scrollbarTheme: ScrollbarThemeData(
       thumbColor: WidgetStateProperty.all(appColors.primaryDark),
       trackColor: WidgetStateProperty.all(appColors.greyExtraDark),
     ),
-    // cardview theme
     cardTheme: CardThemeData(
       color: appColors.greyDark,
       surfaceTintColor: appColors.greyDark,
@@ -116,7 +67,6 @@ ThemeData get darkApplicationTheme {
       elevation: 10,
     ),
 
-    // Tab Bar
     tabBarTheme: TabBarThemeData(
       labelPadding: const EdgeInsets.symmetric(horizontal: 8),
       labelColor: appColors.primaryDark,
@@ -138,15 +88,12 @@ ThemeData get darkApplicationTheme {
         color: appColors.grey,
       ),
     ),
-    // Button themes
     buttonTheme: ButtonThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
       disabledColor: appColors.greyDark,
       buttonColor: appColors.primaryDark,
     ),
-    iconButtonTheme: IconButtonThemeData(
-      // style: ButtonStyle(iconColor: ThemeConstants.defaultMaterialStateColor()),
-    ),
+    iconButtonTheme: IconButtonThemeData(),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
         shape: WidgetStateProperty.all(
@@ -180,37 +127,13 @@ ThemeData get darkApplicationTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     ),
-    radioTheme: RadioThemeData(
-      // fillColor: ThemeConstants.defaultMaterialStateColor(
-      //   iconColor: appColors.primary,
-      // ),
-    ),
-    checkboxTheme: CheckboxThemeData(
-      // fillColor: ThemeConstants.defaultMaterialStateColor(
-      //   iconColor: appColors.primary,
-      // ),
-      // checkColor: ThemeConstants.defaultMaterialStateColor(
-      //   iconColor: appColors.white,
-      // ),
-    ),
-    // text theme
-    textTheme: TextTheme(
-      // bodyLarge: ThemeConstants.defaultTextStyle(
-      //   fontSize: 16,
-      //   color: appColors.white,
-      // ),
-    ),
-    iconTheme: IconThemeData(
-      size: 24,
-      // color: ThemeConstants.defaultMaterialStateColor(
-      //   iconColor: appColors.grey,
-      // ),
-    ),
+    radioTheme: RadioThemeData(),
+    checkboxTheme: CheckboxThemeData(),
+    textTheme: TextTheme(),
+    iconTheme: IconThemeData(size: 24),
     // input decoration theme (text form field)
     inputDecorationTheme: InputDecorationTheme(
       floatingLabelStyle: TextStyle(fontSize: 18),
-      // prefixIconColor: ThemeConstants.defaultMaterialStateColor(),
-      // suffixIconColor: ThemeConstants.defaultMaterialStateColor(),
       fillColor: appColors.white,
       filled: true,
       errorMaxLines: 2,
@@ -221,29 +144,6 @@ ThemeData get darkApplicationTheme {
       ),
       activeIndicatorBorder: BorderSide(color: appColors.greyDark),
       outlineBorder: BorderSide(color: appColors.greyDark),
-      // border: ThemeConstants.defaultInputBorder(
-      //   borderColor: appColors.greyDark,
-      // ),
-      // disabledBorder: ThemeConstants.defaultInputBorder(
-      //   borderColor: appColors.greyDark,
-      //   borderRadius: BorderRadius.circular(12),
-      // ),
-      // enabledBorder: ThemeConstants.defaultInputBorder(
-      //   borderColor: appColors.greyDark,
-      //   borderRadius: BorderRadius.circular(12),
-      // ),
-      // focusedBorder: ThemeConstants.defaultInputBorder(
-      //   borderColor: appColors.greyDark,
-      //   borderRadius: BorderRadius.circular(12),
-      // ),
-      // focusedErrorBorder: ThemeConstants.defaultInputBorder(
-      //   borderColor: appColors.error,
-      //   shadowColor: appColors.error.withOpacity(0.4),
-      // ),
-      // errorBorder: ThemeConstants.defaultInputBorder(
-      //   borderColor: appColors.error.withOpacity(0.4),
-      //   shadowColor: appColors.error.withOpacity(0.4),
-      // ),
     ),
   );
 }

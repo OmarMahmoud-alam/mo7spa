@@ -1,8 +1,11 @@
-import 'package:bloc/bloc.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/accounts/data/repositories/account_repository.dart';
 import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
-import 'accounts_state.dart';
+
+part 'accounts_event.dart';
+part 'accounts_state.dart';
 
 class AccountsBloc extends Bloc<AccountsEvent, AccountsState> {
   final AccountRepository _accountRepo;
@@ -37,6 +40,7 @@ class AccountsBloc extends Bloc<AccountsEvent, AccountsState> {
     }
   }
 
+  /// Returns all accounts straight from the repository (no state change).
   List<AccountModel> getAll() {
     final accounts = _accountRepo.getAll();
     return accounts;

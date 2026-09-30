@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/core/utils/money_format.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
@@ -101,7 +102,7 @@ class _PaymentBottomSheetState extends State<PaymentBottomSheet> {
           const SizedBox(height: 16),
 
           Text(
-            'المبلغ: ${NumberFormat('#,##0', 'en').format(widget.gameya.monthlyPayment / 100)} ج.م',
+            'المبلغ: ${MoneyFormat.whole(widget.gameya.monthlyPayment / 100)} ج.م',
             style: TextStyles.font16BlackBold.copyWith(
               color: appColors.primary,
             ),

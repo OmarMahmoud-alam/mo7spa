@@ -4,8 +4,6 @@ import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
-import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart'
-    as cat;
 
 class SubCategorySearchSheet extends StatefulWidget {
   const SubCategorySearchSheet({super.key});
@@ -20,10 +18,10 @@ class _SubCategorySearchSheetState extends State<SubCategorySearchSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CategoriesBloc, cat.CategoriesState>(
+    return BlocBuilder<CategoriesBloc, CategoriesState>(
       builder: (context, state) {
         List<CategoryModel> categories = [];
-        if (state is cat.CategoriesLoaded) {
+        if (state is CategoriesLoaded) {
           categories = state.categories;
         }
 

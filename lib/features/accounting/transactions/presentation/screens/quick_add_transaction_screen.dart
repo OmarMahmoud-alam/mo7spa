@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:uuid/uuid.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
-import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/core/services/voice_transaction_service.dart';
 import 'package:mo7spa/core/services/voice_transaction_result.dart';
 import 'package:mo7spa/core/services/storage_service.dart';
@@ -10,13 +10,17 @@ import 'package:mo7spa/features/accounting/transactions/data/models/transaction_
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
-import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_state.dart'
-    as acc;
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/quick_add_type_toggle.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/quick_add_amount_input.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/voice_input_button.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/quick_add_header.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/quick_add_category_chips.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/quick_add_note_input.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/quick_add_save_button.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_dropdown_field.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_error_banner.dart';
 
 /// The mode the quick-add screen was opened in.
 enum QuickAddMode {
@@ -121,7 +125,7 @@ class _QuickAddTransactionScreenState extends State<QuickAddTransactionScreen> {
     // Get accounts for matching
     List<AccountModel> accounts = [];
     final accountsState = context.read<AccountsBloc>().state;
-    if (accountsState is acc.AccountsLoaded) {
+    if (accountsState is AccountsLoaded) {
       accounts = accountsState.accounts;
     }
 
@@ -198,7 +202,7 @@ class _QuickAddTransactionScreenState extends State<QuickAddTransactionScreen> {
     final amountInCents = (parsedAmount * 100).round();
 
     final transaction = TransactionModel(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: const Uuid().v4(),
       type: _type,
       amount: amountInCents,
       date: DateTime.now(),
@@ -293,10 +297,10 @@ class _QuickAddTransactionScreenState extends State<QuickAddTransactionScreen> {
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                    child: BlocBuilder<AccountsBloc, acc.AccountsState>(
+                    child: BlocBuilder<AccountsBloc, AccountsState>(
                       builder: (context, accountsState) {
                         List<AccountModel> accounts = [];
-                        if (accountsState is acc.AccountsLoaded) {
+                        if (accountsState is AccountsLoaded) {
                           accounts = accountsState.accounts;
                         }
 
@@ -314,7 +318,10 @@ class _QuickAddTransactionScreenState extends State<QuickAddTransactionScreen> {
                                   MainAxisSize.min, // Wrap content height
                               children: [
                                 // Header
-                                _buildHeader(),
+                                QuickAddHeader(
+                                  isPayOnly:
+                                      widget.mode == QuickAddMode.payOnly,
+                                ),
                                 const SizedBox(height: 20),
 
                                 // Type Toggle
@@ -346,12 +353,18 @@ class _QuickAddTransactionScreenState extends State<QuickAddTransactionScreen> {
 
                                 // Category Selector
                                 if (categories.isNotEmpty) ...[
-                                  _buildCategorySelector(categories),
+                                  QuickAddCategoryChips(
+                                    categories: categories,
+                                    selectedCategoryId: _selectedCategoryId,
+                                    onChanged: (id) => setState(
+                                      () => _selectedCategoryId = id,
+                                    ),
+                                  ),
                                   const SizedBox(height: 20),
                                 ],
 
                                 // Note Input
-                                _buildNoteInput(),
+                                QuickAddNoteInput(controller: _noteController),
                                 const SizedBox(height: 20),
 
                                 // Voice Input
@@ -363,7 +376,14 @@ class _QuickAddTransactionScreenState extends State<QuickAddTransactionScreen> {
                                 const SizedBox(height: 24),
 
                                 // Save Button
-                                _buildSaveButton(),
+                                QuickAddSaveButton(
+                                  isEnabled:
+                                      _amountController.text
+                                          .trim()
+                                          .isNotEmpty &&
+                                      _selectedAccountId != null,
+                                  onPressed: _submit,
+                                ),
                               ],
                             );
                           },
@@ -380,225 +400,22 @@ class _QuickAddTransactionScreenState extends State<QuickAddTransactionScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    final isPayOnly = widget.mode == QuickAddMode.payOnly;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const SizedBox(width: 32), // Balance spacing
-        Text(
-          isPayOnly ? 'صرف سريع' : 'إضافة سريعة',
-          style: TextStyles.font18BlackBold.copyWith(
-            color: appColors.textPrimary,
-          ),
-        ),
-        GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: appColors.cardBackground,
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: [
-                BoxShadow(
-                  color: appColors.shadow.withOpacity(0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Icon(
-              Icons.close_rounded,
-              size: 18,
-              color: appColors.textPrimary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCategorySelector(List<CategoryModel> categories) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          'التصنيف',
-          style: TextStyles.font14BlackMedium.copyWith(
-            color: appColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.end,
-          children: categories.take(8).map((cat) {
-            final isSelected = _selectedCategoryId == cat.id;
-            return ChoiceChip(
-              label: Text(cat.name),
-              selected: isSelected,
-              onSelected: (selected) {
-                setState(() => _selectedCategoryId = selected ? cat.id : null);
-              },
-              selectedColor: appColors.primary.withOpacity(0.2),
-              backgroundColor: appColors.cardBackground,
-              labelStyle: TextStyles.font14BlackMedium.copyWith(
-                color: isSelected ? appColors.primary : appColors.textPrimary,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: isSelected ? appColors.primary : Colors.transparent,
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
   Widget _buildAccountSelector(List<AccountModel> accounts) {
     if (accounts.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: appColors.error.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: appColors.error),
-            const SizedBox(width: 12),
-            Text(
-              'لا توجد حسابات متاحة',
-              style: TextStyles.font14BlackMedium.copyWith(
-                color: appColors.error,
-              ),
-            ),
-          ],
-        ),
+      return const TransactionErrorBanner(
+        icon: Icons.warning_amber_rounded,
+        message: 'لا توجد حسابات متاحة',
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: DropdownButtonFormField<String>(
-        value: _selectedAccountId,
-        decoration: InputDecoration(
-          labelText: _type == TransactionType.pay ? 'من حساب' : 'إلى حساب',
-          labelStyle: TextStyles.font14BlackMedium.copyWith(
-            color: appColors.textSecondary,
-          ),
-          prefixIcon: Icon(
-            Icons.account_balance_wallet_outlined,
-            color: appColors.primary,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: appColors.cardBackground,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
-        ),
-        items: accounts
-            .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
-            .toList(),
-        onChanged: (val) => setState(() => _selectedAccountId = val),
-      ),
-    );
-  }
-
-  Widget _buildNoteInput() {
-    return Container(
-      decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: TextField(
-        controller: _noteController,
-        textDirection: TextDirection.rtl,
-        decoration: InputDecoration(
-          hintText: 'ملاحظة (اختياري) - مثلاً: أكل، مواصلات',
-          hintStyle: TextStyles.font14BlackMedium.copyWith(
-            color: appColors.textSecondary.withOpacity(0.5),
-          ),
-          prefixIcon: Icon(Icons.edit_note_rounded, color: appColors.primary),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: appColors.cardBackground,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
-        ),
-        style: TextStyles.font14BlackMedium.copyWith(
-          color: appColors.textPrimary,
-        ),
-        maxLines: 2,
-        minLines: 1,
-      ),
-    );
-  }
-
-  Widget _buildSaveButton() {
-    final hasAmount = _amountController.text.trim().isNotEmpty;
-    final hasAccount = _selectedAccountId != null;
-    final isEnabled = hasAmount && hasAccount;
-
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: ElevatedButton(
-        onPressed: isEnabled ? _submit : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: appColors.primary,
-          disabledBackgroundColor: appColors.primary.withOpacity(0.3),
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: isEnabled ? 4 : 0,
-          shadowColor: appColors.primary.withOpacity(0.3),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.check_rounded, size: 24),
-            const SizedBox(width: 8),
-            Text(
-              'حفظ',
-              style: TextStyles.font18BlackBold.copyWith(color: Colors.white),
-            ),
-          ],
-        ),
-      ),
+    return TransactionDropdownField<String>(
+      label: _type == TransactionType.pay ? 'من حساب' : 'إلى حساب',
+      icon: Icons.account_balance_wallet_outlined,
+      value: _selectedAccountId,
+      items: accounts
+          .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
+          .toList(),
+      onChanged: (val) => setState(() => _selectedAccountId = val),
     );
   }
 }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../light_mode/light_theme.dart';
 import '../base_theme.dart';
 import 'dark_theme.dart';
 

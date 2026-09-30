@@ -76,27 +76,6 @@ class BackupService {
         final jsonString = await file.readAsString();
         final jsonMap = jsonDecode(jsonString) as Map<String, dynamic>;
 
-        // Verify version if needed
-        // final version = jsonMap['version'] as int?;
-
-        // Restore Categories
-        final categoriesJson = (jsonMap['categories'] as List<dynamic>?) ?? [];
-        for (var c in categoriesJson) {
-          // Basic naive restore: add or update
-          // Ideally we might want to clear existing data first via a "Clear All" method in repos
-          // For now, we just overwrite/add
-          // Note: Hive keys are usually IDs. If ID matches, it overwrites.
-          // We need to parse back to model.
-          /* 
-                We need fromJson in models. 
-                CategoryModel.fromJson(c)
-             */
-          // Since I need to import Models here, I need to add imports.
-          // But wait, the repos expect Models.
-          // I will assume models import is missing in this file and add it.
-        }
-
-        // Actually, to keep this clean, I will implement a private _restoreData method
         await _restoreData(jsonMap);
         return true;
       }

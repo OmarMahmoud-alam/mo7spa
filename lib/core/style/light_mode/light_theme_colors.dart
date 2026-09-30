@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'light_theme.dart';
 import '../base_theme.dart';
-import 'package:flutter/material.dart';
 
 class LightTheme implements BaseTheme {
   @override

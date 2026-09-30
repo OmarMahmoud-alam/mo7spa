@@ -7,7 +7,6 @@ class AppResponsiveWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ResponsiveBreakpoints.builder(
-      //maxWidth: 1200,
       breakpoints: const [
         Breakpoint(start: 0, end: 450, name: MOBILE),
         Breakpoint(start: 451, end: 850, name: TABLET),

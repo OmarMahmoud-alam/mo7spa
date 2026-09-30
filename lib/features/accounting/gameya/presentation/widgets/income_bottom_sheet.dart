@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/core/utils/money_format.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
@@ -92,7 +93,7 @@ class _IncomeBottomSheetState extends State<IncomeBottomSheet> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  'المتبقي: ${NumberFormat('#,##0', 'en').format(remaining / 100)}',
+                  'المتبقي: ${MoneyFormat.whole(remaining / 100)}',
                   style: TextStyles.font12BlackBold.copyWith(
                     color: appColors.primary,
                   ),

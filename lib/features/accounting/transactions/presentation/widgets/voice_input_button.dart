@@ -84,10 +84,11 @@ class _VoiceInputButtonState extends State<VoiceInputButton>
                     : appColors.primary,
                 boxShadow: [
                   BoxShadow(
-                    color: (isListening
-                            ? const Color(0xFFE53935)
-                            : appColors.primary)
-                        .withOpacity(0.3),
+                    color:
+                        (isListening
+                                ? const Color(0xFFE53935)
+                                : appColors.primary)
+                            .withOpacity(0.3),
                     blurRadius: isListening ? 20 : 12,
                     offset: const Offset(0, 4),
                   ),

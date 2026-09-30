@@ -25,13 +25,8 @@ class AppThemes {
   }
 
   setThemeLocale(BaseTheme value) {
-    SecureStorageService.save(
-      //  boxName: GeneralConstants.appBoxName,
-      themeKey,
-      value.name,
-    );
+    SecureStorageService.save(themeKey, value.name);
   }
-  // List<BaseTheme> get themes => [LightTheme(), DarkTheme()];
 
   setTheme(BaseTheme baseTheme) async {
     theme = baseTheme;

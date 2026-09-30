@@ -97,3 +97,24 @@ extension TransactionTypeUI on TransactionType {
     }
   }
 }
+
+/// Which account fields the transaction form shows for a type.
+extension TransactionFormRules on TransactionType {
+  bool get showsFromAccount =>
+      this != TransactionType.gain &&
+      this != TransactionType.getLoan &&
+      this != TransactionType.poolToAccountTransfer &&
+      this != TransactionType.collectLoan;
+
+  bool get showsToAccount =>
+      this == TransactionType.gain ||
+      this == TransactionType.getLoan ||
+      this == TransactionType.accountTransfer ||
+      this == TransactionType.poolToAccountTransfer ||
+      this == TransactionType.collectLoan;
+
+  bool get allowsSplit =>
+      this == TransactionType.pay ||
+      this == TransactionType.gain ||
+      this == TransactionType.accountTransfer;
+}

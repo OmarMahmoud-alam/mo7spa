@@ -1,79 +1,23 @@
-import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mo7spa/core/services/home_widget_service.dart';
+import 'package:mo7spa/core/utils/locator.dart' as mo7spa_locator;
+import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_split_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
-
-import 'package:flutter/foundation.dart';
-import 'package:mo7spa/core/utils/locator.dart' as mo7spa_locator;
-import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
-import 'package:mo7spa/core/services/home_widget_service.dart';
 import 'package:uuid/uuid.dart';
 
-// Events
-abstract class TransactionsEvent extends Equatable {
-  const TransactionsEvent();
-  @override
-  List<Object?> get props => [];
-}
+part 'transactions_event.dart';
+part 'transactions_state.dart';
 
-class LoadTransactions extends TransactionsEvent {}
-
-class AddTransaction extends TransactionsEvent {
-  final TransactionModel transaction;
-  const AddTransaction(this.transaction);
-  @override
-  List<Object> get props => [transaction];
-}
-
-class MergeLoans extends TransactionsEvent {
-  final List<String> loanIds;
-  final String newTitle;
-  final String? newNote;
-
-  const MergeLoans({
-    required this.loanIds,
-    required this.newTitle,
-    this.newNote,
-  });
-
-  @override
-  List<Object?> get props => [loanIds, newTitle, newNote];
-}
-// Delete/Update omitted for brevity but should exist
-
-// State
-abstract class TransactionsState extends Equatable {
-  const TransactionsState();
-  @override
-  List<Object?> get props => [];
-}
-
-class TransactionsInitial extends TransactionsState {}
-
-class TransactionsLoading extends TransactionsState {}
-
-class TransactionsLoaded extends TransactionsState {
-  final List<TransactionModel> transactions;
-  const TransactionsLoaded(this.transactions);
-  @override
-  List<Object> get props => [transactions];
-}
-
-class TransactionsError extends TransactionsState {
-  final String message;
-  const TransactionsError(this.message);
-  @override
-  List<Object> get props => [message];
-}
-
-// Bloc
 class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
   final TransactionRepository _transactionRepo;
 
   TransactionsBloc({required TransactionRepository transactionRepo})
     : _transactionRepo = transactionRepo,
-      super(TransactionsInitial()) {
+      super(const TransactionsInitial()) {
     on<LoadTransactions>(_onLoadTransactions);
     on<AddTransaction>(_onAddTransaction);
     on<MergeLoans>(_onMergeLoans);
@@ -83,7 +27,7 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
     LoadTransactions event,
     Emitter<TransactionsState> emit,
   ) async {
-    emit(TransactionsLoading());
+    emit(const TransactionsLoading());
     try {
       final transactions = _transactionRepo.getAll();
       // Sort by date desc
@@ -109,7 +53,7 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
   ) async {
     try {
       await _transactionRepo.add(event.transaction);
-      add(LoadTransactions());
+      add(const LoadTransactions());
     } catch (e) {
       emit(TransactionsError(e.toString()));
     }
@@ -208,7 +152,7 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
         await _transactionRepo.delete(loanId);
       }
 
-      add(LoadTransactions());
+      add(const LoadTransactions());
     } catch (e) {
       emit(TransactionsError(e.toString()));
     }

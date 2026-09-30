@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:mo7spa/core/services/storage_service.dart' hide ThemeMode;
+import 'package:mo7spa/core/services/storage_service.dart';
 import 'package:mo7spa/core/utils/locator.dart';
 
 import '../localization/localization_helper.dart';

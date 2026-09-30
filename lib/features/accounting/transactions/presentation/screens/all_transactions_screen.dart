@@ -8,12 +8,13 @@ import 'package:mo7spa/features/accounting/categories/presentation/blocs/categor
 import 'package:intl/intl.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_card.dart';
-import 'package:mo7spa/features/accounting/transactions/presentation/bottomsheet/transation_bottom.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_details_sheet.dart';
 import 'package:mo7spa/features/accounting/pools/presentation/blocs/pools_bloc.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_date_filter_chips.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_filter_chip.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transactions_filter_bottom_sheet.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transactions_empty_state.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transactions_summary_card.dart';
 
 class AllTransactionsScreen extends StatefulWidget {
   const AllTransactionsScreen({super.key});
@@ -230,7 +231,9 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
                       _buildActiveFilters(),
                       if (filteredTransactions.isNotEmpty) ...[
                         const SizedBox(height: 16),
-                        _buildSummaryCards(filteredTransactions),
+                        TransactionsSummaryCards(
+                          transactions: filteredTransactions,
+                        ),
                       ],
                     ],
                   ),
@@ -362,47 +365,6 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
     return Wrap(spacing: 8, runSpacing: 8, children: chips);
   }
 
-  Widget _buildSummaryCards(List<TransactionModel> transactions) {
-    int totalIncome = 0;
-    int totalExpense = 0;
-
-    for (var t in transactions) {
-      if (t.type == TransactionType.gain ||
-          t.type == TransactionType.getLoan ||
-          t.type == TransactionType.collectLoan ||
-          t.type == TransactionType.gameyaIncome) {
-        totalIncome += t.amount;
-      } else if (t.type == TransactionType.pay ||
-          t.type == TransactionType.giveLoan ||
-          t.type == TransactionType.repayLoan ||
-          t.type == TransactionType.gameyaPayment) {
-        totalExpense += (t.amount + t.expenseAmount);
-      }
-    }
-
-    return Row(
-      children: [
-        Expanded(
-          child: _SummaryCard(
-            title: "إجمالي الدخل",
-            amount: totalIncome,
-            color: appColors.success,
-            icon: Icons.arrow_downward_rounded,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _SummaryCard(
-            title: "إجمالي الصرف",
-            amount: totalExpense,
-            color: appColors.error,
-            icon: Icons.arrow_upward_rounded,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildTransactionsList(List<TransactionModel> transactions) {
     final sorted = List<TransactionModel>.from(transactions)
       ..sort((a, b) => b.date.compareTo(a.date));
@@ -505,70 +467,6 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
               });
             }
           : null,
-    );
-  }
-}
-
-class _SummaryCard extends StatelessWidget {
-  final String title;
-  final int amount;
-  final Color color;
-  final IconData icon;
-
-  const _SummaryCard({
-    required this.title,
-    required this.amount,
-    required this.color,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyles.font14BlackMedium.copyWith(
-                    color: appColors.textSecondary,
-                  ),
-                ),
-                Text(
-                  NumberFormat('#,##0.00', 'en').format(amount / 100),
-                  style: TextStyles.font14BlackBold.copyWith(color: color),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

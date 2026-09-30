@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
 import 'package:mo7spa/features/accounting/gameya/presentation/blocs/gameya_bloc.dart';
+import 'package:mo7spa/features/accounting/gameya/presentation/widgets/gameya_card_header.dart';
 import 'package:mo7spa/features/accounting/gameya/presentation/widgets/gameya_options_sheet.dart';
+import 'package:mo7spa/features/accounting/gameya/presentation/widgets/gameya_progress_bar.dart';
+import 'package:mo7spa/features/accounting/gameya/presentation/widgets/gameya_receive_section.dart';
+import 'package:mo7spa/features/accounting/gameya/presentation/widgets/gameya_stats_row.dart';
 import 'package:mo7spa/features/accounting/gameya/presentation/widgets/income_bottom_sheet.dart';
 import 'package:mo7spa/features/accounting/gameya/presentation/widgets/payment_bottom_sheet.dart';
 import 'package:mo7spa/features/accounting/gameya/presentation/widgets/gameya_form_bottom_sheet.dart';
@@ -22,11 +25,7 @@ class GameyaCard extends StatelessWidget {
     final progress = gameya.durationMonths > 0
         ? paidCount / gameya.durationMonths
         : 0.0;
-    final totalAmount = gameya.totalAmount / 100.0;
-    final monthlyPayment = gameya.monthlyPayment / 100.0;
     final remaining = gameya.durationMonths - paidCount;
-
-    final color = appColors.primary;
 
     return GestureDetector(
       onTap: remaining > 0 ? () => _showPaymentDialog(context) : null,
@@ -47,217 +46,22 @@ class GameyaCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(Icons.groups_rounded, color: color, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        gameya.name,
-                        style: TextStyles.font14BlackBold.copyWith(
-                          color: appColors.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        remaining > 0 ? 'اضغط لدفع الشهر التالي' : 'مكتملة',
-                        style: TextStyles.font12BlackLight.copyWith(
-                          color: remaining > 0
-                              ? appColors.textSecondary
-                              : appColors.success,
-                          fontWeight: remaining > 0
-                              ? FontWeight.normal
-                              : FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (gameya.myTurn != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: appColors.success.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'دوري: ${gameya.myTurn}',
-                      style: TextStyles.font12BlackBold.copyWith(
-                        color: appColors.success,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            GameyaCardHeader(gameya: gameya, remainingMonths: remaining),
             const SizedBox(height: 16),
-
-            // Progress Bar
-            Container(
-              height: 8,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: progress.clamp(0, 1).toDouble(),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [color, color.withOpacity(0.7)],
-                    ),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-            ),
+            GameyaProgressBar(progress: progress),
             const SizedBox(height: 12),
-
-            // Amount Details
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildAmountDetail(
-                  "الإجمالي",
-                  NumberFormat('#,##0', 'en').format(totalAmount),
-                  appColors.textSecondary,
-                ),
-                _buildAmountDetail(
-                  "الشهري",
-                  NumberFormat('#,##0', 'en').format(monthlyPayment),
-                  color,
-                ),
-                _buildAmountDetail(
-                  "المتبقي",
-                  '$remaining شهر',
-                  remaining == 0 ? appColors.success : appColors.error,
-                ),
-              ],
+            GameyaStatsRow(
+              totalAmount: gameya.totalAmount / 100.0,
+              monthlyPayment: gameya.monthlyPayment / 100.0,
+              remainingMonths: remaining,
             ),
-
-            // Show big income button if NOTHING received yet (regardless of my turn)
-            if (gameya.receivedAmount == null) ...[
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => _showIncomeDialog(context),
-                  icon: const Icon(
-                    Icons.celebration_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                  label: Text(
-                    'استلام الجمعية',
-                    style: TextStyles.font14BlackBold.copyWith(
-                      color: Colors.white,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: appColors.success,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-
-            // Show received badge/progress + small add button if partial
-            if (gameya.receivedAmount != null &&
-                gameya.receivedAmount! > 0) ...[
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: appColors.success.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          gameya.receivedAmount! >= gameya.totalAmount
-                              ? Icons.check_circle
-                              : Icons.pie_chart,
-                          color: appColors.success,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'تم استلام: ${NumberFormat('#,##0', 'en').format(gameya.receivedAmount! / 100)} / ${NumberFormat('#,##0', 'en').format(totalAmount)} ج.م',
-                          style: TextStyles.font12BlackBold.copyWith(
-                            color: appColors.success,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Small receive more button if partial
-                  if (gameya.receivedAmount! < gameya.totalAmount) ...[
-                    const SizedBox(width: 8),
-                    InkWell(
-                      onTap: () => _showIncomeDialog(context),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: appColors.success,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.add,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
+            GameyaReceiveSection(
+              gameya: gameya,
+              onReceive: () => _showIncomeDialog(context),
+            ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildAmountDetail(String label, String amount, Color color) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          label,
-          style: TextStyles.font12BlackLight.copyWith(
-            color: appColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(amount, style: TextStyles.font14BlackBold.copyWith(color: color)),
-      ],
     );
   }
 

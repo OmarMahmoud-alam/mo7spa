@@ -1,103 +1,14 @@
-import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
 import 'package:mo7spa/features/accounting/gameya/data/repositories/gameya_repository.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
 import 'package:uuid/uuid.dart';
 
-// Events
-abstract class GameyaEvent extends Equatable {
-  const GameyaEvent();
-  @override
-  List<Object?> get props => [];
-}
+part 'gameya_event.dart';
+part 'gameya_state.dart';
 
-class LoadGameyas extends GameyaEvent {}
-
-class AddGameya extends GameyaEvent {
-  final GameyaModel gameya;
-  const AddGameya(this.gameya);
-  @override
-  List<Object> get props => [gameya];
-}
-
-class UpdateGameya extends GameyaEvent {
-  final GameyaModel gameya;
-  const UpdateGameya(this.gameya);
-  @override
-  List<Object> get props => [gameya];
-}
-
-class DeleteGameya extends GameyaEvent {
-  final String id;
-  const DeleteGameya(this.id);
-  @override
-  List<Object> get props => [id];
-}
-
-class PayGameyaMonth extends GameyaEvent {
-  final String gameyaId;
-  final DateTime paymentDate;
-  final String accountId;
-  const PayGameyaMonth({
-    required this.gameyaId,
-    required this.paymentDate,
-    required this.accountId,
-  });
-  @override
-  List<Object> get props => [gameyaId, paymentDate, accountId];
-}
-
-class RecordGameyaIncome extends GameyaEvent {
-  final String gameyaId;
-  final int amount; // Flexible amount (can be more than total)
-  final DateTime receivedDate;
-  final String accountId;
-  const RecordGameyaIncome({
-    required this.gameyaId,
-    required this.amount,
-    required this.receivedDate,
-    required this.accountId,
-  });
-  @override
-  List<Object> get props => [gameyaId, amount, receivedDate, accountId];
-}
-
-// State
-abstract class GameyaState extends Equatable {
-  const GameyaState();
-  @override
-  List<Object?> get props => [];
-}
-
-class GameyaInitial extends GameyaState {}
-
-class GameyaLoading extends GameyaState {}
-
-class GameyaLoaded extends GameyaState {
-  final List<GameyaModel> gameyas;
-  final Map<String, List<TransactionModel>> payments; // gameyaId -> payments
-  final Map<String, int> paidMonthsCount; // gameyaId -> count of paid months
-
-  const GameyaLoaded({
-    required this.gameyas,
-    required this.payments,
-    required this.paidMonthsCount,
-  });
-
-  @override
-  List<Object> get props => [gameyas, payments, paidMonthsCount];
-}
-
-class GameyaError extends GameyaState {
-  final String message;
-  const GameyaError(this.message);
-  @override
-  List<Object> get props => [message];
-}
-
-// Bloc
 class GameyaBloc extends Bloc<GameyaEvent, GameyaState> {
   final GameyaRepository _gameyaRepo;
   final TransactionRepository _transactionRepo;
@@ -107,7 +18,7 @@ class GameyaBloc extends Bloc<GameyaEvent, GameyaState> {
     required TransactionRepository transactionRepo,
   }) : _gameyaRepo = gameyaRepo,
        _transactionRepo = transactionRepo,
-       super(GameyaInitial()) {
+       super(const GameyaInitial()) {
     on<LoadGameyas>(_onLoadGameyas);
     on<AddGameya>(_onAddGameya);
     on<UpdateGameya>(_onUpdateGameya);
@@ -120,7 +31,7 @@ class GameyaBloc extends Bloc<GameyaEvent, GameyaState> {
     LoadGameyas event,
     Emitter<GameyaState> emit,
   ) async {
-    emit(GameyaLoading());
+    emit(const GameyaLoading());
     try {
       final gameyas = _gameyaRepo.getAll();
       final allTransactions = _transactionRepo.getAll();
@@ -156,6 +67,7 @@ class GameyaBloc extends Bloc<GameyaEvent, GameyaState> {
     }
   }
 
+  /// Returns all gameyas straight from the repository (no state emitted).
   List<GameyaModel> getAll() {
     return _gameyaRepo.getAll();
   }
@@ -163,7 +75,7 @@ class GameyaBloc extends Bloc<GameyaEvent, GameyaState> {
   Future<void> _onAddGameya(AddGameya event, Emitter<GameyaState> emit) async {
     try {
       await _gameyaRepo.add(event.gameya);
-      add(LoadGameyas());
+      add(const LoadGameyas());
     } catch (e) {
       emit(GameyaError(e.toString()));
     }
@@ -175,7 +87,7 @@ class GameyaBloc extends Bloc<GameyaEvent, GameyaState> {
   ) async {
     try {
       await _gameyaRepo.update(event.gameya.id, event.gameya);
-      add(LoadGameyas());
+      add(const LoadGameyas());
     } catch (e) {
       emit(GameyaError(e.toString()));
     }
@@ -197,7 +109,7 @@ class GameyaBloc extends Bloc<GameyaEvent, GameyaState> {
       }
 
       await _gameyaRepo.delete(event.id);
-      add(LoadGameyas());
+      add(const LoadGameyas());
     } catch (e) {
       emit(GameyaError(e.toString()));
     }
@@ -227,7 +139,7 @@ class GameyaBloc extends Bloc<GameyaEvent, GameyaState> {
       );
 
       await _transactionRepo.add(transaction);
-      add(LoadGameyas());
+      add(const LoadGameyas());
     } catch (e) {
       emit(GameyaError(e.toString()));
     }
@@ -265,7 +177,7 @@ class GameyaBloc extends Bloc<GameyaEvent, GameyaState> {
       final updatedGameya = gameya.copyWith(receivedAmount: newTotalReceived);
       await _gameyaRepo.update(gameya.id, updatedGameya);
 
-      add(LoadGameyas());
+      add(const LoadGameyas());
     } catch (e) {
       emit(GameyaError(e.toString()));
     }

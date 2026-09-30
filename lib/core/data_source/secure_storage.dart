@@ -33,8 +33,6 @@ class SecureStorageService {
     if (data == null) return null;
 
     try {
-      // If you use jsonEncode/jsonDecode, decode here
-      // return jsonDecode(data) as Map<String, dynamic>;
       return {}; // replace with parsed user
     } catch (_) {
       return null;

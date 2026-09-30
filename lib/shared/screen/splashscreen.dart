@@ -2,8 +2,8 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 
-import 'package:mo7spa/core/Router/router.dart';
-import 'package:mo7spa/core/Router/navigation_helper.dart';
+import 'package:mo7spa/core/router/router.dart';
+import 'package:mo7spa/core/router/navigation_helper.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/transaction_form_screen.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/quick_add_transaction_screen.dart';
@@ -122,42 +122,7 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.max,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            /*    Padding(
-              padding: const EdgeInsets.only(top: 40),
-              child: SvgPicture.asset(
-                SvgMangment.cloud,
-                // width: 400,
-                // height: 200,
-              ),
-            ),
-
-     */
-            /*   Center(
-              child: WidgetAnimator(
-                incomingEffect: WidgetTransitionEffects.incomingScaleUp(
-                  duration: const Duration(milliseconds: 800),
-                ),
-                atRestEffect: WidgetRestingEffects.none(),
-                child: SvgPicture.asset(
-                  SvgMangment.logo,
-                  width: 200,
-                  // height: 200,
-                ),
-              ),
-            ), */
-            /*  WidgetAnimator(
-              incomingEffect: WidgetTransitionEffects.incomingSlideInFromRight(
-                duration: const Duration(milliseconds: 800),
-              ),
-              atRestEffect: WidgetRestingEffects.none(),
-              child: SvgPicture.asset(
-                SvgMangment.splashBottom,
-                //  width: 400,
-                // height: 200,
-              ),
-            ), */
-          ],
+          children: const [],
         ),
       ),
     );

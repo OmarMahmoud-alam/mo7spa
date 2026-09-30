@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/core/utils/money_format.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/loans/presentation/screens/amount_detail.dart';
 import 'package:mo7spa/features/accounting/loans/presentation/screens/loans_screen.dart';
@@ -166,17 +167,17 @@ class LoanCard extends StatelessWidget {
               children: [
                 AmountDetail(
                   label: "الإجمالي",
-                  amount: NumberFormat('#,##0.00', 'en').format(total),
+                  amount: MoneyFormat.decimal(total),
                   color: appColors.textSecondary,
                 ),
                 AmountDetail(
                   label: "المسدد",
-                  amount: NumberFormat('#,##0.00', 'en').format(paid),
+                  amount: MoneyFormat.decimal(paid),
                   color: appColors.success,
                 ),
                 AmountDetail(
                   label: "المتبقي",
-                  amount: NumberFormat('#,##0.00', 'en').format(remaining),
+                  amount: MoneyFormat.decimal(remaining),
                   color: color,
                 ),
               ],

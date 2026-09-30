@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/core/utils/money_format.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/utils/transaction_type_extension.dart';
 
@@ -73,7 +74,7 @@ class TransactionCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  "$prefix${NumberFormat('#,##0.00', 'en').format(t.amount / 100)}",
+                  "$prefix${MoneyFormat.decimal(t.amount / 100)}",
                   style: TextStyles.font14BlackBold.copyWith(color: color),
                 ),
                 const SizedBox(height: 4),

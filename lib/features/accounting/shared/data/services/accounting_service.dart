@@ -1,20 +1,16 @@
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
 import 'package:mo7spa/features/accounting/accounts/data/repositories/account_repository.dart';
-import 'package:mo7spa/features/accounting/pools/data/repositories/pool_repository.dart';
 
 class AccountingService {
   final TransactionRepository _transactionRepo;
   final AccountRepository _accountRepo;
-  final PoolRepository _poolRepo;
 
   AccountingService({
     required TransactionRepository transactionRepo,
     required AccountRepository accountRepo,
-    required PoolRepository poolRepo,
   }) : _transactionRepo = transactionRepo,
-       _accountRepo = accountRepo,
-       _poolRepo = poolRepo;
+       _accountRepo = accountRepo;
 
   /// Calculates the current balance for an account derived from the ledger.
   int getAccountBalance(String accountId) {

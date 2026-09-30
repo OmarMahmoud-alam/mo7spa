@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
-import 'package:intl/intl.dart';
+import 'package:mo7spa/core/utils/money_format.dart';
 
 class MergeLoansDialog extends StatefulWidget {
   final int totalAmountInCents;
@@ -42,7 +42,7 @@ class _MergeLoansDialogState extends State<MergeLoansDialog> {
   Widget build(BuildContext context) {
     final color = widget.isGiven ? appColors.success : appColors.error;
     final totalAmount = widget.totalAmountInCents / 100.0;
-    final formattedAmount = NumberFormat('#,##0.00', 'en').format(totalAmount);
+    final formattedAmount = MoneyFormat.decimal(totalAmount);
 
     return Dialog(
       backgroundColor: appColors.cardBackground,

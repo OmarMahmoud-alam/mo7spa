@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
-import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_form_fields.dart';
 
 class LocalSplit {
   String? accountId;

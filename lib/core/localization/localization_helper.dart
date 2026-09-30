@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mo7spa/core/data_source/secure_storage.dart';
-import 'package:mo7spa/main.dart';
 
-import '../Router/navigation_helper.dart';
+import '../router/navigation_helper.dart';
 import 'generated/app_localizations.dart';
 
 /// flutter gen-l10n

@@ -1,24 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:uuid/uuid.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
-import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
-import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
-import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
-import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_state.dart'
-    as acc;
-import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart'
-    as cat;
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_type_selector.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_amount_card.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_expense_card.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_date_picker.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_form_fields.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_save_button.dart';
-import 'package:mo7spa/features/accounting/transactions/presentation/widgets/subcategory_search_sheet.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/utils/transaction_type_extension.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_account_selectors.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_category_selector.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_loan_selector.dart';
 import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/core/services/storage_service.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/split_selection_widget.dart';
@@ -77,7 +74,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   }
 
   void _onLoadCategories() {
-    context.read<cat.CategoriesBloc>().add(cat.LoadCategories());
+    context.read<CategoriesBloc>().add(LoadCategories());
   }
 
   Future<void> _loadDefaults() async {
@@ -175,7 +172,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 // Loan Selector (If Repay/Collect)
                 if (_type == TransactionType.repayLoan ||
                     _type == TransactionType.collectLoan) ...[
-                  _buildLoanSelector(allTransactions),
+                  TransactionLoanSelector(
+                    type: _type,
+                    allTransactions: allTransactions,
+                    selectedLoanId: _selectedLoanId,
+                    onSelected: (loanId, remainingCents) => setState(() {
+                      _selectedLoanId = loanId;
+                      _amountController.text = (remainingCents / 100.0)
+                          .toStringAsFixed(2);
+                    }),
+                  ),
                   const SizedBox(height: 16),
                 ],
 
@@ -203,7 +209,43 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 const SizedBox(height: 16),
 
                 // Accounts
-                _buildAccountSelectors(),
+                TransactionAccountSelectors(
+                  type: _type,
+                  isMultiAccountMode: _isMultiAccountMode,
+                  fromAccountId: _selectedAccountId,
+                  toAccountId: _targetAccountId,
+                  fromSplits: _fromSplits,
+                  toSplits: _toSplits,
+                  onMultiModeChanged: (val) => setState(() {
+                    _isMultiAccountMode = val;
+                    _amountController.clear();
+                    if (!val) {
+                      _fromSplits.clear();
+                      _toSplits.clear();
+                    }
+                  }),
+                  onFromChanged: (val) {
+                    setState(() => _selectedAccountId = val);
+                    if (val != null) _applyExpenseDefault(val);
+                  },
+                  onToChanged: (val) {
+                    setState(() => _targetAccountId = val);
+                    if (val != null && _type == TransactionType.gain) {
+                      _applyExpenseDefault(val);
+                    }
+                  },
+                  onAddSplit: (splits) => setState(
+                    () =>
+                        splits.add(LocalSplit()..expenseController.text = "0"),
+                  ),
+                  onRemoveSplit: (splits, idx) => setState(() {
+                    splits[idx].dispose();
+                    splits.removeAt(idx);
+                    _updateTotalFromSplits();
+                  }),
+                  onSplitsUpdated: _updateTotalFromSplits,
+                  onGetDefaults: _getExpenseDefaults,
+                ),
                 const SizedBox(height: 16),
 
                 // Loan Title (Only for getLoan/giveLoan)
@@ -220,7 +262,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 // Category (Only for Pay/Gain)
                 if (_type == TransactionType.pay ||
                     _type == TransactionType.gain) ...[
-                  _buildCategorySelector(),
+                  TransactionCategorySelector(
+                    selectedCategoryId: _selectedCategoryId,
+                    selectedSubCategoryId: _selectedSubCategoryId,
+                    onSelected: (sub) => setState(() {
+                      _selectedSubCategoryId = sub.id;
+                      _selectedCategoryId = sub.categoryId;
+                    }),
+                  ),
                   const SizedBox(height: 16),
                 ],
 
@@ -291,396 +340,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     );
   }
 
-  Widget _buildAccountSelectors() {
-    return BlocBuilder<AccountsBloc, acc.AccountsState>(
-      builder: (context, state) {
-        List<AccountModel> accounts = [];
-        if (state is acc.AccountsLoaded) {
-          accounts = state.accounts;
-        }
-
-        if (accounts.isEmpty) {
-          return Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: appColors.error.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.warning_amber_rounded, color: appColors.error),
-                const SizedBox(width: 12),
-                Text(
-                  "لا توجد حسابات متاحة",
-                  style: TextStyles.font14BlackMedium.copyWith(
-                    color: appColors.error,
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
-        bool showFrom =
-            _type != TransactionType.gain &&
-            _type != TransactionType.getLoan &&
-            _type != TransactionType.poolToAccountTransfer &&
-            _type != TransactionType.collectLoan;
-
-        bool showTo =
-            _type == TransactionType.gain ||
-            _type == TransactionType.getLoan ||
-            _type == TransactionType.accountTransfer ||
-            _type == TransactionType.poolToAccountTransfer ||
-            _type == TransactionType.collectLoan;
-
-        bool isSplitAllowed =
-            _type == TransactionType.pay ||
-            _type == TransactionType.gain ||
-            _type == TransactionType.accountTransfer;
-
-        return Column(
-          children: [
-            if (isSplitAllowed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        "تقسيم المعاملة على عدة حسابات؟",
-                        style: TextStyles.font14BlackBold,
-                      ),
-                    ),
-                    Switch.adaptive(
-                      value: _isMultiAccountMode,
-                      activeColor: appColors.primary,
-                      onChanged: (val) {
-                        setState(() {
-                          _isMultiAccountMode = val;
-                          _amountController.clear();
-                          if (!val) {
-                            // Reset to defaults if turning off
-                            _fromSplits.clear();
-                            _toSplits.clear();
-                          }
-                        });
-                      },
-                    ),
-                  ],
-                ),
-              ),
-
-            if (!_isMultiAccountMode) ...[
-              if (showFrom)
-                _buildDropdownField(
-                  label: "من حساب",
-                  icon: Icons.account_balance_wallet_outlined,
-                  value: _selectedAccountId,
-                  items: accounts
-                      .map(
-                        (a) =>
-                            DropdownMenuItem(value: a.id, child: Text(a.name)),
-                      )
-                      .toList(),
-                  onChanged: (val) {
-                    setState(() => _selectedAccountId = val);
-                    if (val != null) _applyExpenseDefault(val);
-                  },
-                ),
-              if (showFrom && showTo) const SizedBox(height: 12),
-              if (showTo)
-                _buildDropdownField(
-                  label: "إلى حساب",
-                  icon: Icons.account_balance_wallet_outlined,
-                  value: _targetAccountId,
-                  items: accounts
-                      .map(
-                        (a) =>
-                            DropdownMenuItem(value: a.id, child: Text(a.name)),
-                      )
-                      .toList(),
-                  onChanged: (val) {
-                    setState(() => _targetAccountId = val);
-                    if (val != null && _type == TransactionType.gain)
-                      _applyExpenseDefault(val);
-                  },
-                ),
-            ] else ...[
-              if (showFrom)
-                SplitSelectionWidget(
-                  title: "حسابات الدفع (من)",
-                  accounts: accounts,
-                  splits: _fromSplits,
-                  onAddSplit: () => setState(
-                    () => _fromSplits.add(
-                      LocalSplit()..expenseController.text = "0",
-                    ),
-                  ),
-                  onGetDefaults: _getExpenseDefaults,
-                  onRemoveSplit: (idx) {
-                    setState(() {
-                      _fromSplits[idx].dispose();
-                      _fromSplits.removeAt(idx);
-                      _updateTotalFromSplits();
-                    });
-                  },
-                  onUpdate: _updateTotalFromSplits,
-                ),
-              if (showFrom && showTo) const SizedBox(height: 16),
-              if (showTo)
-                SplitSelectionWidget(
-                  title: "حسابات الاستلام (إلى)",
-                  accounts: accounts,
-                  splits: _toSplits,
-                  onAddSplit: () => setState(
-                    () => _toSplits.add(
-                      LocalSplit()..expenseController.text = "0",
-                    ),
-                  ),
-                  onGetDefaults: _getExpenseDefaults,
-                  onRemoveSplit: (idx) {
-                    setState(() {
-                      _toSplits[idx].dispose();
-                      _toSplits.removeAt(idx);
-                      _updateTotalFromSplits();
-                    });
-                  },
-                  onUpdate: _updateTotalFromSplits,
-                ),
-            ],
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildDropdownField<T>({
-    required String label,
-    required IconData icon,
-    required T? value,
-    required List<DropdownMenuItem<T>> items,
-    required Function(T?) onChanged,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: DropdownButtonFormField<T>(
-        value: value,
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: TextStyles.font14BlackMedium.copyWith(
-            color: appColors.textSecondary,
-          ),
-          prefixIcon: Icon(icon, color: appColors.primary),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: appColors.cardBackground,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
-        ),
-        items: items,
-        onChanged: onChanged,
-      ),
-    );
-  }
-
-  Widget _buildCategorySelector() {
-    return BlocBuilder<CategoriesBloc, cat.CategoriesState>(
-      builder: (context, state) {
-        List<CategoryModel> categories = [];
-        if (state is cat.CategoriesLoaded) {
-          categories = state.categories;
-        }
-
-        String displayText = "اختر التصنيف";
-        if (_selectedSubCategoryId != null && categories.isNotEmpty) {
-          for (var c in categories) {
-            try {
-              final sub = c.subCategories.firstWhere(
-                (s) => s.id == _selectedSubCategoryId,
-              );
-              displayText = "${c.name} > ${sub.name}";
-              break;
-            } catch (_) {}
-          }
-        } else if (_selectedCategoryId != null && categories.isNotEmpty) {
-          try {
-            final cat = categories.firstWhere(
-              (c) => c.id == _selectedCategoryId,
-            );
-            displayText = cat.name;
-          } catch (_) {}
-        }
-
-        return InkWell(
-          onTap: () async {
-            final result = await showModalBottomSheet<SubCategoryModel>(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (context) => Container(
-                height: MediaQuery.of(context).size.height * 0.7,
-                decoration: BoxDecoration(
-                  color: appColors.cardBackground,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
-                  ),
-                ),
-                child: SubCategorySearchSheet(),
-              ),
-            );
-
-            if (result != null) {
-              setState(() {
-                _selectedSubCategoryId = result.id;
-                _selectedCategoryId = result.categoryId;
-              });
-            }
-          },
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: appColors.cardBackground,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                BoxShadow(
-                  color: appColors.shadow.withOpacity(0.06),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.category_outlined, color: appColors.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "التصنيف",
-                        style: TextStyles.font12BlackLight.copyWith(
-                          color: appColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        displayText,
-                        style: TextStyles.font14BlackMedium.copyWith(
-                          color: _selectedSubCategoryId != null
-                              ? appColors.textPrimary
-                              : appColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.search_rounded, color: appColors.textSecondary),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildLoanSelector(List<TransactionModel> allTransactions) {
-    final isRepaying = _type == TransactionType.repayLoan;
-    final neededType = isRepaying
-        ? TransactionType.getLoan
-        : TransactionType.giveLoan;
-
-    final loans = allTransactions.where((t) {
-      if (t.type != neededType) return false;
-      final remaining = _calculateRemaining(t, allTransactions);
-      return remaining > 0;
-    }).toList();
-
-    if (loans.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: appColors.error.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.info_outline, color: appColors.error),
-            const SizedBox(width: 12),
-            Text(
-              "لا توجد قروض نشطة",
-              style: TextStyles.font14BlackMedium.copyWith(
-                color: appColors.error,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return _buildDropdownField<String>(
-      label: "اختر القرض",
-      icon: Icons.receipt_long_outlined,
-      value: _selectedLoanId,
-      items: loans.map((l) {
-        final remainingInCents = _calculateRemaining(l, allTransactions);
-        final remaining = remainingInCents / 100.0;
-        final noteShort = (l.note != null && l.note!.isNotEmpty)
-            ? " - ${l.note}"
-            : "";
-        return DropdownMenuItem(
-          value: l.id,
-          child: Text(
-            "${l.amount / 100} (متبقي: $remaining)$noteShort",
-            style: const TextStyle(fontSize: 12),
-            overflow: TextOverflow.ellipsis,
-          ),
-        );
-      }).toList(),
-      onChanged: (val) {
-        setState(() {
-          _selectedLoanId = val;
-          if (val != null) {
-            final t = loans.firstWhere((e) => e.id == val);
-            final rem = _calculateRemaining(t, allTransactions);
-            _amountController.text = (rem / 100.0).toStringAsFixed(2);
-          }
-        });
-      },
-    );
-  }
-
-  int _calculateRemaining(
-    TransactionModel loan,
-    List<TransactionModel> allTransactions,
-  ) {
-    final repayments = allTransactions.where(
-      (t) => t.relatedTransactionId == loan.id,
-    );
-    int repaid = 0;
-    for (var r in repayments) {
-      repaid += r.amount;
-    }
-    return loan.amount - repaid;
-  }
-
   void _submit(List<TransactionModel> allTransactions) {
     final amountText = _amountController.text.trim();
     if (amountText.isEmpty) {
@@ -694,18 +353,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       return;
     }
 
-    bool showFrom =
-        _type != TransactionType.gain &&
-        _type != TransactionType.getLoan &&
-        _type != TransactionType.poolToAccountTransfer &&
-        _type != TransactionType.collectLoan;
-
-    bool showTo =
-        _type == TransactionType.gain ||
-        _type == TransactionType.getLoan ||
-        _type == TransactionType.accountTransfer ||
-        _type == TransactionType.poolToAccountTransfer ||
-        _type == TransactionType.collectLoan;
+    final showFrom = _type.showsFromAccount;
+    final showTo = _type.showsToAccount;
 
     if (!_isMultiAccountMode) {
       if (showFrom && _selectedAccountId == null) {
@@ -859,9 +508,4 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       ),
     );
   }
-}
-
-class Uuid {
-  const Uuid();
-  String v4() => DateTime.now().microsecondsSinceEpoch.toString();
 }

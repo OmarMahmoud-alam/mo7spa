@@ -1,0 +1,36 @@
+part of 'transactions_bloc.dart';
+
+sealed class TransactionsEvent extends Equatable {
+  const TransactionsEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+final class LoadTransactions extends TransactionsEvent {
+  const LoadTransactions();
+}
+
+final class AddTransaction extends TransactionsEvent {
+  final TransactionModel transaction;
+
+  const AddTransaction(this.transaction);
+
+  @override
+  List<Object> get props => [transaction];
+}
+
+final class MergeLoans extends TransactionsEvent {
+  final List<String> loanIds;
+  final String newTitle;
+  final String? newNote;
+
+  const MergeLoans({
+    required this.loanIds,
+    required this.newTitle,
+    this.newNote,
+  });
+
+  @override
+  List<Object?> get props => [loanIds, newTitle, newNote];
+}

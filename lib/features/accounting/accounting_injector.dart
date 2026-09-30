@@ -40,15 +40,9 @@ Future<void> setupAccounting(GetIt locator) async {
     ),
   );
 
-  //locator.registerLazySingleton(() => LocationService());
-
   // Services
   locator.registerLazySingleton(
-    () => AccountingService(
-      accountRepo: locator(),
-      transactionRepo: locator(),
-      poolRepo: locator(),
-    ),
+    () => AccountingService(accountRepo: locator(), transactionRepo: locator()),
   );
 
   // Blocs

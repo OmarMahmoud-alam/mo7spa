@@ -76,12 +76,14 @@ class _LoansScreenState extends State<LoansScreen>
     if (result != null && mounted) {
       final newTitle = result['title'] as String;
       final newNote = result['note'] as String?;
-      
-      context.read<TransactionsBloc>().add(MergeLoans(
-        loanIds: List.from(_selectedLoanIds),
-        newTitle: newTitle,
-        newNote: newNote,
-      ));
+
+      context.read<TransactionsBloc>().add(
+        MergeLoans(
+          loanIds: List.from(_selectedLoanIds),
+          newTitle: newTitle,
+          newNote: newNote,
+        ),
+      );
 
       setState(() {
         _isSelectionMode = false;
@@ -146,7 +148,10 @@ class _LoansScreenState extends State<LoansScreen>
         actions: _isSelectionMode && _selectedLoanIds.length >= 2
             ? [
                 IconButton(
-                  icon: Icon(Icons.merge_type_rounded, color: appColors.primary),
+                  icon: Icon(
+                    Icons.merge_type_rounded,
+                    color: appColors.primary,
+                  ),
                   onPressed: _showMergeDialog,
                   tooltip: "دمج القروض المحددة",
                 ),

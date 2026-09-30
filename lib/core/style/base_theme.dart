@@ -66,9 +66,6 @@ abstract class BaseTheme {
   Color darkYellow = const Color(0xffFCC046);
   Color yellow = const Color(0xffFFF700);
   Color purple = const Color(0xff6100D6);
-  
-  
-  // --- Brand Colors ---
 
   Color get primary50;
   Color get primary200;
@@ -77,26 +74,21 @@ abstract class BaseTheme {
   Color get primary600;
   Color get primary700;
 
-
-  // --- Neutral Palette ---
   Color get neutral0;
   Color get neutral100;
   Color get neutral500;
   Color get neutral900;
 
-  // --- Text Colors ---
   Color get textPrimary;
   Color get textSecondary;
   Color get textBrand;
   Color get textTitle;
   Color get textSub;
 
-  // --- Error / Success / Warning ---
   Color get error50;
   Color get error300;
   Color get warning;
 
-  // --- Backgrounds ---
   Color get scaffoldBackground;
   Color get cardBackground;
   Color get surface;
@@ -108,7 +100,6 @@ abstract class BaseTheme {
   Color get screenBasicsHeaderBlack;
   Color get screenbasicMenu;
 
-  // --- Overlays ---
   Color get overlayBGScreen;
   Color get overlayBrand85;
   Color get overlayBrand30;
@@ -116,14 +107,12 @@ abstract class BaseTheme {
   Color get overlayIconBack;
   Color get overlayCarfEng;
 
-  // --- Buttons ---
   Color get buttonPrimary;
   Color get buttonPrimaryDisable;
   Color get buttonPrimaryError;
   Color get buttonPrimaryError50;
   Color get buttonPrimary50;
 
-  // --- Icons ---
   Color get iconsActive;
   Color get iconsWhit;
   Color get iconsBG;
@@ -131,28 +120,22 @@ abstract class BaseTheme {
   Color get iconDisabled;
   Color get iconDownloaded;
 
-  // --- Borders ---
   Color get border;
   Color get borderActive;
   Color get borderDefault;
 
-  // --- Keyboard ---
   Color get keyboardHrof;
   Color get keyboardBG;
   Color get keyboardBGHrof;
   Color get keyboardBGHrof2;
 
-  // --- Shadows ---
   Color get shadow;
 
-
-  // --- Misc Colors ---
   Color get lllustrationBG;
   Color get cardBG;
   Color get whitePlus;
   Color get disablegray;
 
-  // --- Progress ---
   Color get progressBackground;
   Color get progressValue;
 }
