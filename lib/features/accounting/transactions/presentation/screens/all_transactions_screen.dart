@@ -28,9 +28,9 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
   int _selectedDateFilter = 2;
   DateTime? _customStartDate;
   DateTime? _customEndDate;
-  TransactionType? _selectedTransactionType;
-  String? _selectedAccountId;
-  String? _selectedCategoryId;
+  final Set<TransactionType> _selectedTypes = {};
+  final Set<String> _selectedAccountIds = {};
+  final Set<String> _selectedCategoryIds = {};
 
   @override
   void initState() {
@@ -78,13 +78,17 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
 
     return transactions.where((t) {
       if (t.date.isBefore(startDate) || t.date.isAfter(endDate)) return false;
-      if (_selectedTransactionType != null &&
-          t.type != _selectedTransactionType)
+      if (_selectedTypes.isNotEmpty && !_selectedTypes.contains(t.type)) {
         return false;
-      if (_selectedAccountId != null && !t.involvesAccount(_selectedAccountId!))
+      }
+      if (_selectedAccountIds.isNotEmpty &&
+          !_selectedAccountIds.any(t.involvesAccount)) {
         return false;
-      if (_selectedCategoryId != null && t.categoryId != _selectedCategoryId)
+      }
+      if (_selectedCategoryIds.isNotEmpty &&
+          !_selectedCategoryIds.contains(t.categoryId)) {
         return false;
+      }
       return true;
     }).toList();
   }
@@ -139,22 +143,33 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
           selectedDateFilter: _selectedDateFilter,
           customStartDate: _customStartDate,
           customEndDate: _customEndDate,
-          transactionType: _selectedTransactionType,
-          accountId: _selectedAccountId,
-          categoryId: _selectedCategoryId,
+          transactionTypes: _selectedTypes,
+          accountIds: _selectedAccountIds,
+          categoryIds: _selectedCategoryIds,
         ),
-        onApply: ({transactionType, accountId, categoryId}) {
-          setState(() {
-            _selectedTransactionType = transactionType;
-            _selectedAccountId = accountId;
-            _selectedCategoryId = categoryId;
-          });
-        },
+        onApply:
+            ({
+              required transactionTypes,
+              required accountIds,
+              required categoryIds,
+            }) {
+              setState(() {
+                _selectedTypes
+                  ..clear()
+                  ..addAll(transactionTypes);
+                _selectedAccountIds
+                  ..clear()
+                  ..addAll(accountIds);
+                _selectedCategoryIds
+                  ..clear()
+                  ..addAll(categoryIds);
+              });
+            },
         onReset: () {
           setState(() {
-            _selectedAccountId = null;
-            _selectedCategoryId = null;
-            _selectedTransactionType = null;
+            _selectedAccountIds.clear();
+            _selectedCategoryIds.clear();
+            _selectedTypes.clear();
             _selectedDateFilter = 2;
             _customStartDate = null;
             _customEndDate = null;
@@ -324,42 +339,38 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
     final accounts = context.read<AccountsBloc>().getAll();
     final categories = context.read<CategoriesBloc>().getAll();
 
-    if (_selectedTransactionType != null) {
+    for (final type in _selectedTypes) {
       chips.add(
         TransactionFilterChip(
-          label: _getTypeLabel(_selectedTransactionType!),
+          label: _getTypeLabel(type),
           icon: Icons.swap_horiz,
-          onRemove: () => setState(() => _selectedTransactionType = null),
+          onRemove: () => setState(() => _selectedTypes.remove(type)),
         ),
       );
     }
 
-    if (_selectedAccountId != null) {
-      final account = accounts.firstWhere(
-        (a) => a.id == _selectedAccountId,
-        orElse: () => accounts.first,
-      );
+    for (final id in _selectedAccountIds) {
+      final account = accounts.where((a) => a.id == id).firstOrNull;
+      if (account == null) continue;
       chips.add(
         TransactionFilterChip(
           label: account.name,
           icon: Icons.account_balance_wallet,
           color: Color(account.color),
-          onRemove: () => setState(() => _selectedAccountId = null),
+          onRemove: () => setState(() => _selectedAccountIds.remove(id)),
         ),
       );
     }
 
-    if (_selectedCategoryId != null) {
-      final category = categories.firstWhere(
-        (c) => c.id == _selectedCategoryId,
-        orElse: () => categories.first,
-      );
+    for (final id in _selectedCategoryIds) {
+      final category = categories.where((c) => c.id == id).firstOrNull;
+      if (category == null) continue;
       chips.add(
         TransactionFilterChip(
           label: category.name,
           icon: Icons.category,
           color: Color(category.color),
-          onRemove: () => setState(() => _selectedCategoryId = null),
+          onRemove: () => setState(() => _selectedCategoryIds.remove(id)),
         ),
       );
     }
@@ -445,9 +456,9 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
 
   Widget _buildEmptyState() {
     final hasFilters =
-        _selectedTransactionType != null ||
-        _selectedAccountId != null ||
-        _selectedCategoryId != null ||
+        _selectedTypes.isNotEmpty ||
+        _selectedAccountIds.isNotEmpty ||
+        _selectedCategoryIds.isNotEmpty ||
         _selectedDateFilter != 2;
 
     return TransactionsEmptyState(
@@ -461,9 +472,9 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
       onAddPressed: hasFilters
           ? () {
               setState(() {
-                _selectedAccountId = null;
-                _selectedCategoryId = null;
-                _selectedTransactionType = null;
+                _selectedAccountIds.clear();
+                _selectedCategoryIds.clear();
+                _selectedTypes.clear();
                 _selectedDateFilter = 2;
                 _customStartDate = null;
                 _customEndDate = null;

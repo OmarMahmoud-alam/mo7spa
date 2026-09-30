@@ -6,6 +6,7 @@ import 'package:mo7spa/features/accounting/transactions/data/models/transaction_
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/models/transactions_filter_selection.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/multi_select_dropdown.dart';
 
 class TransactionsFilterBottomSheet extends StatefulWidget {
   const TransactionsFilterBottomSheet({
@@ -22,9 +23,9 @@ class TransactionsFilterBottomSheet extends StatefulWidget {
   final List<CategoryModel> categories;
   final TransactionsFilterSelection selection;
   final Function({
-    TransactionType? transactionType,
-    String? accountId,
-    String? categoryId,
+    required Set<TransactionType> transactionTypes,
+    required Set<String> accountIds,
+    required Set<String> categoryIds,
   })
   onApply;
   final VoidCallback onReset;
@@ -37,16 +38,16 @@ class TransactionsFilterBottomSheet extends StatefulWidget {
 
 class _TransactionsFilterBottomSheetState
     extends State<TransactionsFilterBottomSheet> {
-  TransactionType? _selectedTransactionType;
-  String? _selectedAccountId;
-  String? _selectedCategoryId;
+  late final Set<TransactionType> _types;
+  late final Set<String> _accountIds;
+  late final Set<String> _categoryIds;
 
   @override
   void initState() {
     super.initState();
-    _selectedTransactionType = widget.selection.transactionType;
-    _selectedAccountId = widget.selection.accountId;
-    _selectedCategoryId = widget.selection.categoryId;
+    _types = {...widget.selection.transactionTypes};
+    _accountIds = {...widget.selection.accountIds};
+    _categoryIds = {...widget.selection.categoryIds};
   }
 
   String _getTypeLabel(TransactionType type) {
@@ -81,7 +82,10 @@ class _TransactionsFilterBottomSheetState
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
       decoration: BoxDecoration(
         color: appColors.cardBackground,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -102,187 +106,131 @@ class _TransactionsFilterBottomSheetState
             ),
           ),
           const SizedBox(height: 20),
-
-          // Title
           Text(
             'الفلاتر',
             style: TextStyles.font18BlackBold.copyWith(
               color: appColors.textPrimary,
             ),
           ),
-          const SizedBox(height: 24),
-
-          // Custom Date Range
-          _buildFilterSection(
-            title: 'الفترة الزمنية',
-            icon: Icons.calendar_today_outlined,
-            child: GestureDetector(
-              onTap: () {
-                Navigator.pop(context);
-                widget.onSelectCustomDateRange();
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: appColors.scaffoldBackground,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: appColors.border),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.date_range, color: appColors.primary, size: 20),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        widget.selection.selectedDateFilter == 4 &&
-                                widget.selection.customStartDate != null
-                            ? '${DateFormat('dd/MM/yyyy').format(widget.selection.customStartDate!)} - ${DateFormat('dd/MM/yyyy').format(widget.selection.customEndDate!)}'
-                            : 'اختر فترة مخصصة',
-                        style: TextStyles.font14BlackMedium.copyWith(
-                          color: appColors.textPrimary,
+          const SizedBox(height: 16),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Custom Date Range
+                  _buildFilterSection(
+                    title: 'الفترة الزمنية',
+                    icon: Icons.calendar_today_outlined,
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.pop(context);
+                        widget.onSelectCustomDateRange();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          color: appColors.scaffoldBackground,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: appColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.date_range,
+                              color: appColors.primary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                widget.selection.selectedDateFilter == 4 &&
+                                        widget.selection.customStartDate != null
+                                    ? '${DateFormat('dd/MM/yyyy').format(widget.selection.customStartDate!)} - ${DateFormat('dd/MM/yyyy').format(widget.selection.customEndDate!)}'
+                                    : 'اختر فترة مخصصة',
+                                style: TextStyles.font14BlackMedium.copyWith(
+                                  color: appColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_left,
+                              color: appColors.textSecondary,
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    Icon(Icons.chevron_left, color: appColors.textSecondary),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  _buildFilterSection(
+                    title: 'نوع المعاملة',
+                    icon: Icons.swap_horiz_outlined,
+                    count: _types.length,
+                    onClear: () => setState(_types.clear),
+                    child: MultiSelectDropdown<TransactionType>(
+                      allLabel: 'كل الأنواع',
+                      items: [
+                        for (final t in TransactionType.values)
+                          MultiSelectItem(t, _getTypeLabel(t)),
+                      ],
+                      selected: _types,
+                      onChanged: (v) => setState(() {
+                        _types
+                          ..clear()
+                          ..addAll(v);
+                      }),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _buildFilterSection(
+                    title: 'الحساب',
+                    icon: Icons.account_balance_wallet_outlined,
+                    count: _accountIds.length,
+                    onClear: () => setState(_accountIds.clear),
+                    child: MultiSelectDropdown<String>(
+                      allLabel: 'كل الحسابات',
+                      items: [
+                        for (final a in widget.accounts)
+                          MultiSelectItem(a.id, a.name, color: Color(a.color)),
+                      ],
+                      selected: _accountIds,
+                      onChanged: (v) => setState(() {
+                        _accountIds
+                          ..clear()
+                          ..addAll(v);
+                      }),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _buildFilterSection(
+                    title: 'الفئة',
+                    icon: Icons.category_outlined,
+                    count: _categoryIds.length,
+                    onClear: () => setState(_categoryIds.clear),
+                    child: MultiSelectDropdown<String>(
+                      allLabel: 'كل الفئات',
+                      items: [
+                        for (final c in widget.categories)
+                          MultiSelectItem(c.id, c.name, color: Color(c.color)),
+                      ],
+                      selected: _categoryIds,
+                      onChanged: (v) => setState(() {
+                        _categoryIds
+                          ..clear()
+                          ..addAll(v);
+                      }),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 20),
-
-          // Transaction Type Filter
-          _buildFilterSection(
-            title: 'نوع المعاملة',
-            icon: Icons.swap_horiz_outlined,
-            child: _buildDropdown<TransactionType?>(
-              value: _selectedTransactionType,
-              hint: 'كل الأنواع',
-              items: [
-                DropdownMenuItem<TransactionType?>(
-                  value: null,
-                  child: Text(
-                    'كل الأنواع',
-                    style: TextStyles.font14BlackMedium.copyWith(
-                      color: appColors.textPrimary,
-                    ),
-                  ),
-                ),
-                ...TransactionType.values.map(
-                  (type) => DropdownMenuItem<TransactionType?>(
-                    value: type,
-                    child: Text(
-                      _getTypeLabel(type),
-                      style: TextStyles.font14BlackMedium.copyWith(
-                        color: appColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              onChanged: (value) =>
-                  setState(() => _selectedTransactionType = value),
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Account Filter
-          _buildFilterSection(
-            title: 'الحساب',
-            icon: Icons.account_balance_wallet_outlined,
-            child: _buildDropdown<String?>(
-              value: _selectedAccountId,
-              hint: 'كل الحسابات',
-              items: [
-                DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text(
-                    'كل الحسابات',
-                    style: TextStyles.font14BlackMedium.copyWith(
-                      color: appColors.textPrimary,
-                    ),
-                  ),
-                ),
-                ...widget.accounts.map(
-                  (account) => DropdownMenuItem<String?>(
-                    value: account.id,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: Color(account.color),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          account.name,
-                          style: TextStyles.font14BlackMedium.copyWith(
-                            color: appColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-              onChanged: (value) => setState(() => _selectedAccountId = value),
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Category Filter
-          _buildFilterSection(
-            title: 'الفئة',
-            icon: Icons.category_outlined,
-            child: _buildDropdown<String?>(
-              value: _selectedCategoryId,
-              hint: 'كل الفئات',
-              items: [
-                DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text(
-                    'كل الفئات',
-                    style: TextStyles.font14BlackMedium.copyWith(
-                      color: appColors.textPrimary,
-                    ),
-                  ),
-                ),
-                ...widget.categories.map(
-                  (category) => DropdownMenuItem<String?>(
-                    value: category.id,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: Color(category.color),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          category.name,
-                          style: TextStyles.font14BlackMedium.copyWith(
-                            color: appColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-              onChanged: (value) => setState(() => _selectedCategoryId = value),
-            ),
-          ),
-          const SizedBox(height: 32),
-
           // Apply & Reset Buttons
           Row(
             children: [
@@ -313,9 +261,9 @@ class _TransactionsFilterBottomSheetState
                 child: ElevatedButton(
                   onPressed: () {
                     widget.onApply(
-                      transactionType: _selectedTransactionType,
-                      accountId: _selectedAccountId,
-                      categoryId: _selectedCategoryId,
+                      transactionTypes: _types,
+                      accountIds: _accountIds,
+                      categoryIds: _categoryIds,
                     );
                     Navigator.pop(context);
                   },
@@ -346,6 +294,8 @@ class _TransactionsFilterBottomSheetState
     required String title,
     required IconData icon,
     required Widget child,
+    int? count,
+    VoidCallback? onClear,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,42 +310,37 @@ class _TransactionsFilterBottomSheetState
                 color: appColors.textPrimary,
               ),
             ),
+            if (count != null && count > 0) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: appColors.primary.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$count',
+                  style: TextStyles.font12BlackBold.copyWith(
+                    color: appColors.primary,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: onClear,
+                child: Text(
+                  'مسح',
+                  style: TextStyles.font12BlackBold.copyWith(
+                    color: appColors.error,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 10),
         child,
       ],
-    );
-  }
-
-  Widget _buildDropdown<T>({
-    required T value,
-    required String hint,
-    required List<DropdownMenuItem<T>> items,
-    required Function(T?) onChanged,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: appColors.scaffoldBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: appColors.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          isExpanded: true,
-          hint: Text(
-            hint,
-            style: TextStyles.font14BlackMedium.copyWith(
-              color: appColors.textSecondary,
-            ),
-          ),
-          dropdownColor: appColors.cardBackground,
-          items: items,
-          onChanged: onChanged,
-        ),
-      ),
     );
   }
 }
