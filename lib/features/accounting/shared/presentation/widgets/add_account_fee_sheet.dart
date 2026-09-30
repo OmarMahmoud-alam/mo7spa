@@ -4,13 +4,7 @@ import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/widgets/defaults_common_widgets.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
-
-typedef AccountFeeInput = ({
-  String accountId,
-  TransactionType type,
-  String amount,
-  bool isPercentage,
-});
+import 'package:mo7spa/features/accounting/shared/presentation/models/account_fee_input.dart';
 
 /// Resolves to the entered fee, or null if dismissed.
 Future<AccountFeeInput?> showAddAccountFeeSheet(

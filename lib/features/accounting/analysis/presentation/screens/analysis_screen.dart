@@ -12,6 +12,7 @@ import 'package:mo7spa/features/accounting/analysis/presentation/widgets/analysi
 import 'package:mo7spa/features/accounting/analysis/presentation/widgets/analysis_summary_cards.dart';
 import 'package:mo7spa/features/accounting/analysis/presentation/widgets/analysis_top_categories.dart';
 import 'package:mo7spa/features/accounting/analysis/presentation/widgets/analysis_trend_chart.dart';
+import 'package:mo7spa/features/accounting/analysis/presentation/models/analysis_filter_result.dart';
 
 class AnalysisScreen extends StatefulWidget {
   const AnalysisScreen({super.key});

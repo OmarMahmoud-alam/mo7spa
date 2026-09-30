@@ -20,6 +20,8 @@ import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/core/services/storage_service.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/split_selection_widget.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_split_model.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/models/account_selection.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/models/local_split.dart';
 
 class TransactionFormScreen extends StatefulWidget {
   const TransactionFormScreen({
@@ -210,41 +212,23 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
                 // Accounts
                 TransactionAccountSelectors(
-                  type: _type,
-                  isMultiAccountMode: _isMultiAccountMode,
-                  fromAccountId: _selectedAccountId,
-                  toAccountId: _targetAccountId,
-                  fromSplits: _fromSplits,
-                  toSplits: _toSplits,
-                  onMultiModeChanged: (val) => setState(() {
-                    _isMultiAccountMode = val;
-                    _amountController.clear();
-                    if (!val) {
-                      _fromSplits.clear();
-                      _toSplits.clear();
-                    }
-                  }),
-                  onFromChanged: (val) {
-                    setState(() => _selectedAccountId = val);
-                    if (val != null) _applyExpenseDefault(val);
-                  },
-                  onToChanged: (val) {
-                    setState(() => _targetAccountId = val);
-                    if (val != null && _type == TransactionType.gain) {
-                      _applyExpenseDefault(val);
-                    }
-                  },
-                  onAddSplit: (splits) => setState(
-                    () =>
-                        splits.add(LocalSplit()..expenseController.text = "0"),
+                  selection: AccountSelection(
+                    type: _type,
+                    isMultiAccountMode: _isMultiAccountMode,
+                    fromAccountId: _selectedAccountId,
+                    toAccountId: _targetAccountId,
+                    fromSplits: _fromSplits,
+                    toSplits: _toSplits,
                   ),
-                  onRemoveSplit: (splits, idx) => setState(() {
-                    splits[idx].dispose();
-                    splits.removeAt(idx);
-                    _updateTotalFromSplits();
-                  }),
-                  onSplitsUpdated: _updateTotalFromSplits,
-                  onGetDefaults: _getExpenseDefaults,
+                  actions: AccountSelectionActions(
+                    onMultiModeChanged: _onMultiModeChanged,
+                    onFromChanged: _onFromAccountChanged,
+                    onToChanged: _onToAccountChanged,
+                    onAddSplit: _onAddSplit,
+                    onRemoveSplit: _onRemoveSplit,
+                    onSplitsUpdated: _updateTotalFromSplits,
+                    onGetDefaults: _getExpenseDefaults,
+                  ),
                 ),
                 const SizedBox(height: 16),
 
@@ -437,6 +421,36 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   }
 
   // --- Defaults Logic ---
+
+  void _onMultiModeChanged(bool val) => setState(() {
+    _isMultiAccountMode = val;
+    _amountController.clear();
+    if (!val) {
+      _fromSplits.clear();
+      _toSplits.clear();
+    }
+  });
+
+  void _onFromAccountChanged(String? val) {
+    setState(() => _selectedAccountId = val);
+    if (val != null) _applyExpenseDefault(val);
+  }
+
+  void _onToAccountChanged(String? val) {
+    setState(() => _targetAccountId = val);
+    if (val != null && _type == TransactionType.gain) {
+      _applyExpenseDefault(val);
+    }
+  }
+
+  void _onAddSplit(List<LocalSplit> splits) =>
+      setState(() => splits.add(LocalSplit()..expenseController.text = "0"));
+
+  void _onRemoveSplit(List<LocalSplit> splits, int idx) => setState(() {
+    splits[idx].dispose();
+    splits.removeAt(idx);
+    _updateTotalFromSplits();
+  });
 
   void _applyExpenseDefault(String accountId) {
     final defaults = _getExpenseDefaults(accountId);

@@ -5,18 +5,14 @@ import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/models/transactions_filter_selection.dart';
 
 class TransactionsFilterBottomSheet extends StatefulWidget {
   const TransactionsFilterBottomSheet({
     super.key,
     required this.accounts,
     required this.categories,
-    required this.selectedDateFilter,
-    required this.customStartDate,
-    required this.customEndDate,
-    required this.selectedTransactionType,
-    required this.selectedAccountId,
-    required this.selectedCategoryId,
+    required this.selection,
     required this.onApply,
     required this.onReset,
     required this.onSelectCustomDateRange,
@@ -24,12 +20,7 @@ class TransactionsFilterBottomSheet extends StatefulWidget {
 
   final List<AccountModel> accounts;
   final List<CategoryModel> categories;
-  final int selectedDateFilter;
-  final DateTime? customStartDate;
-  final DateTime? customEndDate;
-  final TransactionType? selectedTransactionType;
-  final String? selectedAccountId;
-  final String? selectedCategoryId;
+  final TransactionsFilterSelection selection;
   final Function({
     TransactionType? transactionType,
     String? accountId,
@@ -53,9 +44,9 @@ class _TransactionsFilterBottomSheetState
   @override
   void initState() {
     super.initState();
-    _selectedTransactionType = widget.selectedTransactionType;
-    _selectedAccountId = widget.selectedAccountId;
-    _selectedCategoryId = widget.selectedCategoryId;
+    _selectedTransactionType = widget.selection.transactionType;
+    _selectedAccountId = widget.selection.accountId;
+    _selectedCategoryId = widget.selection.categoryId;
   }
 
   String _getTypeLabel(TransactionType type) {
@@ -144,9 +135,9 @@ class _TransactionsFilterBottomSheetState
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        widget.selectedDateFilter == 4 &&
-                                widget.customStartDate != null
-                            ? '${DateFormat('dd/MM/yyyy').format(widget.customStartDate!)} - ${DateFormat('dd/MM/yyyy').format(widget.customEndDate!)}'
+                        widget.selection.selectedDateFilter == 4 &&
+                                widget.selection.customStartDate != null
+                            ? '${DateFormat('dd/MM/yyyy').format(widget.selection.customStartDate!)} - ${DateFormat('dd/MM/yyyy').format(widget.selection.customEndDate!)}'
                             : 'اختر فترة مخصصة',
                         style: TextStyles.font14BlackMedium.copyWith(
                           color: appColors.textPrimary,

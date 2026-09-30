@@ -21,18 +21,7 @@ import 'package:mo7spa/features/accounting/transactions/presentation/widgets/qui
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/quick_add_save_button.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_dropdown_field.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_error_banner.dart';
-
-/// The mode the quick-add screen was opened in.
-enum QuickAddMode {
-  /// Pay-only mode: only allows adding pay transactions.
-  payOnly,
-
-  /// General mode: allows toggling between pay and gain.
-  general,
-
-  /// Voice mode: opens with the mic immediately listening.
-  voice,
-}
+import 'package:mo7spa/features/accounting/transactions/presentation/models/quick_add_mode.dart';
 
 /// A simplified screen for quickly adding transactions without the full form.
 ///

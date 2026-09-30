@@ -4,17 +4,7 @@ import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
-
-enum AnalysisFilterAction { apply, reset, pickCustomRange }
-
-/// What the user chose in the filter sheet.
-class AnalysisFilterResult {
-  final AnalysisFilterAction action;
-  final String? accountId;
-  final String? categoryId;
-
-  const AnalysisFilterResult(this.action, {this.accountId, this.categoryId});
-}
+import 'package:mo7spa/features/accounting/analysis/presentation/models/analysis_filter_result.dart';
 
 /// Shows the filters bottom sheet; resolves to null when dismissed.
 Future<AnalysisFilterResult?> showAnalysisFilterSheet(

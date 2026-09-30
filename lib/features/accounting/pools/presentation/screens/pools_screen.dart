@@ -10,6 +10,7 @@ import 'package:mo7spa/features/accounting/pools/presentation/widgets/pool_form_
 import 'package:mo7spa/features/accounting/pools/presentation/widgets/pool_pay_dialog.dart';
 import 'package:mo7spa/features/accounting/pools/presentation/widgets/pool_transactions_sheet.dart';
 import 'package:mo7spa/features/accounting/pools/presentation/widgets/pools_empty_state.dart';
+import 'package:mo7spa/features/accounting/pools/presentation/models/pool_card_actions.dart';
 
 class PoolsScreen extends StatefulWidget {
   const PoolsScreen({super.key});
@@ -77,11 +78,13 @@ class _PoolsScreenState extends State<PoolsScreen> {
                 final pool = state.pools[index];
                 return PoolCard(
                   pool: pool,
-                  onTap: () => showPoolTransactionsSheet(context, pool),
-                  onDeposit: () => showPoolPaySheet(context, pool),
-                  onWithdraw: () => showPoolExtractSheet(context, pool),
-                  onEdit: () => showPoolFormSheet(context, pool: pool),
-                  onDelete: () => showPoolDeleteDialog(context, pool),
+                  actions: PoolCardActions(
+                    onTap: () => showPoolTransactionsSheet(context, pool),
+                    onDeposit: () => showPoolPaySheet(context, pool),
+                    onWithdraw: () => showPoolExtractSheet(context, pool),
+                    onEdit: () => showPoolFormSheet(context, pool: pool),
+                    onDelete: () => showPoolDeleteDialog(context, pool),
+                  ),
                 );
               },
             );

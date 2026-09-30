@@ -7,6 +7,7 @@ import 'package:mo7spa/core/router/navigation_helper.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/transaction_form_screen.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/quick_add_transaction_screen.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/models/quick_add_mode.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});

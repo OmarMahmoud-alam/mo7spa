@@ -2,18 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
-
-class LocalSplit {
-  String? accountId;
-  final TextEditingController amountController = TextEditingController();
-  final TextEditingController expenseController = TextEditingController();
-  bool isPercentage = false;
-
-  void dispose() {
-    amountController.dispose();
-    expenseController.dispose();
-  }
-}
+import 'package:mo7spa/features/accounting/transactions/presentation/models/local_split.dart';
 
 class SplitSelectionWidget extends StatefulWidget {
   final String title;

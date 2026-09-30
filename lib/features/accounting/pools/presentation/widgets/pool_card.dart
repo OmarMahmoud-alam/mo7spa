@@ -7,24 +7,19 @@ import 'package:mo7spa/core/utils/money_format.dart';
 import 'package:mo7spa/features/accounting/pools/data/models/pool_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
+import 'package:mo7spa/features/accounting/pools/presentation/models/pool_card_actions.dart';
 
 class PoolCard extends StatelessWidget {
   final PoolModel pool;
-  final VoidCallback onTap;
-  final VoidCallback onDeposit;
-  final VoidCallback onWithdraw;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final PoolCardActions actions;
 
-  const PoolCard({
-    super.key,
-    required this.pool,
-    required this.onTap,
-    required this.onDeposit,
-    required this.onWithdraw,
-    required this.onEdit,
-    required this.onDelete,
-  });
+  const PoolCard({super.key, required this.pool, required this.actions});
+
+  VoidCallback get onTap => actions.onTap;
+  VoidCallback get onDeposit => actions.onDeposit;
+  VoidCallback get onWithdraw => actions.onWithdraw;
+  VoidCallback get onEdit => actions.onEdit;
+  VoidCallback get onDelete => actions.onDelete;
 
   int _currentAmount(BuildContext context) {
     final transactionsState = context.read<TransactionsBloc>().state;

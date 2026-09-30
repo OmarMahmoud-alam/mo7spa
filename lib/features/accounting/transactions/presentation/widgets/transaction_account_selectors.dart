@@ -9,39 +9,22 @@ import 'package:mo7spa/features/accounting/transactions/presentation/utils/trans
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/split_selection_widget.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_dropdown_field.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_error_banner.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/models/account_selection.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/models/local_split.dart';
 
 /// From / To account pickers, with the optional multi-account split mode.
 class TransactionAccountSelectors extends StatelessWidget {
-  final TransactionType type;
-  final bool isMultiAccountMode;
-  final String? fromAccountId;
-  final String? toAccountId;
-  final List<LocalSplit> fromSplits;
-  final List<LocalSplit> toSplits;
-  final ValueChanged<bool> onMultiModeChanged;
-  final ValueChanged<String?> onFromChanged;
-  final ValueChanged<String?> onToChanged;
-  final void Function(List<LocalSplit> splits) onAddSplit;
-  final void Function(List<LocalSplit> splits, int index) onRemoveSplit;
-  final VoidCallback onSplitsUpdated;
-  final Map<String, dynamic> Function(String accountId) onGetDefaults;
+  final AccountSelection selection;
+  final AccountSelectionActions actions;
 
   const TransactionAccountSelectors({
     super.key,
-    required this.type,
-    required this.isMultiAccountMode,
-    required this.fromAccountId,
-    required this.toAccountId,
-    required this.fromSplits,
-    required this.toSplits,
-    required this.onMultiModeChanged,
-    required this.onFromChanged,
-    required this.onToChanged,
-    required this.onAddSplit,
-    required this.onRemoveSplit,
-    required this.onSplitsUpdated,
-    required this.onGetDefaults,
+    required this.selection,
+    required this.actions,
   });
+
+  TransactionType get type => selection.type;
+  bool get isMultiAccountMode => selection.isMultiAccountMode;
 
   @override
   Widget build(BuildContext context) {
@@ -70,25 +53,33 @@ class TransactionAccountSelectors extends StatelessWidget {
                 TransactionDropdownField<String>(
                   label: "من حساب",
                   icon: Icons.account_balance_wallet_outlined,
-                  value: fromAccountId,
+                  value: selection.fromAccountId,
                   items: _accountItems(accounts),
-                  onChanged: onFromChanged,
+                  onChanged: actions.onFromChanged,
                 ),
               if (showFrom && showTo) const SizedBox(height: 12),
               if (showTo)
                 TransactionDropdownField<String>(
                   label: "إلى حساب",
                   icon: Icons.account_balance_wallet_outlined,
-                  value: toAccountId,
+                  value: selection.toAccountId,
                   items: _accountItems(accounts),
-                  onChanged: onToChanged,
+                  onChanged: actions.onToChanged,
                 ),
             ] else ...[
               if (showFrom)
-                _buildSplits("حسابات الدفع (من)", accounts, fromSplits),
+                _buildSplits(
+                  "حسابات الدفع (من)",
+                  accounts,
+                  selection.fromSplits,
+                ),
               if (showFrom && showTo) const SizedBox(height: 16),
               if (showTo)
-                _buildSplits("حسابات الاستلام (إلى)", accounts, toSplits),
+                _buildSplits(
+                  "حسابات الاستلام (إلى)",
+                  accounts,
+                  selection.toSplits,
+                ),
             ],
           ],
         );
@@ -116,7 +107,7 @@ class TransactionAccountSelectors extends StatelessWidget {
           Switch.adaptive(
             value: isMultiAccountMode,
             activeColor: appColors.primary,
-            onChanged: onMultiModeChanged,
+            onChanged: actions.onMultiModeChanged,
           ),
         ],
       ),
@@ -132,10 +123,10 @@ class TransactionAccountSelectors extends StatelessWidget {
       title: title,
       accounts: accounts,
       splits: splits,
-      onAddSplit: () => onAddSplit(splits),
-      onGetDefaults: onGetDefaults,
-      onRemoveSplit: (idx) => onRemoveSplit(splits, idx),
-      onUpdate: onSplitsUpdated,
+      onAddSplit: () => actions.onAddSplit(splits),
+      onGetDefaults: actions.onGetDefaults,
+      onRemoveSplit: (idx) => actions.onRemoveSplit(splits, idx),
+      onUpdate: actions.onSplitsUpdated,
     );
   }
 }

@@ -15,6 +15,7 @@ import 'package:mo7spa/features/accounting/transactions/presentation/widgets/tra
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transactions_filter_bottom_sheet.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transactions_empty_state.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transactions_summary_card.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/models/transactions_filter_selection.dart';
 
 class AllTransactionsScreen extends StatefulWidget {
   const AllTransactionsScreen({super.key});
@@ -136,12 +137,14 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
       builder: (context) => TransactionsFilterBottomSheet(
         accounts: accounts,
         categories: categories,
-        selectedDateFilter: _selectedDateFilter,
-        customStartDate: _customStartDate,
-        customEndDate: _customEndDate,
-        selectedTransactionType: _selectedTransactionType,
-        selectedAccountId: _selectedAccountId,
-        selectedCategoryId: _selectedCategoryId,
+        selection: TransactionsFilterSelection(
+          selectedDateFilter: _selectedDateFilter,
+          customStartDate: _customStartDate,
+          customEndDate: _customEndDate,
+          transactionType: _selectedTransactionType,
+          accountId: _selectedAccountId,
+          categoryId: _selectedCategoryId,
+        ),
         onApply: ({transactionType, accountId, categoryId}) {
           setState(() {
             _selectedTransactionType = transactionType;
