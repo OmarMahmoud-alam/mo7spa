@@ -34,3 +34,13 @@ final class MergeLoans extends TransactionsEvent {
   @override
   List<Object?> get props => [loanIds, newTitle, newNote];
 }
+
+final class AssignLoansToPerson extends TransactionsEvent {
+  final List<String> loanIds;
+  final String? personId;
+
+  const AssignLoansToPerson({required this.loanIds, required this.personId});
+
+  @override
+  List<Object?> get props => [loanIds, personId];
+}

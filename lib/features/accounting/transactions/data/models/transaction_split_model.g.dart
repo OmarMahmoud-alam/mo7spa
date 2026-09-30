@@ -8,7 +8,7 @@ part of 'transaction_split_model.dart';
 
 class TransactionSplitAdapter extends TypeAdapter<TransactionSplit> {
   @override
-  final int typeId = 8;
+  final typeId = 8;
 
   @override
   TransactionSplit read(BinaryReader reader) {

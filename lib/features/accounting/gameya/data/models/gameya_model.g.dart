@@ -8,7 +8,7 @@ part of 'gameya_model.dart';
 
 class GameyaModelAdapter extends TypeAdapter<GameyaModel> {
   @override
-  final int typeId = 7;
+  final typeId = 7;
 
   @override
   GameyaModel read(BinaryReader reader) {
@@ -25,7 +25,7 @@ class GameyaModelAdapter extends TypeAdapter<GameyaModel> {
       createdAt: fields[10] as DateTime,
       myTurn: (fields[4] as num?)?.toInt(),
       receivedAmount: (fields[5] as num?)?.toInt(),
-      isActive: fields[7] as bool,
+      isActive: fields[7] == null ? true : fields[7] as bool,
       notes: fields[8] as String?,
       accountId: fields[9] as String?,
     );

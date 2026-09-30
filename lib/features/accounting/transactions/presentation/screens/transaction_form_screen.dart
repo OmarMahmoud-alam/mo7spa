@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/core/utils/money_format.dart';
+import 'package:mo7spa/features/accounting/people/presentation/widgets/person_picker_field.dart';
 import 'package:mo7spa/features/accounting/loans/presentation/screens/loans_screen.dart'
     show calculateRemaining;
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
@@ -31,10 +32,12 @@ class TransactionFormScreen extends StatefulWidget {
     super.key,
     this.initialType,
     this.initialLoanId,
+    this.initialPersonId,
   });
 
   final TransactionType? initialType;
   final String? initialLoanId;
+  final String? initialPersonId;
 
   @override
   State<TransactionFormScreen> createState() => _TransactionFormScreenState();
@@ -52,6 +55,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   String? _selectedCategoryId;
   String? _selectedSubCategoryId;
   String? _selectedLoanId;
+  String? _selectedPersonId;
   DateTime _selectedDate = DateTime.now();
   String? _defaultPayId;
   String? _defaultGainId;
@@ -71,6 +75,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (widget.initialType != null) {
       _type = widget.initialType!;
     }
+    _selectedPersonId = widget.initialPersonId;
     if (widget.initialLoanId != null) {
       _selectedLoanId = widget.initialLoanId;
     }
@@ -235,9 +240,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Loan Title (Only for getLoan/giveLoan)
+                // Person + Loan Title (Only for getLoan/giveLoan)
                 if (_type == TransactionType.getLoan ||
                     _type == TransactionType.giveLoan) ...[
+                  PersonPickerField(
+                    selectedPersonId: _selectedPersonId,
+                    onChanged: (p) => setState(() => _selectedPersonId = p?.id),
+                  ),
+                  const SizedBox(height: 16),
                   TransactionFormFields(
                     loanTitleController: _loanTitleController,
                     noteController: _noteController,
@@ -406,12 +416,28 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           ? _loanTitleController.text
           : null,
       relatedTransactionId: _selectedLoanId,
+      personId: _personIdFor(allTransactions),
       date: _selectedDate,
       createdAt: DateTime.now(),
     );
 
     context.read<TransactionsBloc>().add(AddTransaction(transaction));
     Navigator.pop(context);
+  }
+
+  /// Loans use the picked person; repayments inherit their loan's person.
+  String? _personIdFor(List<TransactionModel> allTransactions) {
+    if (_type == TransactionType.giveLoan || _type == TransactionType.getLoan) {
+      return _selectedPersonId;
+    }
+    if (_type == TransactionType.repayLoan ||
+        _type == TransactionType.collectLoan) {
+      return allTransactions
+          .where((t) => t.id == _selectedLoanId)
+          .firstOrNull
+          ?.personId;
+    }
+    return null;
   }
 
   Future<bool?> _confirmOverRepayment(int amount, int remaining) {

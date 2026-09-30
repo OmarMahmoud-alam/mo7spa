@@ -21,6 +21,7 @@ import 'core/services/home_widget_service.dart';
 import 'core/utils/app_bloc_observer.dart';
 import 'core/utils/locator.dart';
 import 'core/utils/responsive_framework_widget.dart';
+import 'package:mo7spa/features/accounting/people/presentation/blocs/people_cubit.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 Future<void> main() async {
@@ -81,6 +82,7 @@ class MyApp extends StatelessWidget {
           BlocProvider(create: (context) => locator<AccountsBloc>()),
           BlocProvider(create: (context) => locator<TransactionsBloc>()),
           BlocProvider(create: (context) => locator<CategoriesBloc>()),
+          BlocProvider(create: (context) => locator<PeopleCubit>()..load()),
         ],
         child: MultiBlocListener(
           listeners: [

@@ -8,7 +8,7 @@ part of 'category_model.dart';
 
 class SubCategoryModelAdapter extends TypeAdapter<SubCategoryModel> {
   @override
-  final int typeId = 4;
+  final typeId = 4;
 
   @override
   SubCategoryModel read(BinaryReader reader) {
@@ -48,7 +48,7 @@ class SubCategoryModelAdapter extends TypeAdapter<SubCategoryModel> {
 
 class CategoryModelAdapter extends TypeAdapter<CategoryModel> {
   @override
-  final int typeId = 3;
+  final typeId = 3;
 
   @override
   CategoryModel read(BinaryReader reader) {
@@ -61,8 +61,10 @@ class CategoryModelAdapter extends TypeAdapter<CategoryModel> {
       name: fields[1] as String,
       color: (fields[2] as num).toInt(),
       iconPoint: fields[3] as IconData,
-      isActive: fields[4] as bool,
-      subCategories: (fields[5] as List).cast<SubCategoryModel>(),
+      isActive: fields[4] == null ? true : fields[4] as bool,
+      subCategories: fields[5] == null
+          ? const []
+          : (fields[5] as List).cast<SubCategoryModel>(),
     );
   }
 

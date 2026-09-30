@@ -7,6 +7,8 @@ import 'package:mo7spa/core/utils/money_format.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/loans/presentation/screens/amount_detail.dart';
 import 'package:mo7spa/features/accounting/loans/presentation/screens/loans_screen.dart';
+import 'package:mo7spa/features/accounting/people/presentation/blocs/people_cubit.dart';
+import 'package:mo7spa/features/accounting/people/presentation/widgets/person_picker_field.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/transaction_form_screen.dart';
@@ -43,6 +45,7 @@ class LoanCard extends StatelessWidget {
     final paid = paidInCents / 100.0;
 
     final color = isGiven ? appColors.success : appColors.error;
+    final personName = context.watch<PeopleCubit>().byId(loan.personId)?.name;
 
     return InkWell(
       onTap: onTap,
@@ -92,12 +95,64 @@ class LoanCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        loan.loanTitle ?? "",
+                        (loan.loanTitle?.isNotEmpty ?? false)
+                            ? loan.loanTitle!
+                            : (personName ?? ""),
                         style: TextStyles.font14BlackBold.copyWith(
                           color: appColors.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                      ),
+                      InkWell(
+                        onTap: isSelectionMode
+                            ? null
+                            : () async {
+                                final r = await showPersonPicker(
+                                  context,
+                                  loan.personId,
+                                );
+                                if (r == null || !context.mounted) return;
+                                context.read<TransactionsBloc>().add(
+                                  AssignLoansToPerson(
+                                    loanIds: [loan.id],
+                                    personId: r.person?.id,
+                                  ),
+                                );
+                              },
+                        borderRadius: BorderRadius.circular(6),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                personName == null
+                                    ? Icons.person_add_alt_1_outlined
+                                    : Icons.person_outline,
+                                size: 14,
+                                color: personName == null
+                                    ? appColors.primary
+                                    : appColors.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                personName ?? "ربط بشخص",
+                                style: TextStyles.font12BlackLight.copyWith(
+                                  color: personName == null
+                                      ? appColors.primary
+                                      : appColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.edit_outlined,
+                                size: 12,
+                                color: appColors.textSecondary,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(

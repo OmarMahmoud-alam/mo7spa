@@ -1,10 +1,15 @@
+export 'package:mo7spa/features/accounting/loans/data/loan_math.dart'
+    show calculateRemaining;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/features/accounting/loans/data/loan_math.dart';
 import 'package:mo7spa/features/accounting/loans/presentation/screens/loan_card.dart';
 import 'package:mo7spa/features/accounting/loans/presentation/screens/loan_empty_state.dart';
 import 'package:mo7spa/features/accounting/loans/presentation/screens/merge_loans_dialog.dart';
+import 'package:mo7spa/features/accounting/people/presentation/screens/people_screen.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 
@@ -157,7 +162,20 @@ class _LoansScreenState extends State<LoansScreen>
                 ),
                 const SizedBox(width: 8),
               ]
-            : null,
+            : [
+                IconButton(
+                  icon: Icon(
+                    Icons.people_alt_outlined,
+                    color: appColors.primary,
+                  ),
+                  tooltip: "الأشخاص",
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PeopleScreen()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Container(
@@ -263,20 +281,6 @@ class _LoansScreenState extends State<LoansScreen>
       ),
     );
   }
-}
-
-int calculateRemaining(
-  TransactionModel loan,
-  List<TransactionModel> allTransactions,
-) {
-  final repayments = allTransactions.where(
-    (t) => t.relatedTransactionId == loan.id,
-  );
-  int repaid = 0;
-  for (var r in repayments) {
-    repaid += r.amount;
-  }
-  return loan.amount - repaid;
 }
 
 class LoanList extends StatelessWidget {

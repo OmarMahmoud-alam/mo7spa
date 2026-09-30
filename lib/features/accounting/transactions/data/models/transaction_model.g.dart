@@ -8,7 +8,7 @@ part of 'transaction_model.dart';
 
 class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
   @override
-  final int typeId = 1;
+  final typeId = 1;
 
   @override
   TransactionModel read(BinaryReader reader) {
@@ -34,13 +34,14 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       gameyaId: fields[14] as String?,
       fromSplits: (fields[15] as List?)?.cast<TransactionSplit>(),
       toSplits: (fields[16] as List?)?.cast<TransactionSplit>(),
+      personId: fields[17] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, TransactionModel obj) {
     writer
-      ..writeByte(17)
+      ..writeByte(18)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -74,7 +75,9 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       ..writeByte(15)
       ..write(obj.fromSplits)
       ..writeByte(16)
-      ..write(obj.toSplits);
+      ..write(obj.toSplits)
+      ..writeByte(17)
+      ..write(obj.personId);
   }
 
   @override
@@ -90,7 +93,7 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
 
 class TransactionTypeAdapter extends TypeAdapter<TransactionType> {
   @override
-  final int typeId = 6;
+  final typeId = 6;
 
   @override
   TransactionType read(BinaryReader reader) {
@@ -127,37 +130,26 @@ class TransactionTypeAdapter extends TypeAdapter<TransactionType> {
     switch (obj) {
       case TransactionType.pay:
         writer.writeByte(0);
-        break;
       case TransactionType.gain:
         writer.writeByte(1);
-        break;
       case TransactionType.giveLoan:
         writer.writeByte(2);
-        break;
       case TransactionType.getLoan:
         writer.writeByte(3);
-        break;
       case TransactionType.accountTransfer:
         writer.writeByte(4);
-        break;
       case TransactionType.poolToAccountTransfer:
         writer.writeByte(5);
-        break;
       case TransactionType.accountToPoolTransfer:
         writer.writeByte(6);
-        break;
       case TransactionType.repayLoan:
         writer.writeByte(7);
-        break;
       case TransactionType.collectLoan:
         writer.writeByte(8);
-        break;
       case TransactionType.gameyaPayment:
         writer.writeByte(9);
-        break;
       case TransactionType.gameyaIncome:
         writer.writeByte(10);
-        break;
     }
   }
 

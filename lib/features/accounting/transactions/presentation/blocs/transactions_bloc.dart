@@ -21,6 +21,7 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
     on<LoadTransactions>(_onLoadTransactions);
     on<AddTransaction>(_onAddTransaction);
     on<MergeLoans>(_onMergeLoans);
+    on<AssignLoansToPerson>(_onAssignLoansToPerson);
   }
 
   Future<void> _onLoadTransactions(
@@ -128,6 +129,10 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
         poolId: loansToMerge.first.poolId,
         categoryId: loansToMerge.first.categoryId,
         subCategoryId: loansToMerge.first.subCategoryId,
+        // Keep the person only when every merged loan is with the same one.
+        personId: loansToMerge.map((l) => l.personId).toSet().length == 1
+            ? loansToMerge.first.personId
+            : null,
       );
 
       // Save the new merged loan
@@ -152,6 +157,31 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
         await _transactionRepo.delete(loanId);
       }
 
+      add(const LoadTransactions());
+    } catch (e) {
+      emit(TransactionsError(e.toString()));
+    }
+  }
+
+  /// Links [AssignLoansToPerson.loanIds] (and their repayments) to a person,
+  /// or unlinks them when personId is null.
+  Future<void> _onAssignLoansToPerson(
+    AssignLoansToPerson event,
+    Emitter<TransactionsState> emit,
+  ) async {
+    try {
+      final ids = event.loanIds.toSet();
+      for (final t in _transactionRepo.getAll()) {
+        if (ids.contains(t.id) || ids.contains(t.relatedTransactionId)) {
+          await _transactionRepo.update(
+            t.id,
+            t.copyWith(
+              personId: event.personId,
+              clearPersonId: event.personId == null,
+            ),
+          );
+        }
+      }
       add(const LoadTransactions());
     } catch (e) {
       emit(TransactionsError(e.toString()));

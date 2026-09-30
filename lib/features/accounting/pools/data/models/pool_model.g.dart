@@ -8,7 +8,7 @@ part of 'pool_model.dart';
 
 class PoolModelAdapter extends TypeAdapter<PoolModel> {
   @override
-  final int typeId = 5;
+  final typeId = 5;
 
   @override
   PoolModel read(BinaryReader reader) {
@@ -22,7 +22,7 @@ class PoolModelAdapter extends TypeAdapter<PoolModel> {
       amount: (fields[2] as num).toInt(),
       startDate: fields[3] as DateTime,
       notes: fields[4] as String?,
-      isFinished: fields[5] as bool,
+      isFinished: fields[5] == null ? false : fields[5] as bool,
     );
   }
 

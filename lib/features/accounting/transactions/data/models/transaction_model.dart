@@ -87,6 +87,9 @@ class TransactionModel extends Equatable {
   @HiveField(16)
   final List<TransactionSplit>? toSplits;
 
+  @HiveField(17)
+  final String? personId; // Person a loan (or its repayment) is with
+
   const TransactionModel({
     required this.id,
     required this.type,
@@ -105,6 +108,7 @@ class TransactionModel extends Equatable {
     this.gameyaId,
     this.fromSplits,
     this.toSplits,
+    this.personId,
   });
 
   @override
@@ -127,6 +131,7 @@ class TransactionModel extends Equatable {
     gameyaId,
     fromSplits,
     toSplits,
+    personId,
   ];
 
   TransactionModel copyWith({
@@ -147,6 +152,8 @@ class TransactionModel extends Equatable {
     String? gameyaId,
     List<TransactionSplit>? fromSplits,
     List<TransactionSplit>? toSplits,
+    String? personId,
+    bool clearPersonId = false,
   }) {
     return TransactionModel(
       id: id ?? this.id,
@@ -166,6 +173,7 @@ class TransactionModel extends Equatable {
       gameyaId: gameyaId ?? this.gameyaId,
       fromSplits: fromSplits ?? this.fromSplits,
       toSplits: toSplits ?? this.toSplits,
+      personId: clearPersonId ? null : (personId ?? this.personId),
     );
   }
 
@@ -192,6 +200,7 @@ class TransactionModel extends Equatable {
       toSplits: (json['toSplits'] as List?)
           ?.map((e) => TransactionSplit.fromJson(e as Map<String, dynamic>))
           .toList(),
+      personId: json['personId'] as String?,
     );
   }
 
@@ -214,6 +223,7 @@ class TransactionModel extends Equatable {
       'gameyaId': gameyaId,
       'fromSplits': fromSplits?.map((e) => e.toJson()).toList(),
       'toSplits': toSplits?.map((e) => e.toJson()).toList(),
+      'personId': personId,
     };
   }
 

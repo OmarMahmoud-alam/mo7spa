@@ -8,7 +8,7 @@ part of 'account_model.dart';
 
 class AccountModelAdapter extends TypeAdapter<AccountModel> {
   @override
-  final int typeId = 2;
+  final typeId = 2;
 
   @override
   AccountModel read(BinaryReader reader) {
@@ -23,8 +23,10 @@ class AccountModelAdapter extends TypeAdapter<AccountModel> {
       currency: fields[3] as String,
       createdAt: fields[5] as DateTime,
       notes: fields[4] as String?,
-      color: (fields[6] as num).toInt(),
-      iconPoint: fields[7] as IconData,
+      color: fields[6] == null ? 0xFF2196F3 : (fields[6] as num).toInt(),
+      iconPoint: fields[7] == null
+          ? Icons.account_balance
+          : fields[7] as IconData,
     );
   }
 

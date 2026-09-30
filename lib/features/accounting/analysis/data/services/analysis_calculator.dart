@@ -34,9 +34,7 @@ class AnalysisCalculator {
     // Apply account filter
     if (accountId != null) {
       transactions = transactions
-          .where(
-            (t) => t.involvesAccount(accountId),
-          )
+          .where((t) => t.involvesAccount(accountId))
           .toList();
     }
 

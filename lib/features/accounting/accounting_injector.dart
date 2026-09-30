@@ -20,6 +20,9 @@ import 'accounts/data/models/account_model.dart';
 import 'categories/data/models/category_model.dart';
 import 'pools/data/models/pool_model.dart';
 import 'transactions/data/models/transaction_model.dart';
+import 'package:mo7spa/features/accounting/people/data/models/person_model.dart';
+import 'package:mo7spa/features/accounting/people/data/repositories/person_repository.dart';
+import 'package:mo7spa/features/accounting/people/presentation/blocs/people_cubit.dart';
 import 'gameya/data/models/gameya_model.dart';
 
 Future<void> setupAccounting(GetIt locator) async {
@@ -30,6 +33,7 @@ Future<void> setupAccounting(GetIt locator) async {
     () => TransactionRepository(),
   );
   locator.registerLazySingleton<GameyaRepository>(() => GameyaRepository());
+  locator.registerLazySingleton<PersonRepository>(() => PersonRepository());
 
   locator.registerLazySingleton(
     () => BackupService(
@@ -38,6 +42,7 @@ Future<void> setupAccounting(GetIt locator) async {
       locator<CategoryRepository>(),
       locator<PoolRepository>(),
       locator<GameyaRepository>(),
+      locator<PersonRepository>(),
     ),
   );
 
@@ -75,6 +80,12 @@ Future<void> setupAccounting(GetIt locator) async {
     ),
   );
   locator.registerFactory(
+    () => PeopleCubit(
+      personRepo: locator<PersonRepository>(),
+      transactionRepo: locator<TransactionRepository>(),
+    ),
+  );
+  locator.registerFactory(
     () => GameyaBloc(
       gameyaRepo: locator<GameyaRepository>(),
       transactionRepo: locator<TransactionRepository>(),
@@ -93,10 +104,12 @@ Future<void> initAccountingRepositories() async {
   Hive.registerAdapter(TransactionTypeAdapter());
   Hive.registerAdapter(GameyaModelAdapter());
   Hive.registerAdapter(TransactionSplitAdapter());
+  Hive.registerAdapter(PersonModelAdapter());
 
   await GetIt.I<AccountRepository>().init();
   await GetIt.I<CategoryRepository>().init();
   await GetIt.I<TransactionRepository>().init();
   await GetIt.I<PoolRepository>().init();
   await GetIt.I<GameyaRepository>().init();
+  await GetIt.I<PersonRepository>().init();
 }

@@ -32,6 +32,7 @@ import 'package:mo7spa/features/accounting/categories/data/models/category_model
 import 'package:mo7spa/features/accounting/categories/data/repositories/category_repository.dart';
 import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
 import 'package:mo7spa/features/accounting/gameya/data/repositories/gameya_repository.dart';
+import 'package:mo7spa/features/accounting/people/data/repositories/person_repository.dart';
 import 'package:mo7spa/features/accounting/gameya/presentation/blocs/gameya_bloc.dart';
 import 'package:mo7spa/features/accounting/loans/presentation/screens/loans_screen.dart'
     show calculateRemaining;
@@ -275,6 +276,7 @@ void main() {
       await locator<TransactionRepository>().init();
       await locator<PoolRepository>().init();
       await locator<GameyaRepository>().init();
+      await locator<PersonRepository>().init();
     }
 
     accountsBloc = locator<AccountsBloc>();

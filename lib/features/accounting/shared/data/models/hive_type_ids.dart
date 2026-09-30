@@ -7,4 +7,5 @@ class AccountingHiveTypes {
   static const int transactionType = 6;
   static const int gameya = 7;
   static const int transactionSplit = 8;
+  static const int person = 9;
 }
