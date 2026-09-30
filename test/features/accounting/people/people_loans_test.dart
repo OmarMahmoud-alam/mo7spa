@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/features/accounting/accounting_injector.dart';
+import 'package:mo7spa/features/accounting/analysis/data/services/analysis_calculator.dart';
 import 'package:mo7spa/features/accounting/loans/data/loan_math.dart';
 import 'package:mo7spa/features/accounting/people/data/models/person_model.dart';
 import 'package:mo7spa/features/accounting/people/data/repositories/person_repository.dart';
@@ -22,11 +23,12 @@ TransactionModel _tx(
   int amount, {
   String? person,
   String? related,
+  DateTime? date,
 }) => TransactionModel(
   id: id,
   type: type,
   amount: amount,
-  date: DateTime(2026, 3, 1),
+  date: date ?? DateTime(2026, 3, 1),
   createdAt: DateTime(2026, 3, 1),
   fromAccountId:
       type == TransactionType.giveLoan || type == TransactionType.repayLoan
@@ -216,5 +218,154 @@ void main() {
     expect(people.state.map((p) => p.name), ['Mona']);
     expect(txRepo().getAll().length, count);
     expect(txRepo().getAll().where((t) => t.personId == ahmedId), isEmpty);
+  });
+
+  group('netting (مقاصة)', () {
+    Future<void> reset() async {
+      await Hive.close();
+      await dir.delete(recursive: true);
+      await dir.create();
+      await boot(reopen: true);
+    }
+
+    test('mixed directions: offsets, merges leftover, no cash moves', () async {
+      await reset();
+      final p = await locator<PeopleCubit>().add('Sami');
+      // gave 1000 (old) + 500, took 300 + 200  -> owed 1500, owe 500, net +1000
+      final loans = [
+        _tx(
+          'g1',
+          TransactionType.giveLoan,
+          100000,
+          person: p.id,
+          date: DateTime(2026, 1, 1),
+        ),
+        _tx(
+          'g2',
+          TransactionType.giveLoan,
+          50000,
+          person: p.id,
+          date: DateTime(2026, 2, 1),
+        ),
+        _tx(
+          't1',
+          TransactionType.getLoan,
+          30000,
+          person: p.id,
+          date: DateTime(2026, 1, 5),
+        ),
+        _tx(
+          't2',
+          TransactionType.getLoan,
+          20000,
+          person: p.id,
+          date: DateTime(2026, 2, 5),
+        ),
+      ];
+      for (final l in loans) {
+        await txRepo().add(l);
+      }
+      // A partial collection already happened on g1 (200).
+      await txRepo().add(
+        _tx(
+          'c0',
+          TransactionType.collectLoan,
+          20000,
+          person: p.id,
+          related: 'g1',
+        ),
+      );
+
+      final preview = previewNetting(loans, txRepo().getAll());
+      expect(preview.owedToMe, 130000); // 800 + 500
+      expect(preview.iOwe, 50000);
+      expect(preview.offset, 50000);
+      expect(preview.resultNet, 80000);
+      // Oldest-first: g1 (800) absorbs all 500 -> both g1 and g2 stay open.
+      expect(preview.openAfter, 2);
+      expect(preview.willMerge, isTrue);
+
+      final bloc = locator<TransactionsBloc>();
+      final cashBefore = txRepo()
+          .getAll()
+          .where((t) => t.type != TransactionType.loanOffset)
+          .length;
+      await _settle(
+        bloc,
+        NetLoans(loanIds: ['g1', 'g2', 't1', 't2'], title: 'Merged'),
+      );
+      final all = txRepo().getAll();
+
+      // Two offset txs on the taken side (300 + 200) and one on g1 (500) -> then merge.
+      final offsets = all.where((t) => t.type == TransactionType.loanOffset);
+      expect(
+        offsets.fold<int>(0, (s, t) => s + t.amount),
+        100000,
+        reason: '500 on each side',
+      );
+      expect(
+        offsets.every((t) => t.fromAccountId == null && t.toAccountId == null),
+        isTrue,
+      );
+      expect(
+        all.where((t) => t.type != TransactionType.loanOffset).length,
+        lessThan(cashBefore + 1),
+        reason: 'no new cash transactions',
+      );
+
+      final s = personLoanSummary(p.id, all);
+      expect(s.iOwe, 0);
+      expect(s.owedToMe, 80000);
+      expect(s.net, 80000);
+      final open = s.loans
+          .where((l) => calculateRemaining(l, all) > 0)
+          .toList();
+      expect(open.length, 1);
+      expect(open.single.loanTitle, 'Merged');
+      expect(open.single.type, TransactionType.giveLoan);
+      expect(open.single.personId, p.id);
+
+      // Offsets are neither income nor expense.
+      const calc = AnalysisCalculator();
+      expect(calc.totals(offsets.toList()), (0, 0));
+      await bloc.close();
+    });
+
+    test('equal sides settle completely', () async {
+      await reset();
+      final p = await locator<PeopleCubit>().add('Nour');
+      await txRepo().add(
+        _tx('a', TransactionType.giveLoan, 40000, person: p.id),
+      );
+      await txRepo().add(
+        _tx('b', TransactionType.getLoan, 40000, person: p.id),
+      );
+      final bloc = locator<TransactionsBloc>();
+      await _settle(bloc, const NetLoans(loanIds: ['a', 'b'], title: 'x'));
+      final s = personLoanSummary(p.id, txRepo().getAll());
+      expect(s.net, 0);
+      expect(s.owedToMe, 0);
+      expect(s.iOwe, 0);
+      await bloc.close();
+    });
+
+    test('same direction only merges (no offsets)', () async {
+      await reset();
+      final p = await locator<PeopleCubit>().add('Lina');
+      await txRepo().add(
+        _tx('a', TransactionType.getLoan, 10000, person: p.id),
+      );
+      await txRepo().add(
+        _tx('b', TransactionType.getLoan, 25000, person: p.id),
+      );
+      final bloc = locator<TransactionsBloc>();
+      await _settle(bloc, const NetLoans(loanIds: ['a', 'b'], title: 'M'));
+      final all = txRepo().getAll();
+      expect(all.where((t) => t.type == TransactionType.loanOffset), isEmpty);
+      final s = personLoanSummary(p.id, all);
+      expect(s.iOwe, 35000);
+      expect(s.loans.length, 1);
+      await bloc.close();
+    });
   });
 }

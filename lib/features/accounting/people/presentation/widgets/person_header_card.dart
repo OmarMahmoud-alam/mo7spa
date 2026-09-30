@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/core/utils/money_format.dart';
@@ -15,6 +16,19 @@ class PersonHeaderCard extends StatelessWidget {
     required this.person,
     required this.summary,
   });
+
+  Future<void> _call(BuildContext context, String phone) async {
+    final uri = Uri(scheme: 'tel', path: phone.replaceAll(' ', ''));
+    bool ok = false;
+    try {
+      ok = await launchUrl(uri);
+    } catch (_) {}
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("تعذر فتح تطبيق الاتصال")));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +96,15 @@ class PersonHeaderCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (person.phone != null)
+                IconButton.filled(
+                  tooltip: "اتصال",
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white.withOpacity(0.22),
+                  ),
+                  icon: const Icon(Icons.call, color: Colors.white),
+                  onPressed: () => _call(context, person.phone!),
+                ),
             ],
           ),
           const SizedBox(height: 20),

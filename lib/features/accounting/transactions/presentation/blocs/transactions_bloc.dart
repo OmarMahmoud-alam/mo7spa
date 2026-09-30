@@ -22,6 +22,7 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
     on<AddTransaction>(_onAddTransaction);
     on<MergeLoans>(_onMergeLoans);
     on<AssignLoansToPerson>(_onAssignLoansToPerson);
+    on<NetLoans>(_onNetLoans);
   }
 
   Future<void> _onLoadTransactions(
@@ -65,12 +66,27 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
     Emitter<TransactionsState> emit,
   ) async {
     try {
+      await _mergeLoans(event.loanIds, event.newTitle, event.newNote);
+      add(const LoadTransactions());
+    } catch (e) {
+      emit(TransactionsError(e.toString()));
+    }
+  }
+
+  /// Replaces [loanIds] with one loan (sum of amounts), re-linking repayments.
+  /// Returns the new loan id, or null when nothing was merged.
+  Future<String?> _mergeLoans(
+    List<String> loanIds,
+    String newTitle,
+    String? newNote,
+  ) async {
+    {
       final allTransactions = _transactionRepo.getAll();
       final loansToMerge = allTransactions
-          .where((t) => event.loanIds.contains(t.id))
+          .where((t) => loanIds.contains(t.id))
           .toList();
 
-      if (loansToMerge.isEmpty) return;
+      if (loansToMerge.isEmpty) return null;
 
       int totalAmount = 0;
       int totalExpense = 0;
@@ -118,8 +134,8 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
         expenseAmount: totalExpense,
         date: DateTime.now(), // Create a new loan with today's date
         createdAt: DateTime.now(),
-        loanTitle: event.newTitle,
-        note: event.newNote,
+        loanTitle: newTitle,
+        note: newNote,
         // We set fromSplits and toSplits to perfectly preserve the account distributions
         fromSplits: combinedFromSplits.isEmpty ? null : combinedFromSplits,
         toSplits: combinedToSplits.isEmpty ? null : combinedToSplits,
@@ -142,7 +158,7 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
       final repayments = allTransactions.where(
         (t) =>
             t.relatedTransactionId != null &&
-            event.loanIds.contains(t.relatedTransactionId),
+            loanIds.contains(t.relatedTransactionId),
       );
 
       for (var repayment in repayments) {
@@ -153,8 +169,103 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
       }
 
       // Delete the old loans
-      for (var loanId in event.loanIds) {
+      for (var loanId in loanIds) {
         await _transactionRepo.delete(loanId);
+      }
+
+      return newLoanId;
+    }
+  }
+
+  /// Settles what a person owes you against what you owe them (no cash moves),
+  /// then merges whatever is left on the bigger side into one loan.
+  Future<void> _onNetLoans(
+    NetLoans event,
+    Emitter<TransactionsState> emit,
+  ) async {
+    try {
+      final all = _transactionRepo.getAll();
+      int remaining(TransactionModel l) =>
+          l.amount -
+          all
+              .where((t) => t.relatedTransactionId == l.id)
+              .fold(0, (s, t) => s + t.amount);
+
+      final selected =
+          all
+              .where(
+                (t) =>
+                    event.loanIds.contains(t.id) &&
+                    (t.type == TransactionType.giveLoan ||
+                        t.type == TransactionType.getLoan) &&
+                    remaining(t) > 0,
+              )
+              .toList()
+            ..sort((a, b) => a.date.compareTo(b.date));
+      final given = selected
+          .where((t) => t.type == TransactionType.giveLoan)
+          .toList();
+      final taken = selected
+          .where((t) => t.type == TransactionType.getLoan)
+          .toList();
+      final owedToMe = given.fold(0, (s, l) => s + remaining(l));
+      final iOwe = taken.fold(0, (s, l) => s + remaining(l));
+      final offset = owedToMe < iOwe ? owedToMe : iOwe;
+
+      Future<void> apply(List<TransactionModel> loans) async {
+        var left = offset;
+        for (final loan in loans) {
+          if (left <= 0) break;
+          final take = remaining(loan) < left ? remaining(loan) : left;
+          if (take <= 0) continue;
+          await _transactionRepo.add(
+            TransactionModel(
+              id: const Uuid().v4(),
+              type: TransactionType.loanOffset,
+              amount: take,
+              date: DateTime.now(),
+              createdAt: DateTime.now(),
+              relatedTransactionId: loan.id,
+              personId: loan.personId,
+              note: 'مقاصة',
+            ),
+          );
+          left -= take;
+        }
+      }
+
+      if (offset > 0) {
+        await apply(given);
+        await apply(taken);
+      }
+
+      // Whatever is still open on one side becomes a single loan.
+      final leftover = (owedToMe >= iOwe ? given : taken)
+          .where((l) => l.amount > 0)
+          .map((l) => l.id)
+          .toList();
+      final stillOpen = _transactionRepo
+          .getAll()
+          .where((t) => leftover.contains(t.id))
+          .length;
+      if (stillOpen > 1) {
+        // Fully offset loans stay listed as settled; only merge open ones.
+        final fresh = _transactionRepo.getAll();
+        final openIds = fresh
+            .where(
+              (t) =>
+                  leftover.contains(t.id) &&
+                  t.amount -
+                          fresh
+                              .where((r) => r.relatedTransactionId == t.id)
+                              .fold(0, (s, r) => s + r.amount) >
+                      0,
+            )
+            .map((t) => t.id)
+            .toList();
+        if (openIds.length > 1) {
+          await _mergeLoans(openIds, event.title, event.note);
+        }
       }
 
       add(const LoadTransactions());

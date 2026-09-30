@@ -27,6 +27,8 @@ extension TransactionTypeUI on TransactionType {
         return "دفعة جمعية";
       case TransactionType.gameyaIncome:
         return "استلام جمعية";
+      case TransactionType.loanOffset:
+        return "مقاصة قروض";
     }
   }
 
@@ -54,6 +56,8 @@ extension TransactionTypeUI on TransactionType {
         return Icons.group_remove_rounded;
       case TransactionType.gameyaIncome:
         return Icons.group_add_rounded;
+      case TransactionType.loanOffset:
+        return Icons.compare_arrows_rounded;
     }
   }
 
@@ -62,6 +66,7 @@ extension TransactionTypeUI on TransactionType {
       case TransactionType.accountTransfer:
       case TransactionType.accountToPoolTransfer:
       case TransactionType.poolToAccountTransfer:
+      case TransactionType.loanOffset:
         return appColors.primary; // Neutral
       case TransactionType.gain:
       case TransactionType.getLoan:
@@ -82,6 +87,7 @@ extension TransactionTypeUI on TransactionType {
       case TransactionType.accountTransfer:
       case TransactionType.accountToPoolTransfer:
       case TransactionType.poolToAccountTransfer:
+      case TransactionType.loanOffset:
         return ""; // Neutral
       case TransactionType.gain:
       case TransactionType.getLoan:

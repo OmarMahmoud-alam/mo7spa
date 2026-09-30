@@ -234,7 +234,14 @@ class _LoanDetailsBody extends StatelessWidget {
                                     color: appColors.textPrimary,
                                   ),
                                 ),
-                                if (accountName(
+                                if (r.type == TransactionType.loanOffset)
+                                  Text(
+                                    "مقاصة مع قرض آخر",
+                                    style: TextStyles.font12BlackLight.copyWith(
+                                      color: appColors.textSecondary,
+                                    ),
+                                  )
+                                else if (accountName(
                                       r.fromAccountId ?? r.toAccountId,
                                     ) !=
                                     null)

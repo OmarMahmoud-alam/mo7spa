@@ -32,6 +32,8 @@ enum TransactionType {
   gameyaPayment, // Monthly Gam'eya payment (expense)
   @HiveField(10)
   gameyaIncome, // Receiving amount on my turn (income)
+  @HiveField(11)
+  loanOffset, // Loans with the same person cancelling each other (no cash moves)
 }
 
 @HiveType(typeId: AccountingHiveTypes.transaction)

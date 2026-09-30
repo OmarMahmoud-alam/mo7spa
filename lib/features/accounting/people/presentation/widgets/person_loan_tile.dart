@@ -10,12 +10,18 @@ class PersonLoanTile extends StatelessWidget {
   final TransactionModel loan;
   final int remaining;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final bool selectionMode;
+  final bool selected;
 
   const PersonLoanTile({
     super.key,
     required this.loan,
     required this.remaining,
     required this.onTap,
+    this.onLongPress,
+    this.selectionMode = false,
+    this.selected = false,
   });
 
   @override
@@ -40,10 +46,15 @@ class PersonLoanTile extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
+          onLongPress: onLongPress,
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: selected ? color : Colors.transparent,
+                width: 2,
+              ),
               boxShadow: [
                 BoxShadow(
                   color: appColors.shadow.withOpacity(0.06),
@@ -56,6 +67,14 @@ class PersonLoanTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
+                    if (selectionMode)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 10),
+                        child: Icon(
+                          selected ? Icons.check_circle : Icons.circle_outlined,
+                          color: selected ? color : appColors.textSecondary,
+                        ),
+                      ),
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(

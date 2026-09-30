@@ -73,6 +73,8 @@ class _TransactionsFilterBottomSheetState
         return "دفعة جمعية";
       case TransactionType.gameyaIncome:
         return "استلام جمعية";
+      case TransactionType.loanOffset:
+        return "مقاصة قروض";
     }
   }
 

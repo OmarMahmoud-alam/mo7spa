@@ -44,3 +44,15 @@ final class AssignLoansToPerson extends TransactionsEvent {
   @override
   List<Object?> get props => [loanIds, personId];
 }
+
+/// Nets a person's selected open loans against each other (see the bloc).
+final class NetLoans extends TransactionsEvent {
+  final List<String> loanIds;
+  final String title;
+  final String? note;
+
+  const NetLoans({required this.loanIds, required this.title, this.note});
+
+  @override
+  List<Object?> get props => [loanIds, title, note];
+}

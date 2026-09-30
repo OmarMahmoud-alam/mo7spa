@@ -6,6 +6,7 @@ import 'package:mo7spa/features/accounting/loans/data/loan_math.dart';
 import 'package:mo7spa/features/accounting/people/data/models/person_model.dart';
 import 'package:mo7spa/features/accounting/people/presentation/blocs/people_cubit.dart';
 import 'package:mo7spa/features/accounting/people/presentation/widgets/link_loans_sheet.dart';
+import 'package:mo7spa/features/accounting/people/presentation/widgets/net_loans_sheet.dart';
 import 'package:mo7spa/features/accounting/people/presentation/widgets/person_form_dialog.dart';
 import 'package:mo7spa/features/accounting/people/presentation/widgets/person_header_card.dart';
 import 'package:mo7spa/features/accounting/people/presentation/widgets/person_loan_details_sheet.dart';
@@ -15,10 +16,50 @@ import 'package:mo7spa/features/accounting/transactions/presentation/blocs/trans
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/transaction_form_screen.dart';
 
 /// One person's loans in both directions and the net balance.
-class PersonDetailsScreen extends StatelessWidget {
+class PersonDetailsScreen extends StatefulWidget {
   final String personId;
 
   const PersonDetailsScreen({super.key, required this.personId});
+
+  @override
+  State<PersonDetailsScreen> createState() => _PersonDetailsScreenState();
+}
+
+class _PersonDetailsScreenState extends State<PersonDetailsScreen> {
+  String get personId => widget.personId;
+  final Set<String> _selected = {};
+  bool get _selecting => _selected.isNotEmpty;
+
+  void _toggle(String id) => setState(() {
+    _selected.contains(id) ? _selected.remove(id) : _selected.add(id);
+  });
+
+  /// Nets / merges [ids] (open loans of this person) after a preview.
+  Future<void> _netLoans(
+    BuildContext context,
+    Iterable<String> ids,
+    List<TransactionModel> all,
+    PersonModel person,
+  ) async {
+    final chosen = all.where((t) => ids.contains(t.id)).toList();
+    final preview = previewNetting(chosen, all);
+    if (chosen.length < 2 || (preview.offset == 0 && !preview.willMerge)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("اختر قرضين على الأقل للدمج")),
+      );
+      return;
+    }
+    final title = await showNetLoansSheet(
+      context,
+      preview: preview,
+      initialTitle: "قرض ${person.name}",
+    );
+    if (title == null || !context.mounted) return;
+    context.read<TransactionsBloc>().add(
+      NetLoans(loanIds: chosen.map((l) => l.id).toList(), title: title),
+    );
+    setState(_selected.clear);
+  }
 
   void _openForm(BuildContext context, TransactionType type) {
     Navigator.push(
@@ -113,37 +154,73 @@ class PersonDetailsScreen extends StatelessWidget {
             elevation: 0,
             backgroundColor: Colors.transparent,
             centerTitle: true,
+            leading: _selecting
+                ? IconButton(
+                    icon: Icon(Icons.close, color: appColors.textPrimary),
+                    onPressed: () => setState(_selected.clear),
+                  )
+                : null,
             title: Text(
-              "تفاصيل الشخص",
+              _selecting ? "${_selected.length} محدد" : "تفاصيل الشخص",
               style: TextStyles.font18BlackBold.copyWith(
                 color: appColors.textPrimary,
               ),
             ),
-            actions: [
-              PopupMenuButton<String>(
-                icon: Icon(Icons.more_horiz, color: appColors.textPrimary),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                onSelected: (v) {
-                  if (v == 'edit') {
-                    showPersonFormDialog(context, person: person);
-                  }
-                  if (v == 'link') _linkExisting(context, all);
-                  if (v == 'delete') _delete(context, person);
-                },
-                itemBuilder: (_) => [
-                  _menuItem('edit', Icons.edit_outlined, "تعديل"),
-                  _menuItem('link', Icons.link_rounded, "ربط قروض موجودة"),
-                  _menuItem(
-                    'delete',
-                    Icons.delete_outline,
-                    "حذف",
-                    color: appColors.error,
-                  ),
-                ],
-              ),
-            ],
+            actions: _selecting
+                ? [
+                    IconButton(
+                      tooltip: "تحديد الكل",
+                      icon: Icon(Icons.select_all, color: appColors.primary),
+                      onPressed: () => setState(
+                        () => _selected
+                          ..clear()
+                          ..addAll(open.map((l) => l.id)),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: "دمج",
+                      icon: Icon(
+                        Icons.merge_type_rounded,
+                        color: appColors.primary,
+                      ),
+                      onPressed: _selected.length >= 2
+                          ? () => _netLoans(context, _selected, all, person)
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
+                  ]
+                : [
+                    PopupMenuButton<String>(
+                      icon: Icon(
+                        Icons.more_horiz,
+                        color: appColors.textPrimary,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      onSelected: (v) {
+                        if (v == 'edit') {
+                          showPersonFormDialog(context, person: person);
+                        }
+                        if (v == 'link') _linkExisting(context, all);
+                        if (v == 'delete') _delete(context, person);
+                      },
+                      itemBuilder: (_) => [
+                        _menuItem('edit', Icons.edit_outlined, "تعديل"),
+                        _menuItem(
+                          'link',
+                          Icons.link_rounded,
+                          "ربط قروض موجودة",
+                        ),
+                        _menuItem(
+                          'delete',
+                          Icons.delete_outline,
+                          "حذف",
+                          color: appColors.error,
+                        ),
+                      ],
+                    ),
+                  ],
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
@@ -176,12 +253,35 @@ class PersonDetailsScreen extends StatelessWidget {
                 _EmptyLoans()
               else ...[
                 if (open.isNotEmpty) ...[
-                  _SectionTitle("قروض مفتوحة", open.length),
+                  _SectionTitle(
+                    "قروض مفتوحة",
+                    open.length,
+                    trailing: open.length >= 2 && !_selecting
+                        ? TextButton.icon(
+                            icon: const Icon(
+                              Icons.merge_type_rounded,
+                              size: 18,
+                            ),
+                            label: const Text("دمج الكل"),
+                            onPressed: () => _netLoans(
+                              context,
+                              open.map((l) => l.id),
+                              all,
+                              person,
+                            ),
+                          )
+                        : null,
+                  ),
                   for (final loan in open)
                     PersonLoanTile(
                       loan: loan,
                       remaining: calculateRemaining(loan, all),
-                      onTap: () => showPersonLoanDetails(context, loan.id),
+                      selectionMode: _selecting,
+                      selected: _selected.contains(loan.id),
+                      onLongPress: () => _toggle(loan.id),
+                      onTap: () => _selecting
+                          ? _toggle(loan.id)
+                          : showPersonLoanDetails(context, loan.id),
                     ),
                 ],
                 if (settled.isNotEmpty) ...[
@@ -265,8 +365,9 @@ class _ActionButton extends StatelessWidget {
 class _SectionTitle extends StatelessWidget {
   final String title;
   final int count;
+  final Widget? trailing;
 
-  const _SectionTitle(this.title, this.count);
+  const _SectionTitle(this.title, this.count, {this.trailing});
 
   @override
   Widget build(BuildContext context) {
@@ -294,6 +395,7 @@ class _SectionTitle extends StatelessWidget {
               ),
             ),
           ),
+          if (trailing != null) ...[const Spacer(), trailing!],
         ],
       ),
     );

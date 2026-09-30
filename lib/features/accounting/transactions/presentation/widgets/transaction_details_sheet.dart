@@ -67,6 +67,8 @@ void showTransactionDetails(
         return Colors.deepOrange;
       case TransactionType.gameyaIncome:
         return Colors.green;
+      case TransactionType.loanOffset:
+        return Colors.indigo;
     }
   }
 
@@ -95,6 +97,8 @@ void showTransactionDetails(
         return 'دفعة جمعية';
       case TransactionType.gameyaIncome:
         return 'استلام جمعية';
+      case TransactionType.loanOffset:
+        return 'مقاصة قروض';
     }
   }
 
@@ -121,6 +125,8 @@ void showTransactionDetails(
         return Icons.groups_rounded;
       case TransactionType.gameyaIncome:
         return Icons.celebration_rounded;
+      case TransactionType.loanOffset:
+        return Icons.compare_arrows_rounded;
     }
   }
 

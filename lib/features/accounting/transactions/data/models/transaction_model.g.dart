@@ -120,6 +120,8 @@ class TransactionTypeAdapter extends TypeAdapter<TransactionType> {
         return TransactionType.gameyaPayment;
       case 10:
         return TransactionType.gameyaIncome;
+      case 11:
+        return TransactionType.loanOffset;
       default:
         return TransactionType.pay;
     }
@@ -150,6 +152,8 @@ class TransactionTypeAdapter extends TypeAdapter<TransactionType> {
         writer.writeByte(9);
       case TransactionType.gameyaIncome:
         writer.writeByte(10);
+      case TransactionType.loanOffset:
+        writer.writeByte(11);
     }
   }
 

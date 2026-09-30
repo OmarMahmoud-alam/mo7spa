@@ -189,6 +189,8 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
         return "دفعة جمعية";
       case TransactionType.gameyaIncome:
         return "استلام جمعية";
+      case TransactionType.loanOffset:
+        return "مقاصة قروض";
     }
   }
 
