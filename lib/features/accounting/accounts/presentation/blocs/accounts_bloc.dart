@@ -5,6 +5,8 @@ import 'package:mo7spa/features/accounting/accounts/data/repositories/account_re
 import 'package:mo7spa/features/accounting/gameya/data/repositories/gameya_repository.dart';
 import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
+import 'package:mo7spa/core/services/home_widget_service.dart';
+import 'package:mo7spa/core/services/storage_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
 
 part 'accounts_event.dart';
@@ -15,13 +17,16 @@ class AccountsBloc extends Bloc<AccountsEvent, AccountsState> {
   final AccountingService _accountingService;
   final TransactionRepository _transactionRepo;
   final GameyaRepository _gameyaRepo;
+  final StorageService? _storage;
 
   AccountsBloc({
     required AccountRepository accountRepo,
     required AccountingService accountingService,
     required TransactionRepository transactionRepo,
     required GameyaRepository gameyaRepo,
+    StorageService? storage,
   }) : _accountRepo = accountRepo,
+       _storage = storage,
        _gameyaRepo = gameyaRepo,
        _transactionRepo = transactionRepo,
        _accountingService = accountingService,
@@ -125,9 +130,54 @@ class AccountsBloc extends Bloc<AccountsEvent, AccountsState> {
         await _transactionRepo.delete(id);
       }
       await _accountRepo.delete(event.id);
+      await _clearAccountSettings(event.id);
       add(LoadAccounts());
     } catch (e) {
       emit(AccountsError("Failed to delete account: $e"));
+    }
+  }
+
+  /// A deleted account must not linger as a default, a favorite transfer or a
+  /// fee rule — the forms and the home widget would still point at it.
+  Future<void> _clearAccountSettings(String id) async {
+    final storage = _storage;
+    if (storage == null) return;
+    try {
+      final pay = await storage.getData(key: 'default_pay_account_id');
+      final gain = await storage.getData(key: 'default_gain_account_id');
+      if (pay == id) await storage.deleteData(key: 'default_pay_account_id');
+      if (gain == id) await storage.deleteData(key: 'default_gain_account_id');
+      if (pay == id || gain == id) {
+        try {
+          await HomeWidgetService.clearDefaultAccounts(
+            pay: pay == id,
+            gain: gain == id,
+          );
+        } catch (_) {
+          // No widget available (e.g. unsupported platform) — not critical.
+        }
+      }
+
+      final favorites = await storage.getData(key: 'favorite_transfers');
+      if (favorites is List) {
+        final kept = favorites
+            .where((f) => f is Map && f['from'] != id && f['to'] != id)
+            .toList();
+        if (kept.length != favorites.length) {
+          await storage.saveData(key: 'favorite_transfers', value: kept);
+        }
+      }
+
+      final fees = await storage.getData(key: 'account_fees');
+      if (fees is Map) {
+        final kept = Map<String, dynamic>.from(fees)
+          ..removeWhere((k, _) => k.startsWith('${id}_'));
+        if (kept.length != fees.length) {
+          await storage.saveData(key: 'account_fees', value: kept);
+        }
+      }
+    } catch (_) {
+      // Cleanup is best-effort; the account itself is already deleted.
     }
   }
 }

@@ -1257,7 +1257,7 @@ void main() {
       final decoded =
           jsonDecode(jsonEncode(await backup.createBackupJson()))
               as Map<String, dynamic>;
-      expect(decoded['version'], 1);
+      expect(decoded['version'], BackupService.formatVersion);
       expect(decoded['accounts'], hasLength(6));
       expect(decoded['transactions'], hasLength(26));
       expect(decoded['categories'], hasLength(5));

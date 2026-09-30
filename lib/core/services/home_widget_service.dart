@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:hive_ce/hive.dart';
@@ -12,6 +13,7 @@ import 'package:mo7spa/features/accounting/accounts/data/models/account_model.da
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 import 'package:mo7spa/features/accounting/pools/data/models/pool_model.dart';
 import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
+import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
 import 'package:mo7spa/features/accounting/accounts/data/repositories/account_repository.dart';
 import 'package:mo7spa/core/services/storage_service.dart';
@@ -31,6 +33,11 @@ class HomeWidgetService {
 
   /// Updates the widget with the latest balance.
   static Future<void> updateBalanceWidget(int totalBalanceInCents) async {
+    // The Android widget never shows the balance (privacy): don't store it.
+    if (Platform.isAndroid) {
+      await HomeWidget.saveWidgetData<String>('total_balance', null);
+      return;
+    }
     final balance = totalBalanceInCents / 100.0;
 
     // Format the balance as needed
@@ -44,6 +51,20 @@ class HomeWidgetService {
       iOSName: _iOSWidgetName,
       androidName: _androidWidgetName,
     );
+  }
+
+  /// Removes default account IDs from the widget's shared preferences, so the
+  /// background quick-add can't post to an account that no longer exists.
+  static Future<void> clearDefaultAccounts({
+    bool pay = false,
+    bool gain = false,
+  }) async {
+    if (pay) {
+      await HomeWidget.saveWidgetData<String>('default_pay_account_id', null);
+    }
+    if (gain) {
+      await HomeWidget.saveWidgetData<String>('default_gain_account_id', null);
+    }
   }
 
   /// Syncs the default account IDs to widget shared preferences.
@@ -229,7 +250,7 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
 
     int totalBalance = 0;
     for (final account in allAccounts) {
-      totalBalance += _calculateAccountBalance(
+      totalBalance += AccountingService.balanceFromLedger(
         account.id,
         account.initialBalance,
         allTransactions,
@@ -281,75 +302,4 @@ void _registerAdaptersIfNeeded() {
   if (!Hive.isAdapterRegistered(8)) {
     Hive.registerAdapter(TransactionSplitAdapter());
   }
-}
-
-/// Calculates account balance from transactions (same logic as AccountingService).
-int _calculateAccountBalance(
-  String accountId,
-  int initialBalance,
-  List<TransactionModel> transactions,
-) {
-  int balance = initialBalance;
-
-  for (var t in transactions) {
-    final expense = t.expenseAmount;
-
-    // Splits logic
-    bool handledBySplits = false;
-    if (t.fromSplits != null && t.fromSplits!.isNotEmpty) {
-      for (var s in t.fromSplits!) {
-        if (s.accountId == accountId) {
-          balance -= (s.amount + s.expenseAmount);
-        }
-      }
-      handledBySplits = true;
-    }
-    if (t.toSplits != null && t.toSplits!.isNotEmpty) {
-      for (var s in t.toSplits!) {
-        if (s.accountId == accountId) {
-          balance += (s.amount - s.expenseAmount);
-        }
-      }
-      handledBySplits = true;
-    }
-    if (handledBySplits) continue;
-
-    // Legacy logic
-    if (t.type == TransactionType.pay && t.fromAccountId == accountId) {
-      balance -= (t.amount + expense);
-    } else if (t.type == TransactionType.gain && t.toAccountId == accountId) {
-      balance += (t.amount - expense);
-    } else if (t.type == TransactionType.giveLoan &&
-        t.fromAccountId == accountId) {
-      balance -= (t.amount + expense);
-    } else if (t.type == TransactionType.getLoan &&
-        t.toAccountId == accountId) {
-      balance += (t.amount - expense);
-    } else if (t.type == TransactionType.accountTransfer) {
-      if (t.fromAccountId == accountId) {
-        balance -= (t.amount + expense);
-      } else if (t.toAccountId == accountId) {
-        balance += t.amount;
-      }
-    } else if (t.type == TransactionType.poolToAccountTransfer &&
-        t.toAccountId == accountId) {
-      balance += (t.amount - expense);
-    } else if (t.type == TransactionType.accountToPoolTransfer &&
-        t.fromAccountId == accountId) {
-      balance -= (t.amount + expense);
-    } else if (t.type == TransactionType.repayLoan &&
-        t.fromAccountId == accountId) {
-      balance -= (t.amount + expense);
-    } else if (t.type == TransactionType.collectLoan &&
-        t.toAccountId == accountId) {
-      balance += (t.amount - expense);
-    } else if (t.type == TransactionType.gameyaPayment &&
-        t.fromAccountId == accountId) {
-      balance -= t.amount;
-    } else if (t.type == TransactionType.gameyaIncome &&
-        t.toAccountId == accountId) {
-      balance += t.amount;
-    }
-  }
-  return balance;
 }

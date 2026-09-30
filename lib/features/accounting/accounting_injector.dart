@@ -23,6 +23,7 @@ import 'transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/people/data/models/person_model.dart';
 import 'package:mo7spa/features/accounting/people/data/repositories/person_repository.dart';
 import 'package:mo7spa/features/accounting/people/presentation/blocs/people_cubit.dart';
+import 'package:mo7spa/core/services/storage_service.dart';
 import 'gameya/data/models/gameya_model.dart';
 
 Future<void> setupAccounting(GetIt locator) async {
@@ -43,6 +44,7 @@ Future<void> setupAccounting(GetIt locator) async {
       locator<PoolRepository>(),
       locator<GameyaRepository>(),
       locator<PersonRepository>(),
+      locator.isRegistered<StorageService>() ? locator<StorageService>() : null,
     ),
   );
 
@@ -58,9 +60,17 @@ Future<void> setupAccounting(GetIt locator) async {
       accountingService: locator(),
       transactionRepo: locator(),
       gameyaRepo: locator(),
+      storage: locator.isRegistered<StorageService>()
+          ? locator<StorageService>()
+          : null,
     ),
   );
-  locator.registerFactory(() => TransactionsBloc(transactionRepo: locator()));
+  locator.registerFactory(
+    () => TransactionsBloc(
+      transactionRepo: locator(),
+      gameyaRepo: locator<GameyaRepository>(),
+    ),
+  );
 
   locator.registerFactory(
     () => CategoriesBloc(categoryRepo: locator<CategoryRepository>()),

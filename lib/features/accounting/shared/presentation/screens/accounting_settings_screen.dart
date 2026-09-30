@@ -10,7 +10,8 @@ import 'package:mo7spa/features/accounting/pools/presentation/blocs/pools_bloc.d
 import 'package:mo7spa/features/accounting/pools/presentation/screens/pools_screen.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/screens/accounting_defaults_screen.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/screens/widget_categories_screen.dart';
-import 'package:mo7spa/features/accounting/shared/presentation/widgets/backup_options_sheet.dart';
+import 'package:mo7spa/features/accounting/shared/presentation/screens/backup_screen.dart';
+import 'package:mo7spa/features/accounting/shared/presentation/widgets/app_lock_tile.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/widgets/defaults_common_widgets.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/widgets/settings_nav_tile.dart';
 
@@ -159,12 +160,22 @@ class AccountingSettingsScreen extends StatelessWidget {
                 SettingsNavTile(
                   icon: Icons.cloud_upload_outlined,
                   iconColor: appColors.primary,
-                  title: "تصدير البيانات",
-                  subtitle: "إنشاء نسخة احتياطية من بياناتك",
-                  onTap: () => showBackupOptionsSheet(context),
+                  title: "النسخ الاحتياطي والاستعادة",
+                  subtitle: "نسخ تلقائي، تصدير، واستعادة بياناتك",
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const BackupScreen()),
+                  ),
                 ),
               ],
             ),
+
+            const SizedBox(height: 24),
+
+            // Security Section
+            const DefaultsSectionHeader("الأمان"),
+            const SizedBox(height: 12),
+            const DefaultsSettingsCard(children: [AppLockTile()]),
           ],
         ),
       ),

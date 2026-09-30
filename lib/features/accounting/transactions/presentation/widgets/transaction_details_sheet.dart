@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mo7spa/core/style/app_theme.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/screens/transaction_form_screen.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/utils/transaction_type_extension.dart';
 import 'package:intl/intl.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/pools/data/models/pool_model.dart';
@@ -137,7 +142,7 @@ void showTransactionDetails(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) {
+    builder: (sheetContext) {
       return Container(
         decoration: BoxDecoration(
           color: colorScheme.surface,
@@ -323,11 +328,78 @@ void showTransactionDetails(
 
                   const SizedBox(height: 20),
 
+                  // Edit / delete
+                  Row(
+                    children: [
+                      if (isTransactionEditable(trx)) ...[
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            label: const Text('تعديل'),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () {
+                              Navigator.pop(sheetContext);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => TransactionFormScreen(
+                                    initialTransaction: trx,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: Icon(
+                            Icons.delete_outline,
+                            size: 18,
+                            color: appColors.error,
+                          ),
+                          label: Text(
+                            'حذف',
+                            style: TextStyle(color: appColors.error),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            side: BorderSide(
+                              color: appColors.error.withOpacity(0.5),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () async {
+                            final ok = await confirmDeleteTransaction(
+                              sheetContext,
+                              trx,
+                            );
+                            if (ok == true && sheetContext.mounted) {
+                              context.read<TransactionsBloc>().add(
+                                DeleteTransaction(trx.id),
+                              );
+                              Navigator.pop(sheetContext);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
                   // Close button
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.tonal(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () => Navigator.pop(sheetContext),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -396,6 +468,57 @@ Widget _buildDetailTile(
               ),
             ],
           ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Types the transaction form can edit. Pool / gameya / offset transactions
+/// and loans merged from several accounts can only be deleted.
+bool isTransactionEditable(TransactionModel t) {
+  const editable = {
+    TransactionType.pay,
+    TransactionType.gain,
+    TransactionType.accountTransfer,
+    TransactionType.getLoan,
+    TransactionType.giveLoan,
+    TransactionType.repayLoan,
+    TransactionType.collectLoan,
+  };
+  if (!editable.contains(t.type)) return false;
+  final hasSplits =
+      (t.fromSplits?.isNotEmpty ?? false) || (t.toSplits?.isNotEmpty ?? false);
+  return !hasSplits || t.type.allowsSplit;
+}
+
+/// Asks before deleting [trx]; mentions what goes with it (repayments, offsets).
+Future<bool?> confirmDeleteTransaction(
+  BuildContext context,
+  TransactionModel trx,
+) {
+  final state = context.read<TransactionsBloc>().state;
+  final linked = state is TransactionsLoaded
+      ? state.transactions.where((t) => t.relatedTransactionId == trx.id).length
+      : 0;
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: const Text('حذف المعاملة'),
+      content: Text(
+        linked > 0
+            ? 'سيتم حذف هذه المعاملة و$linked معاملة مرتبطة بها (سدادات أو مقاصات). لا يمكن التراجع.'
+            : 'هل أنت متأكد من حذف هذه المعاملة؟ لا يمكن التراجع.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('إلغاء'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text('حذف', style: TextStyle(color: appColors.error)),
         ),
       ],
     ),

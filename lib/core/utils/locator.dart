@@ -1,3 +1,4 @@
+import 'package:mo7spa/core/services/app_lock_service.dart';
 import 'package:mo7spa/core/services/storage_service.dart';
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,9 @@ Future<void> setupLocator() async {
   locator.registerLazySingleton(() => GlobalKey<NavigatorState>());
   locator.registerLazySingleton(() => SecureStorageService());
   locator.registerLazySingleton<StorageService>(() => HiveStorageService());
+  locator.registerLazySingleton(
+    () => AppLockController(locator<StorageService>()),
+  );
 
   await setupAccounting(locator);
 }

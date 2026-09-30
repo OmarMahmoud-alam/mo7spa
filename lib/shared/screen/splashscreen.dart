@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:mo7spa/core/router/router.dart';
 import 'package:mo7spa/core/router/navigation_helper.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:mo7spa/core/services/quick_actions_service.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/transaction_form_screen.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/quick_add_transaction_screen.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/models/quick_add_mode.dart';
@@ -32,7 +33,7 @@ class _SplashScreenState extends State<SplashScreen> {
       if (NavigationService.navigatorKey.currentContext == null) return;
 
       final ctx = NavigationService.navigatorKey.currentContext!;
-      _handleDeepLink(ctx, clickedUri);
+      handleAppLink(ctx, clickedUri);
     });
 
     Future.delayed(const Duration(milliseconds: 900), () {
@@ -43,70 +44,16 @@ class _SplashScreenState extends State<SplashScreen> {
       if (mounted) {
         setState(() {
           NavigationService.pushNamedAndRemoveUntil(Routes.accountingDashboard);
+          QuickActionsService.markReady();
           if (uri != null && uri.scheme == 'mo7sba') {
             Future.delayed(const Duration(milliseconds: 500), () {
               final ctx = NavigationService.navigatorKey.currentContext!;
-              _handleDeepLink(ctx, uri);
+              handleAppLink(ctx, uri);
             });
           }
         });
       }
     });
-  }
-
-  /// Routes the deep link URI to the appropriate screen.
-  void _handleDeepLink(BuildContext context, Uri uri) {
-    // Parse amount from query params if present (e.g. ?amount=50)
-    final amountStr = uri.queryParameters['amount'];
-    final initialAmount = amountStr != null ? double.tryParse(amountStr) : null;
-
-    switch (uri.host) {
-      case 'add_transaction':
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
-        );
-        break;
-
-      case 'quick_add_pay':
-        Navigator.push(
-          context,
-          PageRouteBuilder(
-            opaque: false,
-            pageBuilder: (_, __, ___) => QuickAddTransactionScreen(
-              mode: QuickAddMode.payOnly,
-              initialAmount: initialAmount,
-            ),
-          ),
-        );
-        break;
-
-      case 'quick_add':
-        Navigator.push(
-          context,
-          PageRouteBuilder(
-            opaque: false,
-            pageBuilder: (_, __, ___) => QuickAddTransactionScreen(
-              mode: QuickAddMode.general,
-              initialAmount: initialAmount,
-            ),
-          ),
-        );
-        break;
-
-      case 'quick_add_voice':
-        Navigator.push(
-          context,
-          PageRouteBuilder(
-            opaque: false,
-            pageBuilder: (_, __, ___) => QuickAddTransactionScreen(
-              mode: QuickAddMode.voice,
-              initialAmount: initialAmount,
-            ),
-          ),
-        );
-        break;
-    }
   }
 
   @override
@@ -127,5 +74,60 @@ class _SplashScreenState extends State<SplashScreen> {
         ),
       ),
     );
+  }
+}
+
+/// Routes an app link (home widget / app-icon shortcut) to its screen.
+void handleAppLink(BuildContext context, Uri uri) {
+  // Parse amount from query params if present (e.g. ?amount=50)
+  final amountStr = uri.queryParameters['amount'];
+  final initialAmount = amountStr != null ? double.tryParse(amountStr) : null;
+
+  switch (uri.host) {
+    case 'add_transaction':
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
+      );
+      break;
+
+    case 'quick_add_pay':
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          opaque: false,
+          pageBuilder: (_, __, ___) => QuickAddTransactionScreen(
+            mode: QuickAddMode.payOnly,
+            initialAmount: initialAmount,
+          ),
+        ),
+      );
+      break;
+
+    case 'quick_add':
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          opaque: false,
+          pageBuilder: (_, __, ___) => QuickAddTransactionScreen(
+            mode: QuickAddMode.general,
+            initialAmount: initialAmount,
+          ),
+        ),
+      );
+      break;
+
+    case 'quick_add_voice':
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          opaque: false,
+          pageBuilder: (_, __, ___) => QuickAddTransactionScreen(
+            mode: QuickAddMode.voice,
+            initialAmount: initialAmount,
+          ),
+        ),
+      );
+      break;
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/core/services/home_widget_service.dart';
 import 'package:mo7spa/core/utils/locator.dart' as mo7spa_locator;
+import 'package:mo7spa/features/accounting/gameya/data/repositories/gameya_repository.dart';
 import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_split_model.dart';
@@ -14,15 +15,21 @@ part 'transactions_state.dart';
 
 class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
   final TransactionRepository _transactionRepo;
+  final GameyaRepository? _gameyaRepo;
 
-  TransactionsBloc({required TransactionRepository transactionRepo})
-    : _transactionRepo = transactionRepo,
-      super(const TransactionsInitial()) {
+  TransactionsBloc({
+    required TransactionRepository transactionRepo,
+    GameyaRepository? gameyaRepo,
+  }) : _transactionRepo = transactionRepo,
+       _gameyaRepo = gameyaRepo,
+       super(const TransactionsInitial()) {
     on<LoadTransactions>(_onLoadTransactions);
     on<AddTransaction>(_onAddTransaction);
     on<MergeLoans>(_onMergeLoans);
     on<AssignLoansToPerson>(_onAssignLoansToPerson);
     on<NetLoans>(_onNetLoans);
+    on<UpdateTransaction>(_onUpdateTransaction);
+    on<DeleteTransaction>(_onDeleteTransaction);
   }
 
   Future<void> _onLoadTransactions(
@@ -272,6 +279,78 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
     } catch (e) {
       emit(TransactionsError(e.toString()));
     }
+  }
+
+  Future<void> _onUpdateTransaction(
+    UpdateTransaction event,
+    Emitter<TransactionsState> emit,
+  ) async {
+    try {
+      final old = _transactionRepo.get(event.transaction.id);
+      await _transactionRepo.update(event.transaction.id, event.transaction);
+      // A loan's person also applies to its repayments.
+      if (old != null && old.personId != event.transaction.personId) {
+        for (final t in _transactionRepo.getAll()) {
+          if (t.relatedTransactionId == old.id) {
+            await _transactionRepo.update(
+              t.id,
+              t.copyWith(
+                personId: event.transaction.personId,
+                clearPersonId: event.transaction.personId == null,
+              ),
+            );
+          }
+        }
+      }
+      // Keep a gameya's received total in step with its income transactions.
+      if (old != null &&
+          old.type == TransactionType.gameyaIncome &&
+          old.gameyaId != null) {
+        await _adjustGameyaReceived(
+          old.gameyaId!,
+          event.transaction.amount - old.amount,
+        );
+      }
+      add(const LoadTransactions());
+    } catch (e) {
+      emit(TransactionsError(e.toString()));
+    }
+  }
+
+  Future<void> _onDeleteTransaction(
+    DeleteTransaction event,
+    Emitter<TransactionsState> emit,
+  ) async {
+    try {
+      final all = _transactionRepo.getAll();
+      final doomed = all
+          .where((t) => t.id == event.id || t.relatedTransactionId == event.id)
+          .toList();
+      for (final t in doomed) {
+        if (t.type == TransactionType.gameyaIncome && t.gameyaId != null) {
+          await _adjustGameyaReceived(t.gameyaId!, -t.amount);
+        }
+        await _transactionRepo.delete(t.id);
+      }
+      add(const LoadTransactions());
+    } catch (e) {
+      emit(TransactionsError(e.toString()));
+    }
+  }
+
+  Future<void> _adjustGameyaReceived(String gameyaId, int delta) async {
+    final repo = _gameyaRepo;
+    if (repo == null || delta == 0) return;
+    final g = repo.get(gameyaId);
+    if (g == null) return;
+    final next = (g.receivedAmount ?? 0) + delta;
+    await repo.update(
+      g.id,
+      g.copyWith(
+        receivedAmount: next > 0 ? next : null,
+        clearReceivedAmount: next <= 0,
+      ),
+    );
   }
 
   /// Links [AssignLoansToPerson.loanIds] (and their repayments) to a person,

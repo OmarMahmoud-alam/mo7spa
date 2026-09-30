@@ -56,3 +56,23 @@ final class NetLoans extends TransactionsEvent {
   @override
   List<Object?> get props => [loanIds, title, note];
 }
+
+/// Replaces the stored transaction that has the same id.
+final class UpdateTransaction extends TransactionsEvent {
+  final TransactionModel transaction;
+
+  const UpdateTransaction(this.transaction);
+
+  @override
+  List<Object> get props => [transaction];
+}
+
+/// Deletes a transaction plus anything linked to it (repayments, offsets).
+final class DeleteTransaction extends TransactionsEvent {
+  final String id;
+
+  const DeleteTransaction(this.id);
+
+  @override
+  List<Object> get props => [id];
+}

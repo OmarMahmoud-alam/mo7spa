@@ -4,6 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/accounts/data/repositories/account_repository.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
+import 'package:mo7spa/core/services/storage_service.dart';
 import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
 import 'package:mo7spa/features/accounting/gameya/data/repositories/gameya_repository.dart';
 import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
@@ -18,6 +19,8 @@ class MockAccountingService extends Mock implements AccountingService {}
 class MockTransactionRepository extends Mock implements TransactionRepository {}
 
 class MockGameyaRepository extends Mock implements GameyaRepository {}
+
+class MockStorage extends Mock implements StorageService {}
 
 TransactionModel _tx(
   String id,
@@ -211,6 +214,68 @@ void main() {
       expect(g.receivedAmount, 200);
       expect(g.accountId, isNull);
       verify(() => txRepo.delete('gi')).called(1);
+    },
+  );
+
+  test(
+    'DeleteAccount cleans defaults, favorites and fee rules of the account',
+    () async {
+      final storage = MockStorage();
+      final saved = <String, dynamic>{};
+      when(
+        () => storage.getData(key: 'default_pay_account_id'),
+      ).thenAnswer((_) async => 'a1');
+      when(
+        () => storage.getData(key: 'default_gain_account_id'),
+      ).thenAnswer((_) async => 'other');
+      when(() => storage.getData(key: 'favorite_transfers')).thenAnswer(
+        (_) async => [
+          {'from': 'a1', 'to': 'b'},
+          {'from': 'b', 'to': 'c'},
+        ],
+      );
+      when(() => storage.getData(key: 'account_fees')).thenAnswer(
+        (_) async => {
+          'a1_4': {'amount': '5'},
+          'b_4': {'amount': '1'},
+        },
+      );
+      when(() => storage.deleteData(key: any(named: 'key'))).thenAnswer((
+        i,
+      ) async {
+        saved[i.namedArguments[#key] as String] = null;
+      });
+      when(
+        () => storage.saveData(
+          key: any(named: 'key'),
+          value: any(named: 'value'),
+        ),
+      ).thenAnswer((i) async {
+        saved[i.namedArguments[#key] as String] = i.namedArguments[#value];
+      });
+
+      final bloc = AccountsBloc(
+        accountRepo: repo,
+        accountingService: service,
+        transactionRepo: txRepo,
+        gameyaRepo: gameyaRepo,
+        storage: storage,
+      );
+      bloc.add(const DeleteAccount('a1'));
+      await bloc.stream.firstWhere((s) => s is AccountsLoaded);
+
+      expect(saved.containsKey('default_pay_account_id'), isTrue);
+      expect(saved['default_pay_account_id'], isNull);
+      expect(
+        saved.containsKey('default_gain_account_id'),
+        isFalse,
+        reason: 'other account untouched',
+      );
+      expect(saved['favorite_transfers'], [
+        {'from': 'b', 'to': 'c'},
+      ]);
+      expect((saved['account_fees'] as Map).keys, ['b_4']);
+      await bloc.close();
     },
   );
 

@@ -16,9 +16,21 @@ class AccountingService {
   int getAccountBalance(String accountId) {
     final account = _accountRepo.get(accountId);
     if (account == null) return 0;
+    return balanceFromLedger(
+      accountId,
+      account.initialBalance,
+      _transactionRepo.getAll(),
+    );
+  }
 
-    int balance = account.initialBalance;
-    final transactions = _transactionRepo.getAll();
+  /// The one balance formula. Also used by the home-widget background isolate,
+  /// which has no repositories, so it must stay free of app state.
+  static int balanceFromLedger(
+    String accountId,
+    int initialBalance,
+    Iterable<TransactionModel> transactions,
+  ) {
+    int balance = initialBalance;
 
     for (var t in transactions) {
       final expense = t.expenseAmount;

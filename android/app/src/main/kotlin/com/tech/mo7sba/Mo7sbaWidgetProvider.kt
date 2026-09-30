@@ -110,10 +110,6 @@ class Mo7sbaWidgetProvider : HomeWidgetProvider() {
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             
-            // Update balance display
-            val balance = widgetData.getString("total_balance", "0.00")
-            views.setTextViewText(R.id.tv_balance, balance)
-
             // Update Draft display
             views.setTextViewText(R.id.tv_draft_amount, draftAmount)
             views.setTextViewText(R.id.tv_draft_category, draftCategoryName)

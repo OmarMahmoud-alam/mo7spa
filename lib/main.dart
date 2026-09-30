@@ -22,6 +22,10 @@ import 'core/utils/app_bloc_observer.dart';
 import 'core/utils/locator.dart';
 import 'core/utils/responsive_framework_widget.dart';
 import 'package:mo7spa/features/accounting/people/presentation/blocs/people_cubit.dart';
+import 'package:mo7spa/core/services/app_lock_service.dart';
+import 'package:mo7spa/core/widgets/app_lock_gate.dart';
+import 'package:mo7spa/features/accounting/shared/data/services/backup_service.dart';
+import 'package:mo7spa/core/services/quick_actions_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 Future<void> main() async {
@@ -41,12 +45,24 @@ Future<void> main() async {
       ]);
 
       await locator<StorageService>().init();
+      await locator<AppLockController>().init();
 
       // Initialize Home Widget
       await HomeWidgetService.init();
 
+      // App-icon long-press shortcuts (queued until the dashboard is ready)
+      await QuickActionsService.init();
+
       // Initialize Boxes (Async)
       await initAccountingRepositories();
+
+      // Daily on-device backup (if enabled); never blocks or breaks startup.
+      unawaited(
+        locator<BackupService>()
+            .autoBackupIfDue()
+            .then<void>((_) {})
+            .catchError((Object e) => log('Auto backup failed: $e')),
+      );
 
       // Sync default accounts to widget shared prefs
       final storage = locator<StorageService>();
@@ -128,7 +144,10 @@ class MyApp extends StatelessWidget {
 
                 supportedLocales: AppLocalizations.supportedLocales,
                 builder: (context, child) {
-                  return AppResponsiveWrapper(child: child);
+                  return AppLockGate(
+                    controller: locator<AppLockController>(),
+                    child: AppResponsiveWrapper(child: child),
+                  );
                 },
                 onGenerateRoute: RouteGenerator.getRoute,
                 initialRoute: Routes.splashScreen,

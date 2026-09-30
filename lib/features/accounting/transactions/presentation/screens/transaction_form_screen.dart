@@ -33,11 +33,15 @@ class TransactionFormScreen extends StatefulWidget {
     this.initialType,
     this.initialLoanId,
     this.initialPersonId,
+    this.initialTransaction,
   });
 
   final TransactionType? initialType;
   final String? initialLoanId;
   final String? initialPersonId;
+
+  /// When set, the form edits this transaction instead of creating one.
+  final TransactionModel? initialTransaction;
 
   @override
   State<TransactionFormScreen> createState() => _TransactionFormScreenState();
@@ -69,10 +73,55 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   Map<String, dynamic> _accountFees = {}; // Loaded from storage
 
+  bool get _isEditing => widget.initialTransaction != null;
+
+  /// Fills every field from the transaction being edited.
+  void _prefillFrom(TransactionModel t) {
+    _type = t.type;
+    _selectedDate = t.date;
+    _selectedAccountId = t.fromAccountId;
+    _targetAccountId = t.toAccountId;
+    _selectedCategoryId = t.categoryId;
+    _selectedSubCategoryId = t.subCategoryId;
+    _selectedLoanId = t.relatedTransactionId;
+    _selectedPersonId = t.personId;
+    _noteController.text = t.note ?? '';
+    _loanTitleController.text = t.loanTitle ?? '';
+    _amountController.text = (t.amount / 100).toStringAsFixed(2);
+    _isExpensePercentage = false;
+    if (t.expenseAmount > 0) {
+      _expenseController.text = (t.expenseAmount / 100).toStringAsFixed(2);
+    }
+
+    LocalSplit toLocal(TransactionSplit s) {
+      final isPercent = s.isPercentageExpense ?? false;
+      final local = LocalSplit()
+        ..accountId = s.accountId
+        ..isPercentage = isPercent;
+      local.amountController.text = (s.amount / 100).toStringAsFixed(2);
+      final expense = isPercent && s.amount > 0
+          ? s.expenseAmount * 100 / s.amount
+          : s.expenseAmount / 100;
+      local.expenseController.text = expense.toStringAsFixed(2);
+      return local;
+    }
+
+    final from = t.fromSplits ?? const <TransactionSplit>[];
+    final to = t.toSplits ?? const <TransactionSplit>[];
+    if (from.isNotEmpty || to.isNotEmpty) {
+      _isMultiAccountMode = true;
+      _fromSplits.addAll(from.map(toLocal));
+      _toSplits.addAll(to.map(toLocal));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    if (widget.initialType != null) {
+    if (widget.initialTransaction != null) {
+      _prefillFrom(widget.initialTransaction!);
+    }
+    if (widget.initialType != null && !_isEditing) {
       _type = widget.initialType!;
     }
     _selectedPersonId = widget.initialPersonId;
@@ -111,8 +160,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         _accountFees = Map<String, dynamic>.from(accFees);
       }
 
-      // Apply Initial Defaults
-      if (_type == TransactionType.pay && _selectedAccountId == null) {
+      // Apply Initial Defaults (never when editing an existing transaction)
+      if (_isEditing) {
+        // keep the values loaded from the transaction
+      } else if (_type == TransactionType.pay && _selectedAccountId == null) {
         _selectedAccountId = _defaultPayId;
       } else if (_type == TransactionType.gain && _targetAccountId == null) {
         _targetAccountId = _defaultGainId;
@@ -120,7 +171,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
       // Apply Expense Defaults
 
-      if (expenseIsPerc != null && expenseIsPerc is bool) {
+      if (!_isEditing && expenseIsPerc != null && expenseIsPerc is bool) {
         _isExpensePercentage = expenseIsPerc;
       }
     });
@@ -144,43 +195,53 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Transaction Type Selector
-                TransactionTypeSelector(
-                  selectedType: _type,
-                  onTypeChanged: (type) {
-                    setState(() {
-                      _type = type;
-                      _selectedLoanId = null;
-                      _isMultiAccountMode = false;
-                      _fromSplits.clear();
-                      _toSplits.clear();
+                // Transaction Type Selector (fixed while editing)
+                if (!_isEditing)
+                  TransactionTypeSelector(
+                    selectedType: _type,
+                    onTypeChanged: (type) {
+                      setState(() {
+                        _type = type;
+                        _selectedLoanId = null;
+                        _isMultiAccountMode = false;
+                        _fromSplits.clear();
+                        _toSplits.clear();
 
-                      // Apply Defaults
-                      if (_type == TransactionType.pay) {
-                        _selectedAccountId = _defaultPayId;
-                        _targetAccountId = null;
-                        if (_defaultPayId != null)
-                          _applyExpenseDefault(_defaultPayId!);
-                      } else if (_type == TransactionType.gain) {
-                        _selectedAccountId = null;
-                        _targetAccountId = _defaultGainId;
-                        if (_defaultGainId != null)
-                          _applyExpenseDefault(_defaultGainId!);
-                      } else if (_type == TransactionType.accountTransfer &&
-                          _favoriteTransfers.isNotEmpty) {
-                        // Default to the first favorite transfer
-                        _selectedAccountId = _favoriteTransfers.first['from'];
-                        _targetAccountId = _favoriteTransfers.first['to'];
-                        if (_selectedAccountId != null)
-                          _applyExpenseDefault(_selectedAccountId!);
-                      }
-                    });
-                  },
-                ),
-                const SizedBox(height: 20),
+                        // Apply Defaults
+                        if (_type == TransactionType.pay) {
+                          _selectedAccountId = _defaultPayId;
+                          _targetAccountId = null;
+                          if (_defaultPayId != null)
+                            _applyExpenseDefault(_defaultPayId!);
+                        } else if (_type == TransactionType.gain) {
+                          _selectedAccountId = null;
+                          _targetAccountId = _defaultGainId;
+                          if (_defaultGainId != null)
+                            _applyExpenseDefault(_defaultGainId!);
+                        } else if (_type == TransactionType.accountTransfer &&
+                            _favoriteTransfers.isNotEmpty) {
+                          // Default to the first favorite transfer
+                          _selectedAccountId = _favoriteTransfers.first['from'];
+                          _targetAccountId = _favoriteTransfers.first['to'];
+                          if (_selectedAccountId != null)
+                            _applyExpenseDefault(_selectedAccountId!);
+                        }
+                      });
+                    },
+                  ),
+                if (!_isEditing) const SizedBox(height: 20),
 
                 // Loan Selector (If Repay/Collect)
-                if (_type == TransactionType.repayLoan ||
+                if ((_type == TransactionType.repayLoan ||
+                        _type == TransactionType.collectLoan) &&
+                    _isEditing) ...[
+                  _LinkedLoanInfo(
+                    loan: allTransactions
+                        .where((t) => t.id == _selectedLoanId)
+                        .firstOrNull,
+                  ),
+                  const SizedBox(height: 16),
+                ] else if (_type == TransactionType.repayLoan ||
                     _type == TransactionType.collectLoan) ...[
                   TransactionLoanSelector(
                     type: _type,
@@ -306,7 +367,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       elevation: 0,
       backgroundColor: Colors.transparent,
       title: Text(
-        "معاملة جديدة",
+        _isEditing ? "تعديل المعاملة" : "معاملة جديدة",
         style: TextStyles.font18BlackBold.copyWith(
           color: appColors.textPrimary,
         ),
@@ -383,7 +444,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           .where((t) => t.id == _selectedLoanId)
           .firstOrNull;
       if (loan != null) {
-        final remaining = calculateRemaining(loan, allTransactions);
+        // When editing, this transaction's own old amount doesn't count.
+        final others = allTransactions
+            .where((t) => t.id != widget.initialTransaction?.id)
+            .toList();
+        final remaining = calculateRemaining(loan, others);
         if (amountInCents > remaining) {
           final proceed = await _confirmOverRepayment(
             amountInCents,
@@ -394,10 +459,26 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       }
     }
 
+    // A loan can't be edited below what has already been paid back on it.
+    final existing = widget.initialTransaction;
+    if (existing != null &&
+        (_type == TransactionType.giveLoan ||
+            _type == TransactionType.getLoan)) {
+      final paid = allTransactions
+          .where((t) => t.relatedTransactionId == existing.id)
+          .fold<int>(0, (s, t) => s + t.amount);
+      if (amountInCents < paid) {
+        _showErrorSnackBar(
+          "المبلغ أقل من المسدد على القرض (${MoneyFormat.decimal(paid / 100)})",
+        );
+        return;
+      }
+    }
+
     final expenseInCents = _calculateExpense(amountInCents.toDouble());
 
     final transaction = TransactionModel(
-      id: const Uuid().v4(),
+      id: existing?.id ?? const Uuid().v4(),
       type: _type,
       amount: amountInCents,
       expenseAmount: _isMultiAccountMode ? 0 : expenseInCents,
@@ -418,10 +499,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       relatedTransactionId: _selectedLoanId,
       personId: _personIdFor(allTransactions),
       date: _selectedDate,
-      createdAt: DateTime.now(),
+      createdAt: existing?.createdAt ?? DateTime.now(),
+      // Fields the form doesn't edit are carried over.
+      poolId: existing?.poolId,
+      gameyaId: existing?.gameyaId,
     );
 
-    context.read<TransactionsBloc>().add(AddTransaction(transaction));
+    context.read<TransactionsBloc>().add(
+      existing == null
+          ? AddTransaction(transaction)
+          : UpdateTransaction(transaction),
+    );
     Navigator.pop(context);
   }
 
@@ -618,6 +706,42 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
+      ),
+    );
+  }
+}
+
+/// Read-only "which loan" row shown while editing a repayment / collection.
+class _LinkedLoanInfo extends StatelessWidget {
+  final TransactionModel? loan;
+
+  const _LinkedLoanInfo({required this.loan});
+
+  @override
+  Widget build(BuildContext context) {
+    final title = (loan?.loanTitle?.isNotEmpty ?? false)
+        ? loan!.loanTitle!
+        : "قرض ${MoneyFormat.decimal((loan?.amount ?? 0) / 100)}";
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: appColors.cardBackground,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: appColors.border.withOpacity(0.5)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.receipt_long_outlined, color: appColors.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              "القرض: $title",
+              style: TextStyles.font14BlackBold.copyWith(
+                color: appColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
