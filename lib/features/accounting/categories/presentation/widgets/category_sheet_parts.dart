@@ -62,18 +62,24 @@ class CategorySheetTextField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
   final IconData icon;
+  final TextInputType? keyboardType;
+  final bool autofocus;
 
   const CategorySheetTextField({
     super.key,
     required this.controller,
     required this.label,
     required this.icon,
+    this.keyboardType,
+    this.autofocus = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
+      keyboardType: keyboardType,
+      autofocus: autofocus,
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyles.font14BlackMedium.copyWith(

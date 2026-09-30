@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:mo7spa/core/style/app_theme.dart';
-import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/features/accounting/categories/presentation/widgets/category_sheet_parts.dart';
 import 'package:mo7spa/features/accounting/people/data/models/person_model.dart';
 import 'package:mo7spa/features/accounting/people/presentation/blocs/people_cubit.dart';
 
-/// Adds a person (or edits [person]) and returns the saved one.
+/// Bottom sheet to add a person (or edit [person]); returns the saved one.
 Future<PersonModel?> showPersonFormDialog(
   BuildContext context, {
   PersonModel? person,
@@ -17,50 +16,30 @@ Future<PersonModel?> showPersonFormDialog(
   );
   final phoneController = TextEditingController(text: person?.phone ?? '');
 
-  return showDialog<PersonModel>(
+  return showModalBottomSheet<PersonModel>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(
-        person == null ? "شخص جديد" : "تعديل الشخص",
-        style: TextStyles.font16BlackBold.copyWith(
-          color: appColors.textPrimary,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => CategorySheetFrame(
+      children: [
+        CategorySheetTitle(person == null ? "شخص جديد" : "تعديل الشخص"),
+        const SizedBox(height: 24),
+        CategorySheetTextField(
+          controller: nameController,
+          label: "الاسم",
+          icon: Icons.person_outline,
+          autofocus: true,
         ),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: nameController,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: "الاسم",
-              prefixIcon: Icon(Icons.person_outline),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: phoneController,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: "رقم الهاتف (اختياري)",
-              prefixIcon: Icon(Icons.phone_outlined),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(
-            "إلغاء",
-            style: TextStyles.font14BlackMedium.copyWith(
-              color: appColors.textSecondary,
-            ),
-          ),
+        const SizedBox(height: 16),
+        CategorySheetTextField(
+          controller: phoneController,
+          label: "رقم الهاتف (اختياري)",
+          icon: Icons.phone_outlined,
+          keyboardType: TextInputType.phone,
         ),
-        TextButton(
-          onPressed: () async {
+        const SizedBox(height: 24),
+        CategorySheetActions(
+          onSave: () async {
             final name = nameController.text.trim();
             if (name.isEmpty) return;
             final phone = phoneController.text.trim();
@@ -79,12 +58,6 @@ Future<PersonModel?> showPersonFormDialog(
             }
             if (ctx.mounted) Navigator.pop(ctx, saved);
           },
-          child: Text(
-            "حفظ",
-            style: TextStyles.font14BlackBold.copyWith(
-              color: appColors.primary,
-            ),
-          ),
         ),
       ],
     ),
