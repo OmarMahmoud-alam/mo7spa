@@ -4,6 +4,7 @@ import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/quick_add_category_sheet.dart';
 
 class SubCategorySearchSheet extends StatefulWidget {
   const SubCategorySearchSheet({super.key});
@@ -15,6 +16,14 @@ class SubCategorySearchSheet extends StatefulWidget {
 class _SubCategorySearchSheetState extends State<SubCategorySearchSheet> {
   String _searchQuery = "";
   final TextEditingController _searchController = TextEditingController();
+
+  Future<void> _addNew() async {
+    final created = await showQuickAddCategorySheet(
+      context,
+      initialName: _searchQuery.trim(),
+    );
+    if (created != null && mounted) Navigator.pop(context, created);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,10 +95,42 @@ class _SubCategorySearchSheetState extends State<SubCategorySearchSheet> {
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                itemCount: filtered.length,
+                itemCount: filtered.length + 1,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
-                  final item = filtered[index];
+                  if (index == 0) {
+                    return InkWell(
+                      onTap: _addNew,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: appColors.primary.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: appColors.primary),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_circle_outline,
+                              color: appColors.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              _searchQuery.trim().isEmpty
+                                  ? "إضافة تصنيف جديد"
+                                  : "إضافة '${_searchQuery.trim()}' كتصنيف جديد",
+                              style: TextStyles.font14BlackBold.copyWith(
+                                color: appColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  final item = filtered[index - 1];
                   return InkWell(
                     onTap: () => Navigator.pop(context, item.sub),
                     borderRadius: BorderRadius.circular(12),
