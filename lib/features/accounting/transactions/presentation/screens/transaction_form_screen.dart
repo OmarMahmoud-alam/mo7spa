@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/core/utils/money_format.dart';
+import 'package:mo7spa/features/accounting/loans/presentation/screens/loans_screen.dart'
+    show calculateRemaining;
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
@@ -324,7 +327,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     );
   }
 
-  void _submit(List<TransactionModel> allTransactions) {
+  Future<void> _submit(List<TransactionModel> allTransactions) async {
     final amountText = _amountController.text.trim();
     if (amountText.isEmpty) {
       _showErrorSnackBar("يرجى إدخال المبلغ");
@@ -361,6 +364,26 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     }
 
     final amountInCents = (parsedAmount * 100).round();
+
+    // Warn when a repayment / collection exceeds what is left on the loan.
+    if ((_type == TransactionType.repayLoan ||
+            _type == TransactionType.collectLoan) &&
+        _selectedLoanId != null) {
+      final loan = allTransactions
+          .where((t) => t.id == _selectedLoanId)
+          .firstOrNull;
+      if (loan != null) {
+        final remaining = calculateRemaining(loan, allTransactions);
+        if (amountInCents > remaining) {
+          final proceed = await _confirmOverRepayment(
+            amountInCents,
+            remaining < 0 ? 0 : remaining,
+          );
+          if (proceed != true || !mounted) return;
+        }
+      }
+    }
+
     final expenseInCents = _calculateExpense(amountInCents.toDouble());
 
     final transaction = TransactionModel(
@@ -389,6 +412,56 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
     context.read<TransactionsBloc>().add(AddTransaction(transaction));
     Navigator.pop(context);
+  }
+
+  Future<bool?> _confirmOverRepayment(int amount, int remaining) {
+    final isRepay = _type == TransactionType.repayLoan;
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: appColors.error),
+            const SizedBox(width: 8),
+            Text(
+              "المبلغ أكبر من المتبقي",
+              style: TextStyles.font16BlackBold.copyWith(
+                color: appColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          "${isRepay ? "مبلغ السداد" : "مبلغ التحصيل"} "
+          "(${MoneyFormat.decimal(amount / 100)}) أكبر من المتبقي على القرض "
+          "(${MoneyFormat.decimal(remaining / 100)}). هل تريد المتابعة؟",
+          style: TextStyles.font14BlackMedium.copyWith(
+            color: appColors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              "تعديل المبلغ",
+              style: TextStyles.font14BlackBold.copyWith(
+                color: appColors.primary,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              "متابعة رغم ذلك",
+              style: TextStyles.font14BlackMedium.copyWith(
+                color: appColors.error,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   int _calculateExpense(double amountInCents) {
