@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_surface">#FFFFFFFF</color>
+    <color name="w_text">#FF1C1B19</color>
+    <color name="w_text_secondary">#FF6E6A62</color>
+    <color name="w_brand">#FF0E7C66</color>
+    <color name="w_brand_tint">#1A0E7C66</color>
+    <color name="w_late">#FFE5484D</color>
+    <color name="w_today">#FFF76B15</color>
+    <color name="w_divider">#FFECEAE4</color>
+</resources>

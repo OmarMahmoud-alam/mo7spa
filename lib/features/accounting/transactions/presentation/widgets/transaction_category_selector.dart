@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
-import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/bento_tile.dart';
 import 'package:mo7spa/features/accounting/categories/data/models/category_model.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/subcategory_search_sheet.dart';
@@ -19,23 +20,12 @@ class TransactionCategorySelector extends StatelessWidget {
     required this.onSelected,
   });
 
-  String _displayText(List<CategoryModel> categories) {
-    if (selectedSubCategoryId != null && categories.isNotEmpty) {
-      for (var c in categories) {
-        try {
-          final sub = c.subCategories.firstWhere(
-            (s) => s.id == selectedSubCategoryId,
-          );
-          return "${c.name} > ${sub.name}";
-        } catch (_) {}
-      }
-    } else if (selectedCategoryId != null && categories.isNotEmpty) {
-      try {
-        return categories.firstWhere((c) => c.id == selectedCategoryId).name;
-      } catch (_) {}
-    }
-    return "اختر التصنيف";
-  }
+  String _subName(CategoryModel c) =>
+      c.subCategories
+          .where((s) => s.id == selectedSubCategoryId)
+          .firstOrNull
+          ?.name ??
+      c.name;
 
   Future<void> _pick(BuildContext context) async {
     final result = await showModalBottomSheet<SubCategoryModel>(
@@ -63,46 +53,17 @@ class TransactionCategorySelector extends StatelessWidget {
           categories = state.categories;
         }
 
-        return InkWell(
+        final category = categories
+            .where((c) => c.id == selectedCategoryId)
+            .firstOrNull;
+        final chosen = selectedSubCategoryId != null && category != null;
+        return BentoPickerTile(
+          icon: category?.iconPoint ?? LucideIcons.shapes,
+          label: chosen ? category.name : "التصنيف",
+          value: chosen ? _subName(category) : "اختار",
+          filled: chosen,
+          placeholder: !chosen,
           onTap: () => _pick(context),
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: appColors.cardBackground,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: appColors.border),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.category_outlined, color: appColors.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "التصنيف",
-                        style: TextStyles.font12BlackLight.copyWith(
-                          color: appColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _displayText(categories),
-                        style: TextStyles.font14BlackMedium.copyWith(
-                          color: selectedSubCategoryId != null
-                              ? appColors.textPrimary
-                              : appColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.search_rounded, color: appColors.textSecondary),
-              ],
-            ),
-          ),
         );
       },
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:mo7spa/core/style/app_theme.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/bento_tile.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
@@ -52,16 +53,16 @@ class TransactionAccountSelectors extends StatelessWidget {
               if (showFrom)
                 TransactionDropdownField<String>(
                   label: "من حساب",
-                  icon: Icons.account_balance_wallet_outlined,
+                  icon: LucideIcons.wallet,
                   value: selection.fromAccountId,
                   items: _accountItems(accounts),
                   onChanged: actions.onFromChanged,
                 ),
-              if (showFrom && showTo) const SizedBox(height: 12),
+              if (showFrom && showTo) const SizedBox(height: 10),
               if (showTo)
                 TransactionDropdownField<String>(
                   label: "إلى حساب",
-                  icon: Icons.account_balance_wallet_outlined,
+                  icon: LucideIcons.wallet,
                   value: selection.toAccountId,
                   items: _accountItems(accounts),
                   onChanged: actions.onToChanged,
@@ -101,12 +102,12 @@ class TransactionAccountSelectors extends StatelessWidget {
           Expanded(
             child: Text(
               "تقسيم المعاملة على عدة حسابات؟",
-              style: TextStyles.font14BlackBold,
+              style: TextStyles.font14BlackMedium.copyWith(color: Bento.text),
             ),
           ),
           Switch.adaptive(
             value: isMultiAccountMode,
-            activeColor: appColors.primary,
+            activeColor: Bento.accent,
             onChanged: actions.onMultiModeChanged,
           ),
         ],

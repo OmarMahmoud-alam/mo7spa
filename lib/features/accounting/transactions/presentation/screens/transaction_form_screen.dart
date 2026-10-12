@@ -10,9 +10,12 @@ import 'package:mo7spa/features/accounting/loans/presentation/screens/loans_scre
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
-import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_type_selector.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/bento_tile.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/bento_pickers.dart';
+import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
+import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_amount_card.dart';
-import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_expense_card.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_date_picker.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_form_fields.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/widgets/transaction_save_button.dart';
@@ -187,51 +190,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         }
 
         return Scaffold(
-          backgroundColor: appColors.scaffoldBackground,
+          backgroundColor: Bento.page,
           appBar: _buildAppBar(),
           body: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Transaction Type Selector (fixed while editing)
-                if (!_isEditing)
-                  TransactionTypeSelector(
-                    selectedType: _type,
-                    onTypeChanged: (type) {
-                      setState(() {
-                        _type = type;
-                        _selectedLoanId = null;
-                        _isMultiAccountMode = false;
-                        _fromSplits.clear();
-                        _toSplits.clear();
-
-                        // Apply Defaults
-                        if (_type == TransactionType.pay) {
-                          _selectedAccountId = _defaultPayId;
-                          _targetAccountId = null;
-                          if (_defaultPayId != null)
-                            _applyExpenseDefault(_defaultPayId!);
-                        } else if (_type == TransactionType.gain) {
-                          _selectedAccountId = null;
-                          _targetAccountId = _defaultGainId;
-                          if (_defaultGainId != null)
-                            _applyExpenseDefault(_defaultGainId!);
-                        } else if (_type == TransactionType.accountTransfer &&
-                            _favoriteTransfers.isNotEmpty) {
-                          // Default to the first favorite transfer
-                          _selectedAccountId = _favoriteTransfers.first['from'];
-                          _targetAccountId = _favoriteTransfers.first['to'];
-                          if (_selectedAccountId != null)
-                            _applyExpenseDefault(_selectedAccountId!);
-                        }
-                      });
-                    },
-                  ),
-                if (!_isEditing) const SizedBox(height: 20),
-
-                // Loan Selector (If Repay/Collect)
+                // Loan to repay / collect
                 if ((_type == TransactionType.repayLoan ||
                         _type == TransactionType.collectLoan) &&
                     _isEditing) ...[
@@ -240,7 +207,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         .where((t) => t.id == _selectedLoanId)
                         .firstOrNull,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                 ] else if (_type == TransactionType.repayLoan ||
                     _type == TransactionType.collectLoan) ...[
                   TransactionLoanSelector(
@@ -253,101 +220,63 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                           .toStringAsFixed(2);
                     }),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                 ],
 
-                // Amount Card
+                // The big cell
                 TransactionAmountCard(
                   controller: _amountController,
                   onChanged: () => setState(() {}),
                   readOnly: _isMultiAccountMode,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
 
-                // Expense Card
-                // Expense Card (Only locally if NOT multi-mode)
-                if (!_isMultiAccountMode)
-                  TransactionExpenseCard(
-                    controller: _expenseController,
-                    amountValue: double.tryParse(_amountController.text) ?? 0,
-                    isPercentage: _isExpensePercentage,
-                    onPercentageToggle: () => setState(
-                      () => _isExpensePercentage = !_isExpensePercentage,
+                // Small cells, two per row
+                _BentoGrid(children: _smallTiles()),
+                const SizedBox(height: 10),
+
+                // Splitting across accounts keeps its detailed editor
+                if (_isMultiAccountMode) ...[
+                  TransactionAccountSelectors(
+                    selection: AccountSelection(
+                      type: _type,
+                      isMultiAccountMode: _isMultiAccountMode,
+                      fromAccountId: _selectedAccountId,
+                      toAccountId: _targetAccountId,
+                      fromSplits: _fromSplits,
+                      toSplits: _toSplits,
                     ),
-                    onChanged: () => setState(() {}),
+                    actions: AccountSelectionActions(
+                      onMultiModeChanged: _onMultiModeChanged,
+                      onFromChanged: _onFromAccountChanged,
+                      onToChanged: _onToAccountChanged,
+                      onAddSplit: _onAddSplit,
+                      onRemoveSplit: _onRemoveSplit,
+                      onSplitsUpdated: _updateTotalFromSplits,
+                      onGetDefaults: _getExpenseDefaults,
+                    ),
                   ),
-                if (!_isMultiAccountMode) const SizedBox(height: 16),
-                const SizedBox(height: 16),
+                  const SizedBox(height: 10),
+                ],
 
-                // Accounts
-                TransactionAccountSelectors(
-                  selection: AccountSelection(
-                    type: _type,
-                    isMultiAccountMode: _isMultiAccountMode,
-                    fromAccountId: _selectedAccountId,
-                    toAccountId: _targetAccountId,
-                    fromSplits: _fromSplits,
-                    toSplits: _toSplits,
-                  ),
-                  actions: AccountSelectionActions(
-                    onMultiModeChanged: _onMultiModeChanged,
-                    onFromChanged: _onFromAccountChanged,
-                    onToChanged: _onToAccountChanged,
-                    onAddSplit: _onAddSplit,
-                    onRemoveSplit: _onRemoveSplit,
-                    onSplitsUpdated: _updateTotalFromSplits,
-                    onGetDefaults: _getExpenseDefaults,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Person + Loan Title (Only for getLoan/giveLoan)
+                // Who the loan is with, and its name
                 if (_type == TransactionType.getLoan ||
                     _type == TransactionType.giveLoan) ...[
                   PersonPickerField(
                     selectedPersonId: _selectedPersonId,
                     onChanged: (p) => setState(() => _selectedPersonId = p?.id),
                   ),
-                  const SizedBox(height: 16),
-                  TransactionFormFields(
-                    loanTitleController: _loanTitleController,
-                    noteController: _noteController,
-                    showLoanTitle: true,
-                  ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                 ],
 
-                // Category (Only for Pay/Gain)
-                if (_type == TransactionType.pay ||
-                    _type == TransactionType.gain) ...[
-                  TransactionCategorySelector(
-                    selectedCategoryId: _selectedCategoryId,
-                    selectedSubCategoryId: _selectedSubCategoryId,
-                    onSelected: (sub) => setState(() {
-                      _selectedSubCategoryId = sub.id;
-                      _selectedCategoryId = sub.categoryId;
-                    }),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // Date Picker
-                TransactionDatePicker(
-                  selectedDate: _selectedDate,
-                  onDateChanged: (date) => setState(() => _selectedDate = date),
+                TransactionFormFields(
+                  loanTitleController: _loanTitleController,
+                  noteController: _noteController,
+                  showLoanTitle:
+                      _type == TransactionType.getLoan ||
+                      _type == TransactionType.giveLoan,
                 ),
-                const SizedBox(height: 16),
-
-                // Note (when not showing loan title)
-                if (_type != TransactionType.getLoan &&
-                    _type != TransactionType.giveLoan) ...[
-                  TransactionFormFields(
-                    noteController: _noteController,
-                    showLoanTitle: false,
-                  ),
-                  const SizedBox(height: 32),
-                ] else
-                  const SizedBox(height: 16),
+                const SizedBox(height: 18),
 
                 // Save Button
                 TransactionSaveButton(
@@ -365,31 +294,177 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   AppBar _buildAppBar() {
     return AppBar(
       elevation: 0,
-      backgroundColor: Colors.transparent,
-      title: Text(
-        _isEditing ? "تعديل المعاملة" : "معاملة جديدة",
-        style: TextStyles.font18BlackBold.copyWith(
-          color: appColors.textPrimary,
-        ),
-      ),
-      centerTitle: true,
+      scrolledUnderElevation: 0,
+      backgroundColor: Bento.page,
       leading: IconButton(
-        icon: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: appColors.cardBackground,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: appColors.border),
-          ),
-          child: Icon(
-            Icons.close_rounded,
-            size: 18,
-            color: appColors.textPrimary,
-          ),
-        ),
+        tooltip: "إغلاق",
+        icon: Icon(LucideIcons.x, size: 22, color: Bento.muted),
         onPressed: () => Navigator.pop(context),
       ),
+      actions: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 14),
+          child: Material(
+            color: Bento.tile,
+            shape: StadiumBorder(side: BorderSide(color: Bento.border)),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              // The type is fixed once a transaction exists.
+              onTap: _isEditing ? null : _pickType,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      bentoTypeLabel(_type),
+                      style: TextStyles.font14BlackBold.copyWith(
+                        color: Bento.accent,
+                      ),
+                    ),
+                    if (!_isEditing) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        LucideIcons.chevronDown,
+                        size: 16,
+                        color: Bento.accent,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
+  }
+
+  Future<void> _pickType() async {
+    final type = await showBentoTypeSheet(context, _type);
+    if (type == null || type == _type || !mounted) return;
+    _changeType(type);
+  }
+
+  void _changeType(TransactionType type) {
+    setState(() {
+      _type = type;
+      _selectedLoanId = null;
+      _isMultiAccountMode = false;
+      _fromSplits.clear();
+      _toSplits.clear();
+
+      // Apply Defaults
+      if (_type == TransactionType.pay) {
+        _selectedAccountId = _defaultPayId;
+        _targetAccountId = null;
+        if (_defaultPayId != null) _applyExpenseDefault(_defaultPayId!);
+      } else if (_type == TransactionType.gain) {
+        _selectedAccountId = null;
+        _targetAccountId = _defaultGainId;
+        if (_defaultGainId != null) _applyExpenseDefault(_defaultGainId!);
+      } else if (_type == TransactionType.accountTransfer &&
+          _favoriteTransfers.isNotEmpty) {
+        // Default to the first favorite transfer
+        _selectedAccountId = _favoriteTransfers.first['from'];
+        _targetAccountId = _favoriteTransfers.first['to'];
+        if (_selectedAccountId != null) {
+          _applyExpenseDefault(_selectedAccountId!);
+        }
+      }
+    });
+  }
+
+  /// Account, category, date and fees cells for the current type.
+  List<Widget> _smallTiles() {
+    final accountsState = context.watch<AccountsBloc>().state;
+    final accounts = accountsState is AccountsLoaded
+        ? accountsState.accounts
+        : const <AccountModel>[];
+    String nameOf(String? id) =>
+        accounts.where((a) => a.id == id).firstOrNull?.name ?? "اختار";
+
+    Widget accountTile(String label, String? id, bool from) => BentoPickerTile(
+      icon: LucideIcons.wallet,
+      label: label,
+      value: accounts.isEmpty ? "مفيش حسابات" : nameOf(id),
+      placeholder: id == null,
+      onTap: () => _pickAccount(accounts, label, id, from),
+    );
+
+    final fees = double.tryParse(_expenseController.text) ?? 0;
+    return [
+      if (!_isMultiAccountMode && _type.showsFromAccount)
+        accountTile("من", _selectedAccountId, true),
+      if (!_isMultiAccountMode && _type.showsToAccount)
+        accountTile(
+          _type.showsFromAccount ? "إلى" : "في",
+          _targetAccountId,
+          false,
+        ),
+      if (_type == TransactionType.pay || _type == TransactionType.gain)
+        TransactionCategorySelector(
+          selectedCategoryId: _selectedCategoryId,
+          selectedSubCategoryId: _selectedSubCategoryId,
+          onSelected: (sub) => setState(() {
+            _selectedSubCategoryId = sub.id;
+            _selectedCategoryId = sub.categoryId;
+          }),
+        ),
+      TransactionDatePicker(
+        selectedDate: _selectedDate,
+        onDateChanged: (date) => setState(() => _selectedDate = date),
+      ),
+      if (!_isMultiAccountMode)
+        BentoPickerTile(
+          icon: LucideIcons.receipt,
+          label: "رسوم",
+          value: fees == 0
+              ? "0"
+              : _isExpensePercentage
+              ? "${_expenseController.text}%"
+              : "${_expenseController.text} ج.م",
+          placeholder: fees == 0,
+          onTap: () async {
+            await showBentoFeesSheet(
+              context,
+              controller: _expenseController,
+              isPercentage: _isExpensePercentage,
+              onPercentageChanged: (p) => _isExpensePercentage = p,
+            );
+            if (mounted) setState(() {});
+          },
+        ),
+    ];
+  }
+
+  Future<void> _pickAccount(
+    List<AccountModel> accounts,
+    String label,
+    String? selectedId,
+    bool from,
+  ) async {
+    if (accounts.isEmpty) {
+      _showErrorSnackBar("ضيف حساب الأول من شاشة الحسابات");
+      return;
+    }
+    final pick = await showBentoAccountSheet(
+      context,
+      title: from ? "من حساب" : "إلى حساب",
+      accounts: accounts,
+      selectedId: selectedId,
+      allowSplit: _type.allowsSplit,
+    );
+    if (pick == null || !mounted) return;
+    if (pick.split) {
+      _onMultiModeChanged(true);
+    } else if (from) {
+      _onFromAccountChanged(pick.accountId);
+    } else {
+      _onToAccountChanged(pick.accountId);
+    }
   }
 
   Future<void> _submit(List<TransactionModel> allTransactions) async {
@@ -719,13 +794,13 @@ class _LinkedLoanInfo extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: appColors.border.withOpacity(0.5)),
+        color: Bento.tile,
+        borderRadius: BorderRadius.circular(Bento.radius),
+        border: Border.all(color: Bento.border),
       ),
       child: Row(
         children: [
-          Icon(Icons.receipt_long_outlined, color: appColors.primary),
+          Icon(LucideIcons.receipt, color: Bento.accent),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -738,5 +813,32 @@ class _LinkedLoanInfo extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Lays cells out two per row; an odd last cell takes the full width.
+class _BentoGrid extends StatelessWidget {
+  final List<Widget> children;
+  const _BentoGrid({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i += 2) {
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 10));
+      final pair = children.skip(i).take(2).toList();
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: pair[0]),
+            if (pair.length > 1) ...[
+              const SizedBox(width: 10),
+              Expanded(child: pair[1]),
+            ],
+          ],
+        ),
+      );
+    }
+    return Column(children: rows);
   }
 }

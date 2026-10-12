@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:mo7spa/core/style/app_theme.dart';
-import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/bento_tile.dart';
 
 class TransactionDatePicker extends StatelessWidget {
   const TransactionDatePicker({
@@ -15,7 +15,17 @@ class TransactionDatePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final now = DateTime.now();
+    final isToday =
+        selectedDate.year == now.year &&
+        selectedDate.month == now.month &&
+        selectedDate.day == now.day;
+    return BentoPickerTile(
+      icon: LucideIcons.calendar,
+      label: "التاريخ",
+      value: isToday
+          ? "النهارده"
+          : DateFormat('d MMMM yyyy', 'ar').format(selectedDate),
       onTap: () async {
         final picked = await showDatePicker(
           context: context,
@@ -23,46 +33,8 @@ class TransactionDatePicker extends StatelessWidget {
           firstDate: DateTime(2000),
           lastDate: DateTime(2100),
         );
-        if (picked != null) {
-          onDateChanged(picked);
-        }
+        if (picked != null) onDateChanged(picked);
       },
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: appColors.cardBackground,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: appColors.border),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.calendar_today_outlined, color: appColors.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "التاريخ",
-                    style: TextStyles.font12BlackLight.copyWith(
-                      color: appColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    DateFormat('dd MMMM yyyy', 'ar').format(selectedDate),
-                    style: TextStyles.font14BlackBold.copyWith(
-                      color: appColors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.edit_calendar_outlined, color: appColors.textSecondary),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -18,8 +18,9 @@ class TransactionErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: appColors.error.withOpacity(0.1),
+        color: appColors.error.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: appColors.error.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: [

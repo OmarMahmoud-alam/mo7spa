@@ -29,6 +29,8 @@ import 'package:mo7spa/core/services/quick_actions_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mo7spa/core/services/reminder_notification_service.dart';
 import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart';
+import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
+import 'package:mo7spa/features/reminders/data/repositories/reminder_repository.dart';
 import 'package:mo7spa/features/stash/presentation/blocs/stash_cubit.dart';
 import 'package:mo7spa/core/style/dark_mode/dark_theme.dart';
 import 'package:mo7spa/core/style/light_mode/light_theme.dart';
@@ -65,6 +67,9 @@ Future<void> main() async {
       // Reminder notifications: set up, then re-sync scheduled ones.
       await locator<ReminderNotificationService>().init();
       unawaited(locator<ReminderCubit>().rescheduleAll());
+      unawaited(
+        HomeWidgetService.syncReminders(locator<ReminderRepository>().getAll()),
+      );
 
       // Daily on-device backup (if enabled); never blocks or breaks startup.
       unawaited(
@@ -120,6 +125,10 @@ class MyApp extends StatelessWidget {
                   HomeWidgetService.syncTopCategories(state.categories);
                 }
               },
+            ),
+            BlocListener<ReminderCubit, List<ReminderModel>>(
+              listener: (context, state) =>
+                  HomeWidgetService.syncReminders(state),
             ),
             BlocListener<TransactionsBloc, TransactionsState>(
               listener: (context, state) {

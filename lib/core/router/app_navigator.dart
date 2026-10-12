@@ -24,6 +24,14 @@ class AppNavigator {
     BuildContext context,
     TransactionType type,
   ) {
+    // App links (home widget) open this above the dashboard, where no
+    // PoolsBloc is provided; give the form its own then.
+    PoolsBloc? pools;
+    try {
+      pools = context.read<PoolsBloc>();
+    } on ProviderNotFoundException {
+      pools = null;
+    }
     return Navigator.push(
       context,
       MaterialPageRoute(
@@ -32,7 +40,12 @@ class AppNavigator {
             BlocProvider.value(value: context.read<AccountsBloc>()),
             BlocProvider.value(value: context.read<TransactionsBloc>()),
             BlocProvider.value(value: context.read<CategoriesBloc>()),
-            BlocProvider.value(value: context.read<PoolsBloc>()),
+            if (pools != null)
+              BlocProvider.value(value: pools)
+            else
+              BlocProvider(
+                create: (_) => locator<PoolsBloc>()..add(const LoadPools()),
+              ),
           ],
           child: TransactionFormScreen(initialType: type),
         ),

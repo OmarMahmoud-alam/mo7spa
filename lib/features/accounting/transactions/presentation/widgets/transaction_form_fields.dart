@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mo7spa/core/style/app_theme.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/bento_tile.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 
 class TransactionFormFields extends StatelessWidget {
@@ -30,24 +31,21 @@ class TransactionFormFields extends StatelessWidget {
   Widget _buildLoanTitleField() {
     return Container(
       decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: appColors.border),
+        color: Bento.tile,
+        borderRadius: BorderRadius.circular(Bento.radius),
+        border: Border.all(color: Bento.border),
       ),
       child: TextField(
         controller: loanTitleController,
+        style: TextStyles.font14BlackMedium.copyWith(color: Bento.text),
         decoration: InputDecoration(
           labelText: "اسم القرض (اختياري)",
-          labelStyle: TextStyles.font14BlackMedium.copyWith(
-            color: appColors.textSecondary,
-          ),
-          prefixIcon: Icon(Icons.label_outline, color: appColors.primary),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: appColors.cardBackground,
+          labelStyle: TextStyles.font14BlackMedium.copyWith(color: Bento.muted),
+          prefixIcon: Icon(LucideIcons.tag, color: Bento.accent, size: 20),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
           contentPadding: const EdgeInsets.all(16),
         ),
       ),
@@ -57,28 +55,26 @@ class TransactionFormFields extends StatelessWidget {
   Widget _buildNoteField() {
     return Container(
       decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: appColors.border),
+        color: Bento.tile,
+        borderRadius: BorderRadius.circular(Bento.radius),
+        border: Border.all(color: Bento.border),
       ),
       child: TextField(
         controller: noteController,
+        minLines: 1,
         maxLines: 3,
+        style: TextStyles.font14BlackMedium.copyWith(color: Bento.text),
         decoration: InputDecoration(
-          labelText: "ملاحظات",
-          labelStyle: TextStyles.font14BlackMedium.copyWith(
-            color: appColors.textSecondary,
-          ),
+          hintText: "اكتب ملاحظة…",
+          hintStyle: TextStyles.font14BlackMedium.copyWith(color: Bento.muted),
           prefixIcon: Padding(
-            padding: const EdgeInsets.only(bottom: 48),
-            child: Icon(Icons.note_outlined, color: appColors.primary),
+            padding: EdgeInsets.zero,
+            child: Icon(LucideIcons.notebookPen, color: Bento.accent, size: 20),
           ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: appColors.cardBackground,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
           contentPadding: const EdgeInsets.all(16),
         ),
       ),

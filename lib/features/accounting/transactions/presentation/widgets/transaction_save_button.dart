@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/bento_tile.dart';
 
 class TransactionSaveButton extends StatelessWidget {
   const TransactionSaveButton({super.key, required this.onPressed});
@@ -9,41 +9,21 @@ class TransactionSaveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [appColors.primary, appColors.primaryDark],
-        ),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.primary.withOpacity(0.4),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ElevatedButton(
+      height: 56,
+      child: FilledButton(
         onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          padding: const EdgeInsets.symmetric(vertical: 16),
+        style: FilledButton.styleFrom(
+          backgroundColor: Bento.accent,
+          foregroundColor: Bento.onAccent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
           ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.save_outlined, color: Colors.white),
-            const SizedBox(width: 12),
-            Text(
-              "حفظ المعاملة",
-              style: TextStyles.font16BlackBold.copyWith(color: Colors.white),
-            ),
-          ],
+        child: Text(
+          "حفظ",
+          style: TextStyles.font16BlackBold.copyWith(color: Bento.onAccent),
         ),
       ),
     );

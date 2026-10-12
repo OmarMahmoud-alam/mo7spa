@@ -26,6 +26,10 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- mo7sba:// links are handled by handleAppLink, not the Navigator. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false" />
             <meta-data
               android:name="io.flutter.embedding.android.FlutterActivity.BackgroundMode"
               android:value="transparent" />
@@ -63,6 +67,22 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
+        <receiver android:name=".QuickActionsWidgetProvider" android:exported="true"
+            android:label="محسبة: إضافة سريعة">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_actions_info" />
+        </receiver>
+        <receiver android:name=".RemindersWidgetProvider" android:exported="true"
+            android:label="محسبة: التذكيرات">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_reminders_info" />
+        </receiver>
         <receiver android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="es.antonborri.home_widget.action.BACKGROUND" />

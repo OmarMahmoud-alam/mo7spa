@@ -1,6 +1,11 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mo7spa/core/router/app_navigator.dart';
+import 'package:mo7spa/core/shell/home_shell.dart';
+import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
+import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart';
 
 import 'package:mo7spa/core/router/router.dart';
 import 'package:mo7spa/core/widgets/ui/app_ui.dart';
@@ -142,6 +147,22 @@ void handleAppLink(BuildContext context, Uri uri) {
       );
       break;
 
+    case 'add_gain':
+      AppNavigator.transactionForm(context, TransactionType.gain);
+      break;
+
+    case 'add_transfer':
+      AppNavigator.transactionForm(context, TransactionType.accountTransfer);
+      break;
+
+    case 'reminders':
+      HomeShell.requested.value = HomeTab.reminders;
+      break;
+
+    case 'reminder_done':
+      _markReminderDone(context, uri.queryParameters['id']);
+      break;
+
     case 'quick_add_voice':
       Navigator.push(
         context,
@@ -155,4 +176,25 @@ void handleAppLink(BuildContext context, Uri uri) {
       );
       break;
   }
+}
+
+/// ✓ on the reminders widget: marks it done here, in the app, so the stored
+/// data and the scheduled notification stay in step.
+Future<void> _markReminderDone(BuildContext context, String? id) async {
+  final cubit = context.read<ReminderCubit>();
+  final matches = cubit.state.where((r) => r.id == id);
+  if (matches.isEmpty) return;
+  final reminder = matches.first;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  await cubit.markDone(reminder);
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text("تم: ${reminder.title}"),
+      behavior: SnackBarBehavior.floating,
+      action: SnackBarAction(
+        label: "تراجع",
+        onPressed: () => cubit.restore(reminder),
+      ),
+    ),
+  );
 }

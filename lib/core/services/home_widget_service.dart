@@ -18,6 +18,8 @@ import 'package:mo7spa/features/accounting/transactions/data/repositories/transa
 import 'package:mo7spa/features/accounting/accounts/data/repositories/account_repository.dart';
 import 'package:mo7spa/core/services/storage_service.dart';
 import 'package:mo7spa/core/utils/locator.dart';
+import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
+import 'package:mo7spa/features/reminders/data/reminder_schedule.dart';
 
 class HomeWidgetService {
   static const String _appGroupId = 'group.com.tech.mo7sba';
@@ -29,6 +31,31 @@ class HomeWidgetService {
 
     // Register the background callback for interactive widget actions
     await HomeWidget.registerInteractivityCallback(widgetBackgroundCallback);
+  }
+
+  /// Writes the next three active reminders for the Android reminders
+  /// widget. Due dates go as epoch days so the widget can say "in N days"
+  /// on its own as days pass.
+  static Future<void> syncReminders(Iterable<ReminderModel> reminders) async {
+    if (!Platform.isAndroid) return;
+    final next = ReminderSchedule.sorted(
+      reminders.where((r) => r.isActive),
+    ).take(3).toList();
+    for (var i = 0; i < 3; i++) {
+      final r = i < next.length ? next[i] : null;
+      final d = r?.effectiveDate;
+      await HomeWidget.saveWidgetData<String>('reminder_${i}_id', r?.id);
+      await HomeWidget.saveWidgetData<String>('reminder_${i}_title', r?.title);
+      await HomeWidget.saveWidgetData<String>(
+        'reminder_${i}_day',
+        d == null
+            ? null
+            : (DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
+                      Duration.millisecondsPerDay)
+                  .toString(),
+      );
+    }
+    await HomeWidget.updateWidget(androidName: 'RemindersWidgetProvider');
   }
 
   /// Updates the widget with the latest balance.

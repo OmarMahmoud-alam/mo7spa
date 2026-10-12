@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/bento_tile.dart';
 
-class TransactionAmountCard extends StatelessWidget {
+/// The big bento cell: amount typed straight into a large number.
+class TransactionAmountCard extends StatefulWidget {
   const TransactionAmountCard({
     super.key,
     required this.controller,
@@ -15,55 +16,76 @@ class TransactionAmountCard extends StatelessWidget {
   final bool readOnly;
 
   @override
+  State<TransactionAmountCard> createState() => _TransactionAmountCardState();
+}
+
+class _TransactionAmountCardState extends State<TransactionAmountCard> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            appColors.primary.withOpacity(0.1),
-            appColors.primary.withOpacity(0.05),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: appColors.primary.withOpacity(0.2)),
-      ),
+    final big = TextStyles.font22BlackBlack.copyWith(
+      fontSize: 44,
+      height: 1.05,
+      color: Bento.text,
+    );
+    return BentoTile(
+      // The whole cell focuses the field, not just the digits.
+      onTap: widget.readOnly ? null : _focus.requestFocus,
+      height: 168,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             "المبلغ",
-            style: TextStyles.font14BlackBold.copyWith(
-              color: appColors.primary,
-            ),
+            style: TextStyles.font14BlackMedium.copyWith(color: Bento.muted),
           ),
-          const SizedBox(height: 12),
+          const Spacer(),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Expanded(
-                child: TextField(
-                  readOnly: readOnly,
-                  controller: controller,
-                  keyboardType: TextInputType.number,
-                  style: TextStyles.font22BlackBlack.copyWith(
-                    color: appColors.textPrimary,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: "0.00",
-                    hintStyle: TextStyles.font22BlackBlack.copyWith(
-                      color: appColors.textSecondary.withOpacity(0.5),
+              // Sized to its text so ج.م sits right after the number.
+              Flexible(
+                child: IntrinsicWidth(
+                  child: TextField(
+                    readOnly: widget.readOnly,
+                    focusNode: _focus,
+                    controller: widget.controller,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
+                    cursorColor: Bento.accent,
+                    style: big,
+                    decoration: InputDecoration(
+                      hintText: "0",
+                      hintStyle: big.copyWith(
+                        color: Bento.muted.withValues(alpha: 0.5),
+                      ),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    onChanged: (_) => widget.onChanged?.call(),
                   ),
-                  onChanged: (_) => onChanged?.call(),
                 ),
               ),
-              Text(
-                "ج.م",
-                style: TextStyles.font16BlackBold.copyWith(
-                  color: appColors.primary,
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8, bottom: 6),
+                child: Text(
+                  "ج.م",
+                  style: TextStyles.font16BlackBold.copyWith(
+                    color: Bento.accent,
+                  ),
                 ),
               ),
             ],

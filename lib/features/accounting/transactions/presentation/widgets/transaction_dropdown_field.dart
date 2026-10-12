@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/features/accounting/transactions/presentation/widgets/bento_tile.dart';
 
-/// Card-styled dropdown used across the transaction forms.
+/// Bento-cell dropdown used across the transaction form (accounts, loans).
 class TransactionDropdownField<T> extends StatelessWidget {
   final String label;
   final IconData icon;
@@ -21,30 +21,26 @@ class TransactionDropdownField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: appColors.border),
-      ),
+    return BentoTile(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       child: DropdownButtonFormField<T>(
         value: value,
+        dropdownColor: Bento.tile,
+        borderRadius: BorderRadius.circular(16),
+        iconEnabledColor: Bento.muted,
+        style: TextStyles.font14BlackBold.copyWith(color: Bento.text),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyles.font14BlackMedium.copyWith(
-            color: appColors.textSecondary,
+          labelStyle: TextStyles.font14BlackMedium.copyWith(color: Bento.muted),
+          floatingLabelStyle: TextStyles.font12BlackLight.copyWith(
+            color: Bento.muted,
           ),
-          prefixIcon: Icon(icon, color: appColors.primary),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: appColors.cardBackground,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
+          prefixIcon: Icon(icon, color: Bento.accent, size: 22),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
         items: items,
         onChanged: onChanged,
