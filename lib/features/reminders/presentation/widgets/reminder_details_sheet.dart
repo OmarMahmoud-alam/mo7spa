@@ -108,6 +108,11 @@ class _ReminderDetails extends StatelessWidget {
                 icon: Icon(Icons.delete_outline, color: appColors.error),
                 onPressed: () => _delete(context, r),
               ),
+              IconButton(
+                tooltip: 'إغلاق',
+                icon: Icon(Icons.close_rounded, color: appColors.textSecondary),
+                onPressed: () => Navigator.pop(context),
+              ),
             ],
           ),
           const SizedBox(height: 16),

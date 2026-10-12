@@ -21,48 +21,12 @@ class _StashItemsScreenState extends State<StashItemsScreen> {
 
   Future<void> _edit([StoredItemModel? item]) async {
     final cubit = context.read<StashCubit>();
-    final name = TextEditingController(text: item?.name);
-    final location = TextEditingController(text: item?.location);
-    final ok = await showDialog<bool>(
+    final result = await showDialog<(String, String)>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(item == null ? 'حاجة جديدة' : 'تعديل'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              autofocus: item == null,
-              decoration: const InputDecoration(labelText: 'الحاجة'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: location,
-              decoration: const InputDecoration(
-                labelText: 'مكانها',
-                hintText: 'في الدولاب',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
-            child: const Text('حفظ'),
-          ),
-        ],
-      ),
+      builder: (_) => _ItemDialog(item: item),
     );
-    final n = name.text.trim();
-    final l = location.text.trim();
-    name.dispose();
-    location.dispose();
-    if (ok != true || n.isEmpty || l.isEmpty) return;
+    if (result == null) return;
+    final (n, l) = result;
     if (item == null) {
       await cubit.store(n, l);
     } else {
@@ -72,6 +36,26 @@ class _StashItemsScreenState extends State<StashItemsScreen> {
 
   Future<void> _delete(StoredItemModel item) async {
     final cubit = context.read<StashCubit>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('مسح الحاجة'),
+        content: Text(
+          'هتمسح "${item.name}" (${StashText.where(item.location)}) من حاجاتك؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('لا'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('مسح', style: TextStyle(color: appColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
     await cubit.delete(item.id);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -185,6 +169,73 @@ class _StashItemsScreenState extends State<StashItemsScreen> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Add/edit dialog. Owns its controllers so they are disposed only after the
+/// dialog's closing animation, not while its text fields are still on screen.
+class _ItemDialog extends StatefulWidget {
+  final StoredItemModel? item;
+  const _ItemDialog({this.item});
+
+  @override
+  State<_ItemDialog> createState() => _ItemDialogState();
+}
+
+class _ItemDialogState extends State<_ItemDialog> {
+  late final _name = TextEditingController(text: widget.item?.name);
+  late final _location = TextEditingController(text: widget.item?.location);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _location.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final n = _name.text.trim();
+    final l = _location.text.trim();
+    if (n.isEmpty || l.isEmpty) return;
+    Navigator.pop(context, (n, l));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.item == null ? 'حاجة جديدة' : 'تعديل'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _name,
+            autofocus: widget.item == null,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(labelText: 'الحاجة'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _location,
+            onSubmitted: (_) => _save(),
+            decoration: const InputDecoration(
+              labelText: 'مكانها',
+              hintText: 'في الدولاب',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: _save,
+          style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
+          child: const Text('حفظ'),
+        ),
+      ],
     );
   }
 }

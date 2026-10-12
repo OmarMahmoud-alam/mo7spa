@@ -43,12 +43,7 @@ Future<void> showSnoozeSheet(BuildContext context, ReminderModel r) async {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SheetHandle(),
-            Text(
-              'ذكرني بـ "${r.title}" كمان…',
-              style: TextStyles.font16BlackBold.copyWith(
-                color: appColors.textPrimary,
-              ),
-            ),
+            SheetHeader('ذكرني بـ "${r.title}" كمان…'),
             const SizedBox(height: 14),
             for (final (days, label) in const [
               (1, 'بكرة'),

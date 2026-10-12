@@ -168,3 +168,37 @@ class SheetHandle extends StatelessWidget {
 List<Color> get brandGradient => AppThemes().isDark
     ? const [Color(0xFF0E7C66), Color(0xFF0A3B33)]
     : const [Color(0xFF128A71), Color(0xFF0B4F44)];
+
+/// Bottom-sheet title row with a close (✕) button.
+class SheetHeader extends StatelessWidget {
+  final String title;
+  const SheetHeader(this.title, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyles.font18BlackBold.copyWith(
+              color: appColors.textPrimary,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'إغلاق',
+          onPressed: () => Navigator.maybePop(context),
+          style: IconButton.styleFrom(
+            backgroundColor: appColors.greyExtraLight,
+          ),
+          icon: Icon(
+            Icons.close_rounded,
+            size: 20,
+            color: appColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}

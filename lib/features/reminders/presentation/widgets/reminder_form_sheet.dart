@@ -207,12 +207,7 @@ class _ReminderFormState extends State<_ReminderForm> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SheetHandle(),
-            Text(
-              _isEdit ? 'تعديل التذكير' : 'تذكير جديد',
-              style: TextStyles.font18BlackBold.copyWith(
-                color: appColors.textPrimary,
-              ),
-            ),
+            SheetHeader(_isEdit ? 'تعديل التذكير' : 'تذكير جديد'),
             const SizedBox(height: 16),
             SegmentedButton<ReminderKind>(
               showSelectedIcon: false,

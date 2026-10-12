@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+import 'package:mo7spa/core/style/app_theme.dart';
+import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/core/widgets/ui/app_ui.dart';
+import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
 import 'package:mo7spa/features/accounting/pools/presentation/blocs/pools_bloc.dart';
@@ -20,29 +24,47 @@ class DashboardRecentTransactions extends StatelessWidget {
             return const _EmptyTransactions();
           }
 
-          // Show max 5 recent transactions
-          final recentTransactions = state.transactions.take(5).toList();
+          // Latest 6, grouped by day.
+          final recent = state.transactions.take(6);
+          final days = <DateTime, List<TransactionModel>>{};
+          for (final t in recent) {
+            days
+                .putIfAbsent(
+                  DateTime(t.date.year, t.date.month, t.date.day),
+                  () => [],
+                )
+                .add(t);
+          }
 
-          return ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: recentTransactions.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final t = recentTransactions[index];
-              return TransactionCard(
-                transaction: t,
-                onTap: () {
-                  showTransactionDetails(
-                    context,
-                    t,
-                    accounts: context.read<AccountsBloc>().getAll(),
-                    categories: context.read<CategoriesBloc>().getAll(),
-                    pools: context.read<PoolsBloc>().getAll(),
-                  );
-                },
-              );
-            },
+          void open(TransactionModel t) => showTransactionDetails(
+            context,
+            t,
+            accounts: context.read<AccountsBloc>().getAll(),
+            categories: context.read<CategoriesBloc>().getAll(),
+            pools: context.read<PoolsBloc>().getAll(),
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final day in days.entries) ...[
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: 4,
+                    bottom: 6,
+                    top: 2,
+                  ),
+                  child: Text(
+                    _dayLabel(day.key),
+                    style: TextStyles.font12BlackBold.copyWith(
+                      color: appColors.textSecondary,
+                    ),
+                  ),
+                ),
+                TransactionGroupCard(transactions: day.value, onTap: open),
+                const SizedBox(height: 12),
+              ],
+            ],
           );
         }
         return const Center(
@@ -54,6 +76,18 @@ class DashboardRecentTransactions extends StatelessWidget {
       },
     );
   }
+}
+
+String _dayLabel(DateTime day) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final diff = today.difference(day).inDays;
+  if (diff == 0) return 'النهارده';
+  if (diff == 1) return 'امبارح';
+  return DateFormat(
+    day.year == now.year ? 'EEEE، d MMMM' : 'd MMMM y',
+    'ar',
+  ).format(day);
 }
 
 class _EmptyTransactions extends StatelessWidget {

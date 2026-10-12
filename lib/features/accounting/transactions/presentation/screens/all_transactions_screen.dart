@@ -369,7 +369,7 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       physics: const BouncingScrollPhysics(),
       itemCount: groupedTransactions.length,
       itemBuilder: (context, index) {
@@ -381,27 +381,16 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
           children: [
             if (index != 0) const SizedBox(height: 16),
             _buildDateHeader(dateKey),
-            ...dayTransactions.asMap().entries.map((entry) {
-              final i = entry.key;
-              final t = entry.value;
-              return Padding(
-                padding: EdgeInsets.only(
-                  bottom: i < dayTransactions.length - 1 ? 8 : 0,
-                ),
-                child: TransactionCard(
-                  transaction: t,
-                  onTap: () {
-                    showTransactionDetails(
-                      context,
-                      t,
-                      accounts: context.read<AccountsBloc>().getAll(),
-                      categories: context.read<CategoriesBloc>().getAll(),
-                      pools: context.read<PoolsBloc>().getAll(),
-                    );
-                  },
-                ),
-              );
-            }),
+            TransactionGroupCard(
+              transactions: dayTransactions,
+              onTap: (t) => showTransactionDetails(
+                context,
+                t,
+                accounts: context.read<AccountsBloc>().getAll(),
+                categories: context.read<CategoriesBloc>().getAll(),
+                pools: context.read<PoolsBloc>().getAll(),
+              ),
+            ),
           ],
         );
       },
