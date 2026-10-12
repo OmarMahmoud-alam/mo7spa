@@ -171,13 +171,7 @@ class _PersonTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: appColors.cardBackground,
             borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                color: appColors.shadow.withOpacity(0.06),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            border: Border.all(color: appColors.border),
           ),
           child: Row(
             children: [

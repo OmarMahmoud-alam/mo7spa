@@ -14,6 +14,8 @@ import 'package:mo7spa/features/accounting/people/presentation/widgets/person_lo
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/transaction_form_screen.dart';
+import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart';
+import 'package:mo7spa/features/reminders/presentation/widgets/person_reminders_section.dart';
 
 /// One person's loans in both directions and the net balance.
 class PersonDetailsScreen extends StatefulWidget {
@@ -103,7 +105,7 @@ class _PersonDetailsScreenState extends State<PersonDetailsScreen> {
           ),
         ),
         content: Text(
-          "سيتم حذف '${person.name}'. القروض المرتبطة به ستبقى لكن بدون شخص.",
+          "سيتم حذف '${person.name}'. القروض المرتبطة به ستبقى لكن بدون شخص، وتذكيراته هتتمسح.",
           style: TextStyles.font14BlackMedium.copyWith(
             color: appColors.textSecondary,
           ),
@@ -123,7 +125,11 @@ class _PersonDetailsScreenState extends State<PersonDetailsScreen> {
     if (ok != true || !context.mounted) return;
     final people = context.read<PeopleCubit>();
     final txBloc = context.read<TransactionsBloc>();
+    final reminders = context.read<ReminderCubit>();
     Navigator.pop(context);
+    for (final r in reminders.forPerson(person.id)) {
+      await reminders.delete(r.id);
+    }
     await people.delete(person.id);
     txBloc.add(const LoadTransactions());
   }
@@ -249,6 +255,8 @@ class _PersonDetailsScreenState extends State<PersonDetailsScreen> {
                 ],
               ),
               const SizedBox(height: 24),
+              PersonRemindersSection(personId: personId),
+              const SizedBox(height: 16),
               if (summary.loans.isEmpty)
                 _EmptyLoans()
               else ...[

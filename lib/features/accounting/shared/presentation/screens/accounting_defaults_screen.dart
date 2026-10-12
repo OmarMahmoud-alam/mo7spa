@@ -186,13 +186,7 @@ class _AccountingDefaultsScreenState extends State<AccountingDefaultsScreen> {
             decoration: BoxDecoration(
               color: appColors.cardBackground,
               borderRadius: BorderRadius.circular(10),
-              boxShadow: [
-                BoxShadow(
-                  color: appColors.shadow.withOpacity(0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(color: appColors.border),
             ),
             child: Icon(
               Icons.arrow_back_ios_new_rounded,

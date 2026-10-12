@@ -3,410 +3,273 @@ import 'package:flutter/material.dart';
 import '../base_theme.dart';
 import 'dark_theme.dart';
 
+/// Calm dark palette matching [LightTheme]: near-black green-tinted surfaces,
+/// a lighter pine brand for contrast. `white` stays white (on-brand text);
+/// `black` flips to the light text color.
 class DarkTheme implements BaseTheme {
-  @override
-  ThemeData get appTheme => darkApplicationTheme;
   @override
   String get name => "dark";
 
   @override
-  Color get primary => const Color(0xFFFFFFFF);
+  ThemeData get appTheme => darkApplicationTheme;
+
+  // === Primary / Secondary ===
   @override
-  Color get darkGreen => const Color(0xFFddddFF);
+  Color get primary => const Color(0xFF26957C);
   @override
-  Color get btmNavSelectedIconColor => const Color(0xFFFFFFFF);
+  Color get primaryLight => const Color(0xFF16302A);
   @override
-  Color get primaryLight => const Color(0xFFFFFFFF);
+  Color get primaryDark => const Color(0xFF0E7C66);
   @override
-  Color get primaryDark => const Color(0xFFFFFFFF);
+  Color get darkGreen => const Color(0xFF0B4F44);
 
   @override
-  Color get secondary => const Color(0xFF7C83B6);
+  Color get primary50 => const Color(0xFF16302A);
   @override
-  Color get secondaryLight => const Color(0xFF1A2E64);
+  Color get primary200 => const Color(0xFF2B6D5D);
   @override
-  Color get secondaryDark => const Color(0xFF3B3F52);
+  Color get primary300 => const Color(0xFF358F79);
   @override
-  Color get textHint => const Color(0xFF223263);
+  Color get primary400 => const Color(0xFF3AA38A);
   @override
-  Color get background => const Color(0xFF121212);
+  Color get primary600 => const Color(0xFF5CC6AC);
+  @override
+  Color get primary700 => const Color(0xFF86D7C3);
 
   @override
-  Color get error => const Color(0xFFE37171);
+  Color get secondary => const Color(0xFF8B8BF0);
+  @override
+  Color get secondaryLight => const Color(0xFF23234A);
+  @override
+  Color get secondaryDark => const Color(0xFFC5C5F7);
+
+  // === Status ===
+  @override
+  Color get error => const Color(0xFFEF6B67);
+  @override
+  Color get error50 => const Color(0xFF3A1F1E);
+  @override
+  Color get error300 => const Color(0xFFF29894);
 
   @override
-  Color get success => const Color(0xFF7ADD86);
+  Color get success => const Color(0xFF4CC38A);
+  @override
+  Color get warning => const Color(0xFFF0B65A);
+
+  // === Neutrals ===
+  @override
+  Color get neutral0 => const Color(0xFF1A1D1B);
+  @override
+  Color get neutral100 => const Color(0xFF2A2E2B);
+  @override
+  Color get neutral500 => const Color(0xFF8E8B84);
+  @override
+  Color get neutral900 => const Color(0xFFEDECE8);
+
+  // === Backgrounds ===
+  @override
+  Color get background => const Color(0xFF111413);
+  @override
+  Color get scaffoldBackground => const Color(0xFF111413);
+  @override
+  Color get cardBackground => const Color(0xFF1A1D1B);
+  @override
+  Color get surface => const Color(0xFF1A1D1B);
+  @override
+  Color get dialogBackground => const Color(0xFF1F2320);
+  @override
+  Color get screenBasicsBG => const Color(0xFF111413);
+  @override
+  Color get screenBasicsHeader => const Color(0xFF16302A);
+  @override
+  Color get screenBasicsLine => const Color(0xFF2A2E2B);
+  @override
+  Color get screenBasicsLineWhite => const Color(0xFF1A1D1B);
+  @override
+  Color get screenBasicsHeaderBlack => const Color(0xFFEDECE8);
+  @override
+  Color get screenbasicMenu => const Color(0xFF1A1D1B);
+
+  // === Text ===
+  @override
+  Color get textPrimary => const Color(0xFFEDECE8);
+  @override
+  Color get textSecondary => const Color(0xFFA8A59D);
+  @override
+  Color get textHint => const Color(0xFF6F6C66);
+  @override
+  Color get textBrand => const Color(0xFF26957C);
+  @override
+  Color get textTitle => const Color(0xFFEDECE8);
+  @override
+  Color get textSub => const Color(0xFFA8A59D);
+
+  // === Grey scale ===
+  @override
+  Color get grey => const Color(0xFF8E8B84);
+  @override
+  Color get greyDark => const Color(0xFFBDBAB2);
+  @override
+  Color get greyExtraDark => const Color(0xFFEDECE8);
+  @override
+  Color get greyExtraDarkWithOpacity => const Color(0xD5EDECE8);
+  @override
+  Color get greySemiLight => const Color(0xFF1F2320);
+  @override
+  Color get greyExtraLight => const Color(0xFF232724);
+  @override
+  Color get greyLight => const Color(0xFF2A2E2B);
+
+  // === Blues ===
+  @override
+  Color get blue => const Color(0xFF7B97F0);
+  @override
+  Color get blueLight => const Color(0xFF2A3560);
+  @override
+  Color get blueExtraLight => const Color(0xFF1C2238);
+
+  // === Oranges ===
+  @override
+  Color orange = const Color(0xFFF0A65A);
+  @override
+  Color orangeFaded = const Color(0xFF4A3420);
+  @override
+  Color get orangeLight => const Color(0xFF3D2C1B);
+  @override
+  Color get orangeExtraLight => const Color(0xFF2A2017);
+  @override
+  Color get orangeDark => const Color(0xFFF7C48F);
+
+  // === Greens ===
+  @override
+  Color get green => const Color(0xFF4CC38A);
+  @override
+  Color get greenLight => const Color(0xFF7FD3AA);
+  @override
+  Color get greenFaded => const Color(0xFF1E3A2D);
+  @override
+  Color get greenDark => const Color(0xFF8ADBB4);
+
+  // === Others ===
+  @override
+  Color get btmNavSelectedIconColor => const Color(0xFF26957C);
 
   @override
-  Color get white => Colors.black;
+  Color get white => const Color(0xFFFFFFFF);
   @override
   Color get transparent => Colors.transparent;
 
   @override
-  // TODO: implement grey
-  Color get grey => const Color(0xFF979898);
-
-  @override
-  // TODO: implement greyDark
-  Color get greyDark => const Color(0xFFDCDDDD);
-  @override
-  // TODO: implement greySemiLight
-  Color get greySemiLight => const Color(0xFF1E1E1F);
-  @override
-  // TODO: implement greyExtraDark
-  Color get greyExtraDark => const Color(0xFFFDFDFD);
-
-  @override
-  // TODO: implement greyExtraDarkWithOpacity
-  Color get greyExtraDarkWithOpacity => const Color(0xD5FDFDFD);
-
-  @override
-  // TODO: implement greyExtraLight
-  Color get greyExtraLight => const Color(0xFF343536);
-
-  @override
-  // TODO: implement greyLight
-  Color get greyLight => const Color(0xFF565859);
-
-  @override
-  // TODO: implement blue
-  Color get blue => const Color(0xFF658AF2);
-
-  @override
-  // TODO: implement blueExtraLight
-  Color get blueExtraLight => const Color(0xFF1A2E64);
-
-  @override
-  // TODO: implement blueLight
-  Color get blueLight => const Color(0xFF223C83);
-
-  @override
-  // TODO: implement orangeExtraLight
-  Color get orangeExtraLight => const Color(0xFF684513);
-
-  @override
-  // TODO: implement orangeLight
-  Color get orangeLight => const Color(0xFF8C5B19);
-  @override
-  // TODO: implement orangeLight
-  Color get orangeDark => const Color(0xff3F2B21);
-
-  @override
-  // TODO: implement containerShadow
-  Color get containerShadow => const Color(0x663C3C3C); // 40%
-
-  @override
-  // TODO: implement defaultButtonShadow
-  Color get defaultButtonShadow => const Color(0x17000000); // 9%
-
-  @override
-  // TODO: implement defaultContainerShadow
-  Color get defaultContainerShadow => const Color(0x26222222); // 15%
-
-  @override
-  // TODO: implement defaultStatesBarShadow
-  Color get defaultStatesBarShadow => const Color(0x271A1A1A); // 15.3%
-
-  @override
-  // TODO: implement progressBackColor
-  Color get progressBackColor => const Color(0xFF4B5E70);
-
-  @override
-  // TODO: implement black
-  Color get black => Colors.white;
-  @override
-  // TODO: implement black
-  Color get lightBlack => const Color(0xFF606268);
-
-  @override
-  // TODO: implement blackWithOpacity
-  Color get blackWithOpacity => const Color(0x331A1A1A);
-
-  @override
-  // TODO: implement green
-  Color get green => const Color(0xFF3ECF4F);
-
-  @override
-  // TODO: implement greenDark
-  Color get greenDark => const Color(0xCF1B5E3D);
-
-  @override
-  // TODO: implement greenFaded
-  Color get greenFaded => const Color(0xCF72C59C);
-
-  @override
-  // TODO: implement greenLight
-  Color get greenLight => const Color(0xFF5EFFB8);
-
-  @override
-  Color cyan = const Color(0xff00C3FF);
-
-  @override
-  Color heavyBlueColor = const Color(0xffffffff);
-
-  @override
-  Color red = const Color(0xffF30A0A);
-
-  @override
-  Color darkBlue = const Color(0xff2465ae);
-
-  @override
-  Color darkRed = const Color(0xffFF2300);
-
-  @override
-  Color darkYellow = const Color(0xffFCC046);
-
-  @override
-  Color orange = const Color(0xffFF5F00);
-
-  @override
-  Color orangeFaded = const Color(0xffffcea1);
-
-  @override
-  Color pink = const Color(0xFFF448CD);
-
-  @override
-  Color purple = const Color(0xff6100D6);
-
+  Color get black => const Color(0xFFEDECE8);
   @override
-  Color redFaded = const Color(0xD2FA7878);
-
-  @override
-  Color yellow = const Color(0xffFFF700);
-
-  @override
-  // TODO: implement cardBackground
-  Color get cardBackground => throw UnimplementedError();
-
-  @override
-  // TODO: implement dialogBackground
-  Color get dialogBackground => throw UnimplementedError();
-
-  @override
-  // TODO: implement error300
-  Color get error300 => throw UnimplementedError();
-
-  @override
-  // TODO: implement error50
-  Color get error50 => throw UnimplementedError();
-
-  @override
-  // TODO: implement neutral0
-  Color get neutral0 => throw UnimplementedError();
-
-  @override
-  // TODO: implement neutral100
-  Color get neutral100 => throw UnimplementedError();
-
-  @override
-  // TODO: implement neutral500
-  Color get neutral500 => throw UnimplementedError();
-
-  @override
-  // TODO: implement neutral900
-  Color get neutral900 => throw UnimplementedError();
-
-  @override
-  // TODO: implement overlayBGScreen
-  Color get overlayBGScreen => throw UnimplementedError();
-
-  @override
-  // TODO: implement overlayBrand10
-  Color get overlayBrand10 => throw UnimplementedError();
-
-  @override
-  // TODO: implement overlayBrand30
-  Color get overlayBrand30 => throw UnimplementedError();
-
-  @override
-  // TODO: implement overlayBrand85
-  Color get overlayBrand85 => throw UnimplementedError();
-
+  Color get lightBlack => const Color(0xFFBDBAB2);
   @override
-  // TODO: implement primary200
-  Color get primary200 => throw UnimplementedError();
+  Color get blackWithOpacity => const Color(0x33000000);
 
   @override
-  // TODO: implement primary300
-  Color get primary300 => throw UnimplementedError();
-
+  Color get cardBG => const Color(0xFF1A1D1B);
   @override
-  // TODO: implement primary400
-  Color get primary400 => throw UnimplementedError();
-
+  Color get whitePlus => const Color(0xFF1F2320);
   @override
-  // TODO: implement primary50
-  Color get primary50 => throw UnimplementedError();
-
+  Color get disablegray => const Color(0xFF4A4D4A);
   @override
-  // TODO: implement primary600
-  Color get primary600 => throw UnimplementedError();
+  Color get lllustrationBG => const Color(0xFF16302A);
 
+  // === Buttons ===
   @override
-  // TODO: implement primary700
-  Color get primary700 => throw UnimplementedError();
-
+  Color get buttonPrimary => const Color(0xFF26957C);
   @override
-  // TODO: implement scaffoldBackground
-  Color get scaffoldBackground => throw UnimplementedError();
-
+  Color get buttonPrimaryDisable => const Color(0xFF2B6D5D);
   @override
-  // TODO: implement shadow
-  Color get shadow => throw UnimplementedError();
-
+  Color get buttonPrimaryError => const Color(0xFFEF6B67);
   @override
-  // TODO: implement surface
-  Color get surface => throw UnimplementedError();
-
+  Color get buttonPrimaryError50 => const Color(0xFF3A1F1E);
   @override
-  // TODO: implement textPrimary
-  Color get textPrimary => throw UnimplementedError();
+  Color get buttonPrimary50 => const Color(0xFF16302A);
 
+  // === Icons ===
   @override
-  // TODO: implement textSecondary
-  Color get textSecondary => throw UnimplementedError();
-
+  Color get iconsActive => const Color(0xFF26957C);
   @override
-  // TODO: implement border
-  Color get border => throw UnimplementedError();
-
+  Color get iconsWhit => const Color(0xFFFFFFFF);
   @override
-  // TODO: implement borderActive
-  Color get borderActive => throw UnimplementedError();
-
+  Color get iconsBG => const Color(0xFF16302A);
   @override
-  // TODO: implement borderDefault
-  Color get borderDefault => throw UnimplementedError();
-
+  Color get iconsBGLocation => const Color(0x4DEDECE8);
   @override
-  // TODO: implement buttonPrimary
-  Color get buttonPrimary => throw UnimplementedError();
-
+  Color get iconDisabled => const Color(0xFF5A5D5A);
   @override
-  // TODO: implement buttonPrimary50
-  Color get buttonPrimary50 => throw UnimplementedError();
+  Color get iconDownloaded => const Color(0xFF5A5D5A);
 
+  // === Borders ===
   @override
-  // TODO: implement buttonPrimaryDisable
-  Color get buttonPrimaryDisable => throw UnimplementedError();
-
+  Color get border => const Color(0xFF2A2E2B);
   @override
-  // TODO: implement buttonPrimaryError
-  Color get buttonPrimaryError => throw UnimplementedError();
-
+  Color get borderActive => const Color(0xFF26957C);
   @override
-  // TODO: implement buttonPrimaryError50
-  Color get buttonPrimaryError50 => throw UnimplementedError();
+  Color get borderDefault => const Color(0xFF3A3E3B);
 
+  // === Keyboard ===
   @override
-  // TODO: implement cardBG
-  Color get cardBG => throw UnimplementedError();
-
+  Color get keyboardHrof => const Color(0xFFFFFFFF);
   @override
-  // TODO: implement disablegray
-  Color get disablegray => throw UnimplementedError();
-
+  Color get keyboardBG => const Color(0xFF2A2E2B);
   @override
-  // TODO: implement iconDisabled
-  Color get iconDisabled => throw UnimplementedError();
-
+  Color get keyboardBGHrof => const Color(0xFF3A3E3B);
   @override
-  // TODO: implement iconDownloaded
-  Color get iconDownloaded => throw UnimplementedError();
+  Color get keyboardBGHrof2 => const Color(0xFF4A4D4A);
 
+  // === Shadows ===
   @override
-  // TODO: implement iconsActive
-  Color get iconsActive => throw UnimplementedError();
-
+  Color get containerShadow => const Color(0x33000000);
   @override
-  // TODO: implement iconsBG
-  Color get iconsBG => throw UnimplementedError();
-
+  Color get defaultButtonShadow => const Color(0x33000000);
   @override
-  // TODO: implement iconsBGLocation
-  Color get iconsBGLocation => throw UnimplementedError();
-
+  Color get defaultContainerShadow => const Color(0x33000000);
   @override
-  // TODO: implement iconsWhit
-  Color get iconsWhit => throw UnimplementedError();
-
+  Color get defaultStatesBarShadow => const Color(0x33000000);
   @override
-  // TODO: implement keyboardBG
-  Color get keyboardBG => throw UnimplementedError();
-
+  Color get shadow => const Color(0x66000000);
   @override
-  // TODO: implement keyboardBGHrof
-  Color get keyboardBGHrof => throw UnimplementedError();
-
+  Color get progressBackColor => const Color(0xFF2A2E2B);
   @override
-  // TODO: implement keyboardBGHrof2
-  Color get keyboardBGHrof2 => throw UnimplementedError();
-
+  Color get progressValue => const Color(0xFF26957C);
   @override
-  // TODO: implement keyboardHrof
-  Color get keyboardHrof => throw UnimplementedError();
+  Color get progressBackground => const Color(0xFF2A2E2B);
 
+  // === Overlays ===
   @override
-  // TODO: implement lllustrationBG
-  Color get lllustrationBG => throw UnimplementedError();
-
+  Color get overlayBGScreen => const Color(0x99000000);
   @override
-  // TODO: implement overlayCarfEng
-  Color get overlayCarfEng => throw UnimplementedError();
-
+  Color get overlayBrand85 => const Color(0xD926957C);
   @override
-  // TODO: implement overlayIconBack
-  Color get overlayIconBack => throw UnimplementedError();
-
+  Color get overlayBrand30 => const Color(0x4D26957C);
   @override
-  // TODO: implement progressBackground
-  Color get progressBackground => throw UnimplementedError();
-
+  Color get overlayBrand10 => const Color(0x1A26957C);
   @override
-  // TODO: implement progressValue
-  Color get progressValue => throw UnimplementedError();
-
+  Color get overlayIconBack => const Color(0x33FFFFFF);
   @override
-  // TODO: implement screenBasicsBG
-  Color get screenBasicsBG => throw UnimplementedError();
+  Color get overlayCarfEng => const Color(0xFF1A1D1B);
 
+  // === Extra tokens ===
   @override
-  // TODO: implement screenBasicsHeader
-  Color get screenBasicsHeader => throw UnimplementedError();
-
+  Color cyan = const Color(0xFF5CC8E6);
   @override
-  // TODO: implement screenBasicsHeaderBlack
-  Color get screenBasicsHeaderBlack => throw UnimplementedError();
-
+  Color darkBlue = const Color(0xFF9DB2F4);
   @override
-  // TODO: implement screenBasicsLine
-  Color get screenBasicsLine => throw UnimplementedError();
-
+  Color red = const Color(0xFFEF6B67);
   @override
-  // TODO: implement screenBasicsLineWhite
-  Color get screenBasicsLineWhite => throw UnimplementedError();
-
+  Color redFaded = const Color(0xFF5A2C2A);
   @override
-  // TODO: implement screenbasicMenu
-  Color get screenbasicMenu => throw UnimplementedError();
-
+  Color pink = const Color(0xFFEC86B3);
   @override
-  // TODO: implement textBrand
-  Color get textBrand => throw UnimplementedError();
-
+  Color darkRed = const Color(0xFFF29894);
   @override
-  // TODO: implement textSub
-  Color get textSub => throw UnimplementedError();
-
+  Color darkYellow = const Color(0xFFF0B65A);
   @override
-  // TODO: implement textTitle
-  Color get textTitle => throw UnimplementedError();
-
+  Color purple = const Color(0xFF9B87F5);
   @override
-  // TODO: implement warning
-  Color get warning => throw UnimplementedError();
-
+  Color yellow = const Color(0xFFF5D772);
   @override
-  // TODO: implement whitePlus
-  Color get whitePlus => throw UnimplementedError();
+  Color get heavyBlueColor => const Color(0xFFEDECE8);
 }

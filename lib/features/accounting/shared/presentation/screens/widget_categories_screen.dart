@@ -106,13 +106,7 @@ class _WidgetCategoriesScreenState extends State<WidgetCategoriesScreen> {
             decoration: BoxDecoration(
               color: appColors.cardBackground,
               borderRadius: BorderRadius.circular(10),
-              boxShadow: [
-                BoxShadow(
-                  color: appColors.shadow.withOpacity(0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(color: appColors.border),
             ),
             child: Icon(
               Icons.arrow_back_ios_new_rounded,
@@ -180,13 +174,6 @@ class _WidgetCategoriesScreenState extends State<WidgetCategoriesScreen> {
                                         : Colors.transparent,
                                     width: 2,
                                   ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: appColors.shadow.withOpacity(0.06),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
                                 ),
                                 padding: const EdgeInsets.all(16),
                                 child: Row(

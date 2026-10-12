@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart';
+import 'package:mo7spa/features/stash/presentation/blocs/stash_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
@@ -75,6 +77,9 @@ class _BackupScreenState extends State<BackupScreen> {
     context.read<TransactionsBloc>().add(const LoadTransactions());
     context.read<CategoriesBloc>().add(const LoadCategories());
     context.read<PeopleCubit>().load();
+    final reminders = context.read<ReminderCubit>()..load();
+    reminders.rescheduleAll();
+    context.read<StashCubit>().load();
   }
 
   Future<bool> _confirmRestore(String what) async {
@@ -365,13 +370,7 @@ class _BackupScreenState extends State<BackupScreen> {
       decoration: BoxDecoration(
         color: appColors.cardBackground,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: appColors.border),
       ),
       child: Row(
         children: [

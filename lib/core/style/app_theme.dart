@@ -14,14 +14,25 @@ class AppThemes {
   factory AppThemes() => _instance;
   final String themeKey = 'app_theme';
 
-  BaseTheme theme = LightTheme();
-  Map<String, BaseTheme> get themes => {
-    'light': LightTheme(),
-    'dark': DarkTheme(),
-  };
+  final BaseTheme _light = LightTheme();
+  final BaseTheme _dark = DarkTheme();
+
+  late BaseTheme theme = _light;
+  Map<String, BaseTheme> get themes => {'light': _light, 'dark': _dark};
+
+  bool get isDark => identical(theme, _dark);
+
+  /// Points [appColors] at the palette for [brightness]. Returns true when it
+  /// changed, so the caller can rebuild widgets that read [appColors].
+  bool applyBrightness(Brightness brightness) {
+    final next = brightness == Brightness.dark ? _dark : _light;
+    if (identical(next, theme)) return false;
+    theme = next;
+    return true;
+  }
 
   setThemeByName(String name) {
-    theme = themes[name] ?? LightTheme();
+    theme = themes[name] ?? _light;
   }
 
   setThemeLocale(BaseTheme value) {

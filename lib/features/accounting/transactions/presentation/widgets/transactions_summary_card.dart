@@ -62,13 +62,7 @@ class TransactionsSummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: appColors.cardBackground,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: appColors.border),
       ),
       child: Row(
         children: [

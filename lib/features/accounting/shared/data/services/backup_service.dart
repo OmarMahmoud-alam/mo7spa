@@ -17,6 +17,10 @@ import 'package:mo7spa/features/accounting/accounts/data/repositories/account_re
 import 'package:mo7spa/features/accounting/categories/data/repositories/category_repository.dart';
 import 'package:mo7spa/features/accounting/pools/data/repositories/pool_repository.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
+import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
+import 'package:mo7spa/features/reminders/data/repositories/reminder_repository.dart';
+import 'package:mo7spa/features/stash/data/models/stored_item_model.dart';
+import 'package:mo7spa/features/stash/data/repositories/stored_item_repository.dart';
 
 /// A backup file kept on the device.
 class LocalBackup {
@@ -37,7 +41,7 @@ class LocalBackup {
 
 class BackupService {
   /// Highest backup format this build can read.
-  static const int formatVersion = 2;
+  static const int formatVersion = 3;
 
   /// App settings kept in the key-value store and included in backups.
   static const settingsKeys = [
@@ -59,6 +63,8 @@ class BackupService {
   final PersonRepository _personRepo;
   final StorageService? _storage;
   final Future<Directory> Function() _backupsDirProvider;
+  final ReminderRepository? _reminderRepo;
+  final StoredItemRepository? _storedItemRepo;
 
   BackupService(
     this._accountRepo,
@@ -69,6 +75,8 @@ class BackupService {
     this._personRepo, [
     this._storage,
     Future<Directory> Function()? backupsDir,
+    this._reminderRepo,
+    this._storedItemRepo,
   ]) : _backupsDirProvider = backupsDir ?? _defaultBackupsDir;
 
   static Future<Directory> _defaultBackupsDir() async {
@@ -95,6 +103,14 @@ class BackupService {
       'pools': _poolRepo.getAll().map((e) => e.toJson()).toList(),
       'gameyas': _gameyaRepo.getAll().map((e) => e.toJson()).toList(),
       'people': _personRepo.getAll().map((e) => e.toJson()).toList(),
+      'reminders': [
+        for (final e in _reminderRepo?.getAll() ?? const <ReminderModel>[])
+          e.toJson(),
+      ],
+      'storedItems': [
+        for (final e in _storedItemRepo?.getAll() ?? const <StoredItemModel>[])
+          e.toJson(),
+      ],
       'settings': settings,
     };
   }
@@ -274,6 +290,14 @@ class BackupService {
       for (final e in (jsonMap['transactions'] as List? ?? const []))
         TransactionModel.fromJson(e as Map<String, dynamic>),
     ];
+    final reminders = [
+      for (final e in (jsonMap['reminders'] as List? ?? const []))
+        ReminderModel.fromJson(e as Map<String, dynamic>),
+    ];
+    final storedItems = [
+      for (final e in (jsonMap['storedItems'] as List? ?? const []))
+        StoredItemModel.fromJson(e as Map<String, dynamic>),
+    ];
 
     if (replace) {
       for (final e in _transactionRepo.getAll()) {
@@ -294,6 +318,12 @@ class BackupService {
       for (final e in _accountRepo.getAll()) {
         await _accountRepo.delete(e.id);
       }
+      for (final e in _reminderRepo?.getAll() ?? const <ReminderModel>[]) {
+        await _reminderRepo!.delete(e.id);
+      }
+      for (final e in _storedItemRepo?.getAll() ?? const <StoredItemModel>[]) {
+        await _storedItemRepo!.delete(e.id);
+      }
     }
 
     for (final e in accounts) {
@@ -313,6 +343,12 @@ class BackupService {
     }
     for (final e in transactions) {
       await _transactionRepo.add(e);
+    }
+    for (final e in reminders) {
+      await _reminderRepo?.add(e);
+    }
+    for (final e in storedItems) {
+      await _storedItemRepo?.add(e);
     }
 
     final settings = jsonMap['settings'];

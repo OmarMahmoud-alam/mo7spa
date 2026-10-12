@@ -27,6 +27,12 @@ import 'package:mo7spa/core/widgets/app_lock_gate.dart';
 import 'package:mo7spa/features/accounting/shared/data/services/backup_service.dart';
 import 'package:mo7spa/core/services/quick_actions_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:mo7spa/core/services/reminder_notification_service.dart';
+import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart';
+import 'package:mo7spa/features/stash/presentation/blocs/stash_cubit.dart';
+import 'package:mo7spa/core/style/dark_mode/dark_theme.dart';
+import 'package:mo7spa/core/style/light_mode/light_theme.dart';
+import 'package:mo7spa/core/widgets/app_theme_sync.dart';
 
 Future<void> main() async {
   runZonedGuarded(
@@ -55,6 +61,10 @@ Future<void> main() async {
 
       // Initialize Boxes (Async)
       await initAccountingRepositories();
+
+      // Reminder notifications: set up, then re-sync scheduled ones.
+      await locator<ReminderNotificationService>().init();
+      unawaited(locator<ReminderCubit>().rescheduleAll());
 
       // Daily on-device backup (if enabled); never blocks or breaks startup.
       unawaited(
@@ -99,6 +109,8 @@ class MyApp extends StatelessWidget {
           BlocProvider(create: (context) => locator<TransactionsBloc>()),
           BlocProvider(create: (context) => locator<CategoriesBloc>()),
           BlocProvider(create: (context) => locator<PeopleCubit>()..load()),
+          BlocProvider(create: (context) => locator<ReminderCubit>()..load()),
+          BlocProvider(create: (context) => locator<StashCubit>()..load()),
         ],
         child: MultiBlocListener(
           listeners: [
@@ -123,8 +135,11 @@ class MyApp extends StatelessWidget {
               return MaterialApp(
                 title: 'mo7spa',
                 navigatorObservers: [LoggingRouteObserver()],
-                themeAnimationDuration: const Duration(milliseconds: 700),
-                themeAnimationCurve: Curves.easeInOutCubic,
+                theme: lightApplicationTheme,
+                darkTheme: darkApplicationTheme,
+                themeMode: state.themeMode.material,
+                themeAnimationDuration: const Duration(milliseconds: 250),
+                themeAnimationCurve: Curves.easeOut,
                 debugShowCheckedModeBanner: false,
                 localizationsDelegates: [
                   ...AppLocalizations.localizationsDelegates,
@@ -144,9 +159,12 @@ class MyApp extends StatelessWidget {
 
                 supportedLocales: AppLocalizations.supportedLocales,
                 builder: (context, child) {
-                  return AppLockGate(
-                    controller: locator<AppLockController>(),
-                    child: AppResponsiveWrapper(child: child),
+                  return AppThemeSync(
+                    mode: state.themeMode,
+                    child: AppLockGate(
+                      controller: locator<AppLockController>(),
+                      child: AppResponsiveWrapper(child: child),
+                    ),
                   );
                 },
                 onGenerateRoute: RouteGenerator.getRoute,

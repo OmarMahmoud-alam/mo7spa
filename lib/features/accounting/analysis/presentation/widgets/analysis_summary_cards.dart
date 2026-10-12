@@ -71,13 +71,7 @@ class _SummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: appColors.cardBackground,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: appColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

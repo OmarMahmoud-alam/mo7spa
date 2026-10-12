@@ -25,6 +25,13 @@ import 'package:mo7spa/features/accounting/people/data/repositories/person_repos
 import 'package:mo7spa/features/accounting/people/presentation/blocs/people_cubit.dart';
 import 'package:mo7spa/core/services/storage_service.dart';
 import 'gameya/data/models/gameya_model.dart';
+import 'package:mo7spa/core/services/reminder_notification_service.dart';
+import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
+import 'package:mo7spa/features/reminders/data/repositories/reminder_repository.dart';
+import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart';
+import 'package:mo7spa/features/stash/data/models/stored_item_model.dart';
+import 'package:mo7spa/features/stash/data/repositories/stored_item_repository.dart';
+import 'package:mo7spa/features/stash/presentation/blocs/stash_cubit.dart';
 
 Future<void> setupAccounting(GetIt locator) async {
   locator.registerLazySingleton<AccountRepository>(() => AccountRepository());
@@ -35,6 +42,11 @@ Future<void> setupAccounting(GetIt locator) async {
   );
   locator.registerLazySingleton<GameyaRepository>(() => GameyaRepository());
   locator.registerLazySingleton<PersonRepository>(() => PersonRepository());
+  locator.registerLazySingleton<ReminderRepository>(() => ReminderRepository());
+  locator.registerLazySingleton<StoredItemRepository>(
+    () => StoredItemRepository(),
+  );
+  locator.registerLazySingleton(() => ReminderNotificationService());
 
   locator.registerLazySingleton(
     () => BackupService(
@@ -45,6 +57,9 @@ Future<void> setupAccounting(GetIt locator) async {
       locator<GameyaRepository>(),
       locator<PersonRepository>(),
       locator.isRegistered<StorageService>() ? locator<StorageService>() : null,
+      null,
+      locator<ReminderRepository>(),
+      locator<StoredItemRepository>(),
     ),
   );
 
@@ -96,6 +111,16 @@ Future<void> setupAccounting(GetIt locator) async {
     ),
   );
   locator.registerFactory(
+    () => ReminderCubit(
+      repo: locator<ReminderRepository>(),
+      personRepo: locator<PersonRepository>(),
+      notifications: locator<ReminderNotificationService>(),
+    ),
+  );
+  locator.registerFactory(
+    () => StashCubit(repo: locator<StoredItemRepository>()),
+  );
+  locator.registerFactory(
     () => GameyaBloc(
       gameyaRepo: locator<GameyaRepository>(),
       transactionRepo: locator<TransactionRepository>(),
@@ -115,6 +140,8 @@ Future<void> initAccountingRepositories() async {
   Hive.registerAdapter(GameyaModelAdapter());
   Hive.registerAdapter(TransactionSplitAdapter());
   Hive.registerAdapter(PersonModelAdapter());
+  Hive.registerAdapter(ReminderModelAdapter());
+  Hive.registerAdapter(StoredItemModelAdapter());
 
   await GetIt.I<AccountRepository>().init();
   await GetIt.I<CategoryRepository>().init();
@@ -122,4 +149,6 @@ Future<void> initAccountingRepositories() async {
   await GetIt.I<PoolRepository>().init();
   await GetIt.I<GameyaRepository>().init();
   await GetIt.I<PersonRepository>().init();
+  await GetIt.I<ReminderRepository>().init();
+  await GetIt.I<StoredItemRepository>().init();
 }

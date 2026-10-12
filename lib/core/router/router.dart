@@ -3,7 +3,7 @@ import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/shared/screen/splashscreen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:mo7spa/features/accounting/shared/presentation/screens/accounting_dashboard_screen.dart';
+import 'package:mo7spa/core/shell/home_shell.dart';
 
 import 'package:mo7spa/features/accounting/pools/presentation/blocs/pools_bloc.dart';
 import 'package:mo7spa/features/accounting/loans/presentation/screens/loans_screen.dart';
@@ -36,7 +36,7 @@ class RouteGenerator {
               providers: [BlocProvider(create: (_) => locator<PoolsBloc>())],
               child: Builder(
                 builder: (context) {
-                  return AccountingDashboardScreen();
+                  return const HomeShell();
                 },
               ),
             );

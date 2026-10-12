@@ -59,14 +59,8 @@ class DefaultsSectionHeaderWithAdd extends StatelessWidget {
 BoxDecoration defaultsCardDecoration() {
   return BoxDecoration(
     color: appColors.cardBackground,
-    borderRadius: BorderRadius.circular(16),
-    boxShadow: [
-      BoxShadow(
-        color: appColors.shadow.withOpacity(0.06),
-        blurRadius: 10,
-        offset: const Offset(0, 2),
-      ),
-    ],
+    borderRadius: BorderRadius.circular(20),
+    border: Border.all(color: appColors.border),
   );
 }
 

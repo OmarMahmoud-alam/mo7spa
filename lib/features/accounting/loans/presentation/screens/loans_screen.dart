@@ -134,13 +134,7 @@ class _LoansScreenState extends State<LoansScreen>
                   decoration: BoxDecoration(
                     color: appColors.cardBackground,
                     borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: appColors.shadow.withOpacity(0.1),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    border: Border.all(color: appColors.border),
                   ),
                   child: Icon(
                     Icons.arrow_back_ios_new_rounded,
@@ -184,13 +178,7 @@ class _LoansScreenState extends State<LoansScreen>
             decoration: BoxDecoration(
               color: appColors.cardBackground,
               borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: appColors.shadow.withOpacity(0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(color: appColors.border),
             ),
             child: TabBar(
               controller: _tabController,

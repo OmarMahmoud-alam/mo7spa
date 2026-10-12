@@ -278,47 +278,26 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
       elevation: 0,
       backgroundColor: Colors.transparent,
       title: Text(
-        "جميع المعاملات",
+        "المعاملات",
         style: TextStyles.font18BlackBold.copyWith(
           color: appColors.textPrimary,
         ),
       ),
       centerTitle: true,
-      leading: Container(
-        margin: const EdgeInsets.only(right: 8),
-        decoration: BoxDecoration(
-          color: appColors.cardBackground,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: appColors.shadow.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 18,
-            color: appColors.textPrimary,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
+      automaticallyImplyLeading: false,
+      leading: Navigator.canPop(context)
+          ? IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+              onPressed: () => Navigator.pop(context),
+            )
+          : null,
       actions: [
         Container(
           margin: const EdgeInsets.only(left: 8),
           decoration: BoxDecoration(
             color: appColors.cardBackground,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: appColors.shadow.withOpacity(0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            border: Border.all(color: appColors.border),
           ),
           child: IconButton(
             icon: Icon(

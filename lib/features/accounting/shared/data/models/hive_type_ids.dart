@@ -8,4 +8,6 @@ class AccountingHiveTypes {
   static const int gameya = 7;
   static const int transactionSplit = 8;
   static const int person = 9;
+  static const int reminder = 10;
+  static const int storedItem = 11;
 }

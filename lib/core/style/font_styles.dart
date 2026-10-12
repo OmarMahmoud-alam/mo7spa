@@ -24,30 +24,25 @@ class FontWeights {
 class TextStyles {
   TextStyles._();
 
-  // Cached TextStyles
-  static TextStyle? _cachedFont14BlackBold;
-  static TextStyle? _cachedFont14BlackMedium;
-  static TextStyle? _cachedFont14BlackRegular;
-  static TextStyle? _cachedFont16BlackBold;
-  static TextStyle? _cachedFont16BlackSemiBold;
-  static TextStyle? _cachedFont12BlackLight;
-  static TextStyle? _cachedFont12BlackBold;
-  static TextStyle? _cachedFont16BlackRegular;
-  static TextStyle? _cachedFont16PrimaryRegularUnderlined;
-  static TextStyle? _cachedFont18BlackExtraBold;
-  static TextStyle? _cachedFont18BlackRegular;
-  static TextStyle? _cachedFont18BlackBold;
-  static TextStyle? _cachedFont22BlackBlack;
-
-  static TextStyle get font14BlackBold {
-    _cachedFont14BlackBold ??= const TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeights.bold,
-      color: Colors.black,
+  /// Base style in the current theme's primary text color. Built on each call
+  /// so it follows light/dark switches.
+  static TextStyle _base(
+    double size,
+    FontWeight weight, {
+    TextDecoration? decoration,
+    double? decorationThickness,
+  }) {
+    return TextStyle(
+      fontSize: size,
+      fontWeight: weight,
+      color: appColors.textPrimary,
       fontFamily: AppFonts.defaultFont,
+      decoration: decoration,
+      decorationThickness: decorationThickness,
     );
-    return _cachedFont14BlackBold!;
   }
+
+  static TextStyle get font14BlackBold => _base(14, FontWeights.bold);
 
   static TextStyle get titleB16 {
     return TextStyle(
@@ -81,7 +76,7 @@ class TextStyles {
 
   static TextStyle get buttonB {
     return TextStyle(
-      color: appColors.neutral0,
+      color: appColors.white,
       fontSize: 16,
       fontFamily: 'Tajawal',
       fontWeight: FontWeight.w700,
@@ -89,154 +84,24 @@ class TextStyles {
     );
   }
 
-  static TextStyle get font14BlackMedium {
-    _cachedFont14BlackMedium ??= const TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeights.medium,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont14BlackMedium!;
-  }
-
-  static TextStyle get font14BlackRegular {
-    _cachedFont14BlackRegular ??= const TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeights.regular,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont14BlackRegular!;
-  }
-
-  static TextStyle get font16BlackBold {
-    _cachedFont16BlackBold ??= const TextStyle(
-      fontSize: 16,
-      fontWeight: FontWeights.bold,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont16BlackBold!;
-  }
-
-  static TextStyle get font16BlackSemiBold {
-    _cachedFont16BlackSemiBold ??= const TextStyle(
-      fontSize: 16,
-      fontWeight: FontWeights.semiBold,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont16BlackSemiBold!;
-  }
-
-  static TextStyle get font12BlackLight {
-    _cachedFont12BlackLight ??= const TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeights.light,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont12BlackLight!;
-  }
-
-  static TextStyle get font12BlackBold {
-    _cachedFont12BlackBold ??= const TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeights.bold,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont12BlackBold!;
-  }
-
-  static TextStyle get font16BlackRegular {
-    _cachedFont16BlackRegular ??= const TextStyle(
-      fontSize: 16,
-      fontWeight: FontWeights.regular,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont16BlackRegular!;
-  }
-
-  static TextStyle get font16PrimaryRegularUnderlined {
-    _cachedFont16PrimaryRegularUnderlined ??= const TextStyle(
-      fontSize: 16,
-      fontWeight: FontWeights.regular,
-      color: Colors.black,
-      decoration: TextDecoration.underline,
-      decorationThickness: 3,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont16PrimaryRegularUnderlined!;
-  }
-
-  static TextStyle get font18BlackExtraBold {
-    _cachedFont18BlackExtraBold ??= const TextStyle(
-      fontSize: 18,
-      fontWeight: FontWeights.extraBold,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont18BlackExtraBold!;
-  }
-
-  static TextStyle get font18BlackRegular {
-    _cachedFont18BlackRegular ??= const TextStyle(
-      fontSize: 18,
-      fontWeight: FontWeights.regular,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont18BlackRegular!;
-  }
-
-  static TextStyle get font18BlackBold {
-    _cachedFont18BlackBold ??= const TextStyle(
-      fontSize: 18,
-      fontWeight: FontWeights.bold,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont18BlackBold!;
-  }
-
-  static TextStyle get font20blackSemiBold {
-    _cachedFont22BlackBlack ??= const TextStyle(
-      fontSize: 20, // Fixed incorrect size from 18  to 22
-      fontWeight: FontWeights.semiBold,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont22BlackBlack!;
-  }
-
-  static TextStyle get font22BlackBlack {
-    _cachedFont22BlackBlack ??= const TextStyle(
-      fontSize: 22, // Fixed incorrect size from 18  to 22
-      fontWeight: FontWeights.black,
-      color: Colors.black,
-      fontFamily: AppFonts.defaultFont,
-    );
-    return _cachedFont22BlackBlack!;
-  }
-
-  /// Refresh cached styles when theme changes
-  static void refresh() {
-    _cachedFont14BlackBold = null;
-    _cachedFont14BlackMedium = null;
-    _cachedFont14BlackRegular = null;
-    _cachedFont16BlackBold = null;
-    _cachedFont16BlackSemiBold = null;
-    _cachedFont12BlackLight = null;
-    _cachedFont12BlackBold = null;
-    _cachedFont16BlackRegular = null;
-    _cachedFont16PrimaryRegularUnderlined = null;
-    _cachedFont18BlackExtraBold = null;
-    _cachedFont18BlackRegular = null;
-    _cachedFont18BlackBold = null;
-    _cachedFont22BlackBlack = null;
-  }
+  static TextStyle get font14BlackMedium => _base(14, FontWeights.medium);
+  static TextStyle get font14BlackRegular => _base(14, FontWeights.regular);
+  static TextStyle get font16BlackBold => _base(16, FontWeights.bold);
+  static TextStyle get font16BlackSemiBold => _base(16, FontWeights.semiBold);
+  static TextStyle get font12BlackLight => _base(12, FontWeights.light);
+  static TextStyle get font12BlackBold => _base(12, FontWeights.bold);
+  static TextStyle get font16BlackRegular => _base(16, FontWeights.regular);
+  static TextStyle get font16PrimaryRegularUnderlined => _base(
+    16,
+    FontWeights.regular,
+    decoration: TextDecoration.underline,
+    decorationThickness: 3,
+  );
+  static TextStyle get font18BlackExtraBold => _base(18, FontWeights.extraBold);
+  static TextStyle get font18BlackRegular => _base(18, FontWeights.regular);
+  static TextStyle get font18BlackBold => _base(18, FontWeights.bold);
+  static TextStyle get font20blackSemiBold => _base(20, FontWeights.semiBold);
+  static TextStyle get font22BlackBlack => _base(22, FontWeights.black);
 }
 
 class FontSize {

@@ -252,13 +252,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       decoration: BoxDecoration(
         color: appColors.cardBackground,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: appColors.border),
       ),
       child: IconButton(
         icon: Icon(icon, color: appColors.textPrimary, size: iconSize),

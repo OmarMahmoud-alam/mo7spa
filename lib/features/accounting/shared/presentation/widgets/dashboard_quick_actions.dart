@@ -1,95 +1,67 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mo7spa/core/router/app_navigator.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
-import 'package:mo7spa/core/utils/locator.dart';
-import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
-import 'package:mo7spa/features/accounting/gameya/presentation/blocs/gameya_bloc.dart';
-import 'package:mo7spa/features/accounting/gameya/presentation/screens/gameya_screen.dart';
-import 'package:mo7spa/features/accounting/loans/presentation/screens/loans_screen.dart';
+import 'package:mo7spa/core/widgets/ui/app_ui.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/widgets/dashboard_quick_action_button.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
-import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 
 class DashboardQuickActions extends StatelessWidget {
   const DashboardQuickActions({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: appColors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: appColors.shadow.withOpacity(0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+    final actions = <DashboardQuickActionButton>[
+      DashboardQuickActionButton(
+        "صرف",
+        Icons.arrow_upward_rounded,
+        appColors.error,
+        onTap: () => AppNavigator.transactionForm(context, TransactionType.pay),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          DashboardQuickActionButton(
-            "القروض",
-            Icons.account_balance_outlined,
-            appColors.orange,
-            TransactionType.getLoan,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const LoansScreen()),
-              );
-            },
-          ),
-          DashboardQuickActionButton(
-            "صرف",
-            Icons.arrow_upward_rounded,
-            appColors.error,
-            TransactionType.pay,
-          ),
-          DashboardQuickActionButton(
-            "إيراد",
-            Icons.arrow_downward_rounded,
-            appColors.success,
-            TransactionType.gain,
-          ),
-          DashboardQuickActionButton(
-            "تحويل",
-            Icons.swap_horiz_rounded,
-            appColors.blue,
-            TransactionType.accountTransfer,
-          ),
-          DashboardQuickActionButton(
-            "الجمعيات",
-            Icons.groups_rounded,
-            appColors.purple,
-            TransactionType.gameyaPayment,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => MultiBlocProvider(
-                    providers: [
-                      BlocProvider(
-                        create: (_) =>
-                            locator<GameyaBloc>()..add(LoadGameyas()),
-                      ),
-                      BlocProvider.value(value: context.read<AccountsBloc>()),
-                    ],
-                    child: const GameyaScreen(),
-                  ),
-                ),
-              ).then((value) {
-                if (context.mounted) {
-                  context.read<AccountsBloc>().add(LoadAccounts());
-                  context.read<TransactionsBloc>().add(LoadTransactions());
-                }
-              });
-            },
-          ),
-        ],
+      DashboardQuickActionButton(
+        "إيراد",
+        Icons.arrow_downward_rounded,
+        appColors.success,
+        onTap: () =>
+            AppNavigator.transactionForm(context, TransactionType.gain),
+      ),
+      DashboardQuickActionButton(
+        "تحويل",
+        Icons.swap_horiz_rounded,
+        appColors.blue,
+        onTap: () => AppNavigator.transactionForm(
+          context,
+          TransactionType.accountTransfer,
+        ),
+      ),
+      DashboardQuickActionButton(
+        "القروض",
+        Icons.handshake_outlined,
+        appColors.orange,
+        onTap: () => AppNavigator.loans(context),
+      ),
+      DashboardQuickActionButton(
+        "الجمعيات",
+        Icons.groups_rounded,
+        appColors.purple,
+        onTap: () => AppNavigator.gameya(context),
+      ),
+      DashboardQuickActionButton(
+        "التحليلات",
+        Icons.insights_rounded,
+        appColors.primary,
+        onTap: () => AppNavigator.analysis(context),
+      ),
+    ];
+
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      child: GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 4,
+        childAspectRatio: 1.4,
+        children: actions,
       ),
     );
   }

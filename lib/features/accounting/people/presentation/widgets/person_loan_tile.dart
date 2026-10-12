@@ -55,13 +55,6 @@ class PersonLoanTile extends StatelessWidget {
                 color: selected ? color : Colors.transparent,
                 width: 2,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: appColors.shadow.withOpacity(0.06),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
             child: Column(
               children: [

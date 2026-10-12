@@ -4,6 +4,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
+import 'package:mo7spa/core/utils/arabic_text.dart';
 import 'voice_transaction_result.dart';
 
 /// Status of the voice input session.
@@ -266,33 +267,10 @@ class VoiceTransactionService {
     return bestMatch;
   }
 
-  /// Normalizes Arabic text by removing diacritics and normalizing
-  /// alef/yaa/taa-marbuta variants.
-  String _normalizeArabic(String text) {
-    return text
-        // Remove tashkeel (diacritics)
-        .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
-        // Normalize alef variants
-        .replaceAll('إ', 'ا')
-        .replaceAll('أ', 'ا')
-        .replaceAll('آ', 'ا')
-        .replaceAll('ٱ', 'ا')
-        // Normalize taa marbuta
-        .replaceAll('ة', 'ه')
-        // Normalize yaa
-        .replaceAll('ى', 'ي')
-        .toLowerCase();
-  }
+  String _normalizeArabic(String text) => ArabicText.normalize(text);
 
-  /// Converts Arabic-Indic numerals (٠١٢٣٤٥٦٧٨٩) to Western (0123456789).
-  String _arabicToWesternNumerals(String input) {
-    const arabicNumerals = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-    var result = input;
-    for (int i = 0; i < arabicNumerals.length; i++) {
-      result = result.replaceAll(arabicNumerals[i], '$i');
-    }
-    return result;
-  }
+  String _arabicToWesternNumerals(String input) =>
+      ArabicText.westernDigits(input);
 
   /// Disposes the speech engine.
   void dispose() {

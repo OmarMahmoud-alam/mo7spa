@@ -27,13 +27,7 @@ class QuickAddHeader extends StatelessWidget {
             decoration: BoxDecoration(
               color: appColors.cardBackground,
               borderRadius: BorderRadius.circular(10),
-              boxShadow: [
-                BoxShadow(
-                  color: appColors.shadow.withOpacity(0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(color: appColors.border),
             ),
             child: Icon(
               Icons.close_rounded,

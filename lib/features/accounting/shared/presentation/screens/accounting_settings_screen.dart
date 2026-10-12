@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
-import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/core/router/app_navigator.dart';
+import 'package:mo7spa/features/accounting/shared/presentation/widgets/theme_mode_selector.dart';
 import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_bloc.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
@@ -23,37 +24,14 @@ class AccountingSettingsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: appColors.scaffoldBackground,
       appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        title: Text(
-          "إعدادات المحاسبة",
-          style: TextStyles.font18BlackBold.copyWith(
-            color: appColors.textPrimary,
-          ),
-        ),
-        centerTitle: true,
-        leading: IconButton(
-          icon: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: appColors.cardBackground,
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: [
-                BoxShadow(
-                  color: appColors.shadow.withOpacity(0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 18,
-              color: appColors.textPrimary,
-            ),
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
+        automaticallyImplyLeading: false,
+        title: const Text("المزيد"),
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -61,6 +39,54 @@ class AccountingSettingsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Sections
+            const DefaultsSectionHeader("الأقسام"),
+            const SizedBox(height: 12),
+            DefaultsSettingsCard(
+              children: [
+                SettingsNavTile(
+                  icon: Icons.people_alt_outlined,
+                  iconColor: appColors.blue,
+                  title: "الأشخاص",
+                  subtitle: "العيلة والأصحاب، القروض والتذكيرات الخاصة بكل حد",
+                  onTap: () => AppNavigator.people(context),
+                ),
+                const DefaultsDivider(),
+                SettingsNavTile(
+                  icon: Icons.account_balance_outlined,
+                  iconColor: appColors.orange,
+                  title: "القروض",
+                  subtitle: "اللي ليك واللي عليك",
+                  onTap: () => AppNavigator.loans(context),
+                ),
+                const DefaultsDivider(),
+                SettingsNavTile(
+                  icon: Icons.groups_rounded,
+                  iconColor: appColors.purple,
+                  title: "الجمعيات",
+                  subtitle: "متابعة الأقساط والقبض",
+                  onTap: () => AppNavigator.gameya(context),
+                ),
+                const DefaultsDivider(),
+                SettingsNavTile(
+                  icon: Icons.insights_rounded,
+                  iconColor: appColors.primary,
+                  title: "التحليلات",
+                  subtitle: "مصروفاتك ودخلك بالرسوم",
+                  onTap: () => AppNavigator.analysis(context),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 24),
+
+            // Appearance
+            const DefaultsSectionHeader("المظهر"),
+            const SizedBox(height: 12),
+            const DefaultsSettingsCard(children: [ThemeModeSelector()]),
+
+            const SizedBox(height: 24),
+
             // General Section
             const DefaultsSectionHeader("الإعدادات العامة"),
             const SizedBox(height: 12),
@@ -176,6 +202,7 @@ class AccountingSettingsScreen extends StatelessWidget {
             const DefaultsSectionHeader("الأمان"),
             const SizedBox(height: 12),
             const DefaultsSettingsCard(children: [AppLockTile()]),
+            const SizedBox(height: 32),
           ],
         ),
       ),

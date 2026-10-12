@@ -96,7 +96,10 @@ class HiveStorageService implements StorageService {
 
   @override
   Future<ThemeModeEnum> getTheme() async {
-    return _themeDataBox.get('theme_mode') ?? ThemeModeEnum.system;
+    final stored = _themeDataBox.get('theme_mode');
+    return stored is String
+        ? ThemeModeEnum.fromString(stored)
+        : ThemeModeEnum.system;
   }
 
   @override
