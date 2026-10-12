@@ -32,6 +32,11 @@ class TransactionRepository implements BaseHiveRepository<TransactionModel> {
     await _box.delete(id);
   }
 
+  Future<void> deleteAll(Iterable<String> ids) => _box.deleteAll(ids);
+
+  /// Rewrites the file without deleted entries so the space is freed.
+  Future<void> compact() => _box.compact();
+
   List<TransactionModel> getTransactionsForAccount(String accountId) {
     return _box.values
         .where(

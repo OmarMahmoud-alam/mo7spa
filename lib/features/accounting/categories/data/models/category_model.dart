@@ -74,7 +74,9 @@ class CategoryModel extends Equatable {
       color: json['color'] as int,
       iconPoint: IconData(
         json['iconPoint'] as int,
-        fontFamily: 'MaterialIcons',
+        // Backups before custom icons only had Material icons.
+        fontFamily: json['iconFamily'] as String? ?? 'MaterialIcons',
+        fontPackage: json['iconPackage'] as String?,
       ),
       isActive: json['isActive'] as bool? ?? true,
       subCategories:
@@ -91,6 +93,8 @@ class CategoryModel extends Equatable {
       'name': name,
       'color': color,
       'iconPoint': iconPoint.codePoint,
+      'iconFamily': iconPoint.fontFamily,
+      'iconPackage': iconPoint.fontPackage,
       'isActive': isActive,
       'subCategories': subCategories.map((e) => e.toJson()).toList(),
     };

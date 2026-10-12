@@ -21,7 +21,7 @@ class AnalysisBloc extends Bloc<AnalysisEvent, AnalysisState> {
   final AnalysisCalculator _calculator = const AnalysisCalculator();
 
   // Current filter state
-  DateTime _startDate = DateTime.now().subtract(const Duration(days: 30));
+  DateTime _startDate = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime _endDate = DateTime.now();
   String? _categoryId;
   String? _accountId;
@@ -119,16 +119,21 @@ class AnalysisBloc extends Bloc<AnalysisEvent, AnalysisState> {
       transactionType: _transactionType,
     );
 
-    final (totalIncome, totalExpense) = _calculator.totals(transactions);
+    final (totalIncome, totalExpense) = _calculator.totals(
+      transactions,
+      accountId: _accountId,
+    );
 
     final categoryBreakdown = _calculator.categoryBreakdown(
       transactions,
       _categoryRepo.getAll(),
+      accountId: _accountId,
     );
     final (avgDaily, highestDay, highestAmount) = _calculator.spendingStats(
       transactions,
       _startDate,
       _endDate,
+      accountId: _accountId,
     );
 
     return AnalysisLoaded(
@@ -142,7 +147,12 @@ class AnalysisBloc extends Bloc<AnalysisEvent, AnalysisState> {
       netBalance: totalIncome - totalExpense,
       transactionCount: transactions.length,
       categoryBreakdown: categoryBreakdown,
-      dailyTrend: _calculator.dailyTrend(transactions, _startDate, _endDate),
+      dailyTrend: _calculator.trend(
+        transactions,
+        _startDate,
+        _endDate,
+        accountId: _accountId,
+      ),
       accountBalances: _calculator.accountBalances(
         _accountRepo.getAll(),
         _accountingService.getAccountBalance,

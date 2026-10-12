@@ -35,32 +35,47 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     _loadAnalysis();
   }
 
+  static DateTime _endOfDay(DateTime d) =>
+      DateTime(d.year, d.month, d.day, 23, 59, 59, 999);
+
+  /// Calendar periods (same meaning as the home screen's "صرف أكتوبر"):
+  /// today, this week (from Saturday), this month, this year, or the picked
+  /// range including its whole last day.
   void _loadAnalysis() {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     DateTime startDate;
-    DateTime endDate = now;
+    DateTime endDate = _endOfDay(now);
 
     if (_selectedDateFilter == 4 &&
         _customStartDate != null &&
         _customEndDate != null) {
-      startDate = _customStartDate!;
-      endDate = _customEndDate!;
+      startDate = DateTime(
+        _customStartDate!.year,
+        _customStartDate!.month,
+        _customStartDate!.day,
+      );
+      endDate = _endOfDay(_customEndDate!);
     } else {
       switch (_selectedDateFilter) {
         case 0: // Today
-          startDate = DateTime(now.year, now.month, now.day);
+          startDate = today;
           break;
-        case 1: // Week
-          startDate = now.subtract(const Duration(days: 7));
+        case 1: // This week, starting Saturday
+          startDate = DateTime(
+            today.year,
+            today.month,
+            today.day - (today.weekday + 1) % 7,
+          );
           break;
-        case 2: // Month
-          startDate = DateTime(now.year, now.month - 1, now.day);
+        case 2: // This month
+          startDate = DateTime(now.year, now.month);
           break;
-        case 3: // Year
-          startDate = DateTime(now.year - 1, now.month, now.day);
+        case 3: // This year
+          startDate = DateTime(now.year);
           break;
         default:
-          startDate = now.subtract(const Duration(days: 30));
+          startDate = DateTime(now.year, now.month);
       }
     }
 

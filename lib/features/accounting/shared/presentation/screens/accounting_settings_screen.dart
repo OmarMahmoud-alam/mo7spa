@@ -12,6 +12,7 @@ import 'package:mo7spa/features/accounting/pools/presentation/screens/pools_scre
 import 'package:mo7spa/features/accounting/shared/presentation/screens/accounting_defaults_screen.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/screens/widget_categories_screen.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/screens/backup_screen.dart';
+import 'package:mo7spa/features/accounting/shared/presentation/screens/data_cleanup_screen.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/widgets/app_lock_tile.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/widgets/defaults_common_widgets.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/widgets/settings_nav_tile.dart';
@@ -179,7 +180,7 @@ class AccountingSettingsScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // Backup Section
-            const DefaultsSectionHeader("النسخ الاحتياطي"),
+            const DefaultsSectionHeader("البيانات والتخزين"),
             const SizedBox(height: 12),
             DefaultsSettingsCard(
               children: [
@@ -191,6 +192,20 @@ class AccountingSettingsScreen extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const BackupScreen()),
+                  ),
+                ),
+                const DefaultsDivider(),
+                SettingsNavTile(
+                  icon: Icons.cleaning_services_outlined,
+                  iconColor: appColors.orange,
+                  title: "تنظيف البيانات",
+                  subtitle:
+                      "مسح المعاملات القديمة والملفات المؤقتة لتوفير المساحة",
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DataCleanupScreen(),
+                    ),
                   ),
                 ),
               ],

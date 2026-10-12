@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mo7spa/core/router/app_navigator.dart';
+import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/app_theme_data.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/core/widgets/ui/amount_text.dart';
@@ -10,7 +12,8 @@ import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 
-/// Hero card: total balance plus this month's income and spending.
+/// Hero: total balance on a plain surface, with this month's money in vs out
+/// as one proportional bar underneath.
 class DashboardTotalBalanceCard extends StatelessWidget {
   const DashboardTotalBalanceCard({super.key});
 
@@ -20,8 +23,6 @@ class DashboardTotalBalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accounts = context.watch<AccountsBloc>().state;
-    final txState = context.watch<TransactionsBloc>().state;
-
     var total = 0;
     var accountsCount = 0;
     if (accounts is AccountsLoaded) {
@@ -29,178 +30,91 @@ class DashboardTotalBalanceCard extends StatelessWidget {
       accountsCount = accounts.balances.length;
     }
 
+    final txs = context.watch<TransactionsBloc>().state;
     final now = DateTime.now();
     var income = 0;
     var expense = 0;
-    if (txState is TransactionsLoaded) {
-      for (final t in txState.transactions) {
+    if (txs is TransactionsLoaded) {
+      for (final t in txs.transactions) {
         if (t.date.year != now.year || t.date.month != now.month) continue;
         if (_income.contains(t.type)) income += t.amount;
         if (_expense.contains(t.type)) expense += t.amount + t.expenseAmount;
       }
     }
     final month = DateFormat('MMMM', 'ar').format(now);
-    final soft = Colors.white.withValues(alpha: 0.72);
 
-    return Material(
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      clipBehavior: Clip.antiAlias,
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: brandGradient,
-            begin: AlignmentDirectional.topStart,
-            end: AlignmentDirectional.bottomEnd,
-          ),
-        ),
-        child: InkWell(
-          onTap: () => AppNavigator.accounts(context),
-          child: Stack(
+    return AppCard(
+      radius: AppRadius.xl,
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              const PositionedDirectional(
-                end: -50,
-                top: -60,
-                child: _Ring(size: 180),
+              Text(
+                "إجمالي الرصيد",
+                style: TextStyles.font14BlackMedium.copyWith(
+                  color: appColors.textSecondary,
+                ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          "إجمالي الرصيد",
-                          style: TextStyles.font14BlackMedium.copyWith(
-                            color: soft,
-                          ),
-                        ),
-                        const Spacer(),
-                        _Pill(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.account_balance_wallet_outlined,
-                                size: 14,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                accountsCount == 0
-                                    ? "الحسابات"
-                                    : "$accountsCount حسابات",
-                                style: TextStyles.font12BlackBold.copyWith(
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const Icon(
-                                Icons.chevron_left_rounded,
-                                size: 16,
-                                color: Colors.white,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: AmountText(
-                        total,
-                        sign: total < 0 ? '-' : '',
-                        size: 38,
-                        color: Colors.white,
-                        currencyColor: soft,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _MonthStat(
-                            icon: Icons.south_west_rounded,
-                            label: "دخل $month",
-                            amount: income,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _MonthStat(
-                            icon: Icons.north_east_rounded,
-                            label: "صرف $month",
-                            amount: expense,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => AppNavigator.accounts(context),
+                style: TextButton.styleFrom(
+                  foregroundColor: appColors.primary,
+                  minimumSize: const Size(44, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(LucideIcons.chevronLeft, size: 16),
+                label: Text(
+                  accountsCount == 0 ? "الحسابات" : "$accountsCount حسابات",
+                  style: TextStyles.font12BlackBold.copyWith(
+                    color: appColors.primary,
+                  ),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MonthStat extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final int amount;
-
-  const _MonthStat({
-    required this.icon,
-    required this.label,
-    required this.amount,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              shape: BoxShape.circle,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: AmountText(
+              total,
+              sign: total < 0 ? '-' : '',
+              size: 40,
+              color: total < 0 ? appColors.error : appColors.textPrimary,
+              currencyColor: appColors.textSecondary,
             ),
-            child: Icon(icon, size: 16, color: Colors.white),
           ),
-          const SizedBox(width: 8),
-          Expanded(
+          const SizedBox(height: 18),
+          InkWell(
+            onTap: () => AppNavigator.analysis(context),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyles.font12BlackLight.copyWith(
-                    color: Colors.white.withValues(alpha: 0.75),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: AmountText(
-                    amount,
-                    size: 15,
-                    color: Colors.white,
-                    currencyColor: Colors.white.withValues(alpha: 0.7),
-                  ),
+                _FlowBar(income: income, expense: expense),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _FlowFigure(
+                        label: "دخل $month",
+                        amount: income,
+                        color: appColors.success,
+                        icon: LucideIcons.arrowDownLeft,
+                      ),
+                    ),
+                    Expanded(
+                      child: _FlowFigure(
+                        label: "صرف $month",
+                        amount: expense,
+                        color: appColors.error,
+                        icon: LucideIcons.arrowUpRight,
+                        end: true,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -211,39 +125,92 @@ class _MonthStat extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  final Widget child;
-  const _Pill({required this.child});
+/// Income vs spending as two segments of one track.
+class _FlowBar extends StatelessWidget {
+  final int income;
+  final int expense;
+  const _FlowBar({required this.income, required this.expense});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(10, 5, 6, 5),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
+    final empty = income == 0 && expense == 0;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox(
+        width: double.infinity,
+        height: 8,
+        child: empty
+            ? ColoredBox(color: appColors.border)
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (income > 0)
+                    Expanded(
+                      flex: income,
+                      child: ColoredBox(color: appColors.success),
+                    ),
+                  if (income > 0 && expense > 0) const SizedBox(width: 3),
+                  if (expense > 0)
+                    Expanded(
+                      flex: expense,
+                      child: ColoredBox(color: appColors.error),
+                    ),
+                ],
+              ),
       ),
-      child: child,
     );
   }
 }
 
-class _Ring extends StatelessWidget {
-  final double size;
-  const _Ring({required this.size});
+class _FlowFigure extends StatelessWidget {
+  final String label;
+  final int amount;
+  final Color color;
+  final IconData icon;
+  final bool end;
+
+  const _FlowFigure({
+    required this.label,
+    required this.amount,
+    required this.color,
+    required this.icon,
+    this.end = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.06),
-          width: 26,
+    return Column(
+      crossAxisAlignment: end
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 13, color: color),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyles.font12BlackLight.copyWith(
+                color: appColors.textSecondary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ),
-      ),
+        const SizedBox(height: 4),
+        FittedBox(fit: BoxFit.scaleDown, child: AmountText(amount, size: 17)),
+      ],
     );
   }
 }

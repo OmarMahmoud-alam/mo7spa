@@ -65,9 +65,11 @@ class _AccountingDashboardScreenState extends State<AccountingDashboardScreen> {
             ),
             const SizedBox(height: 18),
             const DashboardTotalBalanceCard(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            const DashboardMoneyActions(),
+            const SizedBox(height: 20),
             const DashboardQuickActions(),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             const DashboardUpcomingReminders(),
             SectionHeader(
               "آخر المعاملات",

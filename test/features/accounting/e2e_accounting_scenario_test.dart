@@ -1106,14 +1106,13 @@ void main() {
         customEnd: DateTime(2025, 3, 31),
       );
       final (income, expense) = calc.totals(march);
-      // income  = gains 530000 + getLoan 80000 + collect 50000
-      //           + gameyaIncome 1200000                      = 1860000
-      //           (pool->account 40000 is NOT income)
-      // expense = pay (293154 incl. fees; t_sp1 split fee 400 NOT counted)
-      //           + giveLoan 30100 + repay 30000 + gameya 200000 = 553254
-      //           (account->pool 150200 is NOT expense)
-      expect(income, 1860000);
-      expect(expense, 553254);
+      // income  = gains 530000 + gameyaIncome 1200000          = 1730000
+      //           (loans and pool->account 40000 are NOT income)
+      // expense = pay 293154 incl. fees + t_sp1 split fee 400
+      //           + gameya 200000                               = 493554
+      //           (loans and account->pool 150200 are NOT expense)
+      expect(income, 1730000);
+      expect(expense, 493554);
     });
 
     test(
@@ -1127,10 +1126,10 @@ void main() {
         final a = s as AnalysisLoaded;
         expect(a.transactionCount, 25);
         // Same totals as the screen summary cards (test 11): fees and gameya
-        // are counted, pool transfers are not.
-        expect(a.totalIncome, 1860000);
-        expect(a.totalExpense, 553254);
-        expect(a.netBalance, 1306746);
+        // are counted, loans and pool transfers are not.
+        expect(a.totalIncome, 1730000);
+        expect(a.totalExpense, 493554);
+        expect(a.netBalance, 1236446);
         final screenTotals = const AnalysisCalculator().totals(
           _screenFilter(
             txRepo().getAll(),
@@ -1142,13 +1141,24 @@ void main() {
 
         // Breakdown includes fees: transport 150000 + 500,
         // food 5000 + 25000 + (12345 + 309) = 42654, suppliers 100000.
+        // Expenses without a category (loans, gameya, ...) are their own
+        // "بدون تصنيف" slice so the slices add up to the total.
         expect(
           a.categoryBreakdown
               .map((c) => (c.categoryId, c.totalAmount))
               .toList(),
-          [(_catTransport, 150500), (_catSuppliers, 100000), (_catFood, 42654)],
+          [
+            (AnalysisCalculator.uncategorizedId, 200000), // gameya
+            (_catTransport, 150500),
+            (_catSuppliers, 100400), // t_sp1 incl. its split fee
+            (_catFood, 42654),
+          ],
         );
-        expect(a.averageDailySpending, 17846); // 553254 ~/ 31
+        expect(
+          a.categoryBreakdown.fold<int>(0, (s, c) => s + c.totalAmount),
+          a.totalExpense,
+        );
+        expect(a.averageDailySpending, 15921); // 493554 ~/ 31
         expect(a.highestSpendingDay, DateTime(2025, 3, 7));
         expect(a.highestSpendingAmount, 150500);
 
@@ -1183,10 +1193,11 @@ void main() {
         final byCash = s as AnalysisLoaded;
         // d2, d5, sp1 (split), pl1, rc1, gameya payment of the 24th.
         expect(byCash.transactionCount, 6);
-        expect(byCash.totalIncome, 20000); // t_rc1
-        // 25000 + (12345 + 309) + 100000 (t_sp1) + 100000 (gameya) = 237654
-        expect(byCash.totalExpense, 237654);
-        expect(byCash.netBalance, -217654);
+        expect(byCash.totalIncome, 0); // t_rc1 collects a loan: not income
+        // 25000 + (12345 + 309) + 60000 (cash's share of t_sp1)
+        // + 100000 (gameya) = 197654
+        expect(byCash.totalExpense, 197654);
+        expect(byCash.netBalance, -197654);
 
         s = await _dispatch<AnalysisEvent, AnalysisState>(
           analysisBloc,
@@ -1195,7 +1206,7 @@ void main() {
         );
         final cashPays = s as AnalysisLoaded;
         expect(cashPays.transactionCount, 3); // t_d2, t_d5, t_sp1
-        expect(cashPays.totalExpense, 137654); // 25000 + 12654 + 100000
+        expect(cashPays.totalExpense, 97654); // 25000 + 12654 + 60000
       },
     );
 

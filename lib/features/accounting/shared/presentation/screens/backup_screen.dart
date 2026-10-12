@@ -162,12 +162,13 @@ class _BackupScreenState extends State<BackupScreen> {
   String _kindLabel(String kind) => switch (kind) {
     'auto' => "تلقائية",
     'pre-restore' => "قبل الاستعادة",
+    'pre-cleanup' => "قبل التنظيف",
     _ => "يدوية",
   };
 
   Color _kindColor(String kind) => switch (kind) {
     'auto' => appColors.primary,
-    'pre-restore' => appColors.orange,
+    'pre-restore' || 'pre-cleanup' => appColors.orange,
     _ => appColors.blue,
   };
 

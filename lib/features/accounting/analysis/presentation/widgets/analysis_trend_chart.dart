@@ -80,10 +80,10 @@ class _TrendLineChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Sample data for better visualization (take every nth point if too many)
-    final sampledData = data.length > 30
-        ? List.generate(30, (i) => data[(i * data.length / 30).round()])
-        : data;
+    // Points are already summed per day/week/month by the calculator.
+    final sampledData = data;
+    final monthly =
+        data.length > 1 && data[1].date.difference(data[0].date).inDays >= 28;
 
     final maxY = sampledData.fold<double>(0, (max, d) {
       final highest = (d.income > d.expense ? d.income : d.expense) / 100;
@@ -116,7 +116,12 @@ class _TrendLineChart extends StatelessWidget {
                 final index = value.toInt();
                 if (index >= 0 && index < sampledData.length) {
                   return Text(
-                    DateFormat('d/M').format(sampledData[index].date),
+                    monthly
+                        ? DateFormat(
+                            'MMM',
+                            'ar',
+                          ).format(sampledData[index].date)
+                        : DateFormat('d/M').format(sampledData[index].date),
                     style: TextStyle(
                       color: appColors.textSecondary,
                       fontSize: 10,
@@ -171,6 +176,7 @@ class _TrendLineChart extends StatelessWidget {
     return LineChartBarData(
       spots: spots,
       isCurved: true,
+      preventCurveOverShooting: true,
       color: color,
       barWidth: 3,
       isStrokeCapRound: true,

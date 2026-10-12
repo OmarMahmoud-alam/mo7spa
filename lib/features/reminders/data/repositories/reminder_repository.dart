@@ -31,4 +31,9 @@ class ReminderRepository implements BaseHiveRepository<ReminderModel> {
   Future<void> delete(String id) async {
     await _box.delete(id);
   }
+
+  Future<void> deleteAll(Iterable<String> ids) => _box.deleteAll(ids);
+
+  /// Rewrites the file without deleted entries so the space is freed.
+  Future<void> compact() => _box.compact();
 }

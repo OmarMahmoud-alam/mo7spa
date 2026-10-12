@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:mo7spa/features/accounting/shared/data/models/icon_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_split_model.dart';
 import 'package:mo7spa/features/accounting/shared/data/services/backup_service.dart';
+import 'package:mo7spa/features/accounting/shared/data/services/data_cleanup_service.dart';
 import 'accounts/data/repositories/account_repository.dart';
 import 'categories/data/repositories/category_repository.dart';
 import 'pools/data/repositories/pool_repository.dart';
@@ -60,6 +61,15 @@ Future<void> setupAccounting(GetIt locator) async {
       null,
       locator<ReminderRepository>(),
       locator<StoredItemRepository>(),
+    ),
+  );
+
+  locator.registerLazySingleton(
+    () => DataCleanupService(
+      locator<TransactionRepository>(),
+      locator<AccountRepository>(),
+      locator<ReminderRepository>(),
+      locator<BackupService>(),
     ),
   );
 

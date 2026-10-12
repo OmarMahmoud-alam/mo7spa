@@ -58,21 +58,27 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
         59,
       );
     } else {
+      // Calendar periods, same as the analysis screen and the home cards.
+      final today = DateTime(now.year, now.month, now.day);
       switch (_selectedDateFilter) {
-        case 0:
-          startDate = DateTime(now.year, now.month, now.day);
+        case 0: // Today
+          startDate = today;
           break;
-        case 1:
-          startDate = now.subtract(const Duration(days: 7));
+        case 1: // This week, starting Saturday
+          startDate = DateTime(
+            today.year,
+            today.month,
+            today.day - (today.weekday + 1) % 7,
+          );
           break;
-        case 2:
-          startDate = DateTime(now.year, now.month - 1, now.day);
+        case 2: // This month
+          startDate = DateTime(now.year, now.month);
           break;
-        case 3:
-          startDate = DateTime(now.year - 1, now.month, now.day);
+        case 3: // This year
+          startDate = DateTime(now.year);
           break;
         default:
-          startDate = now.subtract(const Duration(days: 30));
+          startDate = DateTime(now.year, now.month);
       }
     }
 

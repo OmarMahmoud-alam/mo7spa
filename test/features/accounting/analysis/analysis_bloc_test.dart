@@ -111,7 +111,7 @@ final _transactions = [
     from: 'a1',
     to: 'a2',
   ),
-  // Expense without a category: counts as expense, not in the pie.
+  // A loan: moves money but is neither income nor spending.
   _tx(
     't6',
     TransactionType.giveLoan,
@@ -188,13 +188,14 @@ void main() {
         expect(s.accountId, isNull);
         expect(s.transactionType, isNull);
 
-        // Totals: transfer counts as neither; t7 is out of range.
+        // Totals: the transfer and the loan (t6) count as neither; t7 is
+        // out of range.
         expect(s.totalIncome, 5000);
-        expect(s.totalExpense, 7500);
-        expect(s.netBalance, -2500);
+        expect(s.totalExpense, 7000);
+        expect(s.netBalance, -2000);
         expect(s.transactionCount, 6);
 
-        // Category breakdown: expenses with a category, sorted desc.
+        // Category breakdown sorted desc (the loan isn't spending).
         expect(s.categoryBreakdown.map((c) => c.categoryId), ['c2', 'c1']);
         expect(s.categoryBreakdown.map((c) => c.totalAmount), [4000, 3000]);
         expect(s.categoryBreakdown[0].name, 'Transport');
@@ -217,7 +218,7 @@ void main() {
           DateTime(2024, 1, 3),
         ]);
         expect(s.dailyTrend.map((d) => d.income), [5000, 0, 0]);
-        expect(s.dailyTrend.map((d) => d.expense), [1000, 4000, 2500]);
+        expect(s.dailyTrend.map((d) => d.expense), [1000, 4000, 2000]);
 
         // Account balances come from AccountingService (ledger), sorted desc.
         expect(s.accountBalances.map((a) => a.accountId), ['a1', 'a2']);
@@ -228,7 +229,7 @@ void main() {
         verify(() => service.getAccountBalance('a2')).called(1);
 
         // Spending stats.
-        expect(s.averageDailySpending, 2500); // 7500 ~/ 3 days
+        expect(s.averageDailySpending, 2333); // 7000 ~/ 3 days
         expect(s.highestSpendingDay, DateTime(2024, 1, 2));
         expect(s.highestSpendingAmount, 4000);
       },
@@ -287,7 +288,8 @@ void main() {
         expect(s.totalIncome, 900);
         expect(s.totalExpense, 1230); // 1000 + 30 + 200
         expect(s.netBalance, -330);
-        expect(s.categoryBreakdown.single.totalAmount, 1030);
+        expect(s.categoryBreakdown.first.totalAmount, 1030);
+        expect(s.categoryBreakdown.last.categoryId, ''); // gameya, no category
         expect(s.dailyTrend.map((d) => d.expense), [1030, 200, 0]);
         expect(s.averageDailySpending, 410); // 1230 ~/ 3
       },
@@ -355,9 +357,9 @@ void main() {
       final r = loadedFor(bloc);
       expect(r.accountId, 'a2');
       expect(bloc.currentAccountId, 'a2');
-      // t3 (from a2), t5 (to a2), t6 (from a2)
+      // t3 (from a2), t5 (to a2), t6 (from a2); only t3 is spending.
       expect(r.transactionCount, 3);
-      expect(r.totalExpense, 4500);
+      expect(r.totalExpense, 4000);
       expect(r.totalIncome, 0);
       // Account balances are not filtered.
       expect(r.accountBalances.length, 2);
