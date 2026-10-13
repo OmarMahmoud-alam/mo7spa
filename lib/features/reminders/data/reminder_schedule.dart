@@ -29,6 +29,8 @@ class ReminderSchedule {
     switch (repeat) {
       case ReminderRepeat.once:
         return null;
+      case ReminderRepeat.daily:
+        return DateTime(d.year, d.month, d.day + 1);
       case ReminderRepeat.weekly:
         return DateTime(d.year, d.month, d.day + 7);
       case ReminderRepeat.monthly:
@@ -56,7 +58,7 @@ class ReminderSchedule {
   /// Records that it was done/paid [now] and moves to the next due date.
   ///
   /// Bills and general reminders advance one period (paying once covers one
-  /// period). Birthdays jump to the next upcoming date. One-off reminders
+  /// period). Birthdays and daily reminders jump to the next upcoming date. One-off reminders
   /// become inactive.
   static ReminderModel markDone(ReminderModel r, DateTime now) {
     final history = [...r.doneHistory, now];
@@ -73,6 +75,12 @@ class ReminderSchedule {
       final today = dateOnly(now);
       while (due.isBefore(today)) {
         due = nextOccurrence(due, r.repeat, anchorDay: r.anchorDay)!;
+      }
+    } else if (r.repeat == ReminderRepeat.daily) {
+      // Missed days don't pile up: done today means next is tomorrow.
+      final today = dateOnly(now);
+      while (!due.isAfter(today)) {
+        due = nextOccurrence(due, r.repeat)!;
       }
     }
     return r.copyWith(doneHistory: history, dueDate: due, clearSnooze: true);

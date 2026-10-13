@@ -4,7 +4,7 @@ import 'package:mo7spa/features/accounting/shared/data/models/hive_type_ids.dart
 
 enum ReminderKind { bill, birthday, general }
 
-enum ReminderRepeat { once, weekly, monthly, yearly }
+enum ReminderRepeat { once, daily, weekly, monthly, yearly }
 
 /// Something to remember for me or for a person (bill, birthday, ...).
 ///

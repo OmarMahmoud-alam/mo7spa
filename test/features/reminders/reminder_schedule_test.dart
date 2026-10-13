@@ -19,6 +19,24 @@ ReminderModel _r({
 
 void main() {
   group('nextOccurrence', () {
+    test('daily adds 1 day across month end', () {
+      expect(
+        ReminderSchedule.nextOccurrence(
+          DateTime(2026, 10, 31),
+          ReminderRepeat.daily,
+        ),
+        DateTime(2026, 11, 1),
+      );
+    });
+
+    test('daily markDone skips missed days to tomorrow', () {
+      final r = ReminderSchedule.markDone(
+        _r(repeat: ReminderRepeat.daily, due: DateTime(2026, 10, 9)),
+        DateTime(2026, 10, 12, 15),
+      );
+      expect(r.dueDate, DateTime(2026, 10, 13));
+    });
+
     test('weekly adds 7 days', () {
       expect(
         ReminderSchedule.nextOccurrence(

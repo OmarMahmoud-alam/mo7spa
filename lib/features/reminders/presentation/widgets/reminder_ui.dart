@@ -67,6 +67,7 @@ extension ReminderKindUi on ReminderKind {
 extension ReminderRepeatUi on ReminderRepeat {
   String get label => switch (this) {
     ReminderRepeat.once => 'مرة واحدة',
+    ReminderRepeat.daily => 'يومي',
     ReminderRepeat.weekly => 'أسبوعي',
     ReminderRepeat.monthly => 'شهري',
     ReminderRepeat.yearly => 'سنوي',

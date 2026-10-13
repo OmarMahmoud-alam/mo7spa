@@ -315,6 +315,7 @@ class _ReminderFormState extends State<_ReminderForm> {
                 children: [
                   for (final rep in const [
                     ReminderRepeat.once,
+                    ReminderRepeat.daily,
                     ReminderRepeat.weekly,
                     ReminderRepeat.monthly,
                     ReminderRepeat.yearly,
