@@ -26,6 +26,14 @@ class HomeWidgetService {
   static const String _iOSWidgetName = 'Mo7sbaWidget';
   static const String _androidWidgetName = 'Mo7sbaWidgetProvider';
 
+  /// home_widget 0.9.3 on iOS writes a null as NSNull into UserDefaults,
+  /// which throws a native exception and freezes the app on the splash.
+  /// There is no iOS widget reading these keys, so nulls are skipped there.
+  static Future<void> _save(String key, String? value) async {
+    if (value == null && Platform.isIOS) return;
+    await HomeWidget.saveWidgetData<String>(key, value);
+  }
+
   static Future<void> init() async {
     await HomeWidget.setAppGroupId(_appGroupId);
 
@@ -44,9 +52,9 @@ class HomeWidgetService {
     for (var i = 0; i < 3; i++) {
       final r = i < next.length ? next[i] : null;
       final d = r?.effectiveDate;
-      await HomeWidget.saveWidgetData<String>('reminder_${i}_id', r?.id);
-      await HomeWidget.saveWidgetData<String>('reminder_${i}_title', r?.title);
-      await HomeWidget.saveWidgetData<String>(
+      await _save('reminder_${i}_id', r?.id);
+      await _save('reminder_${i}_title', r?.title);
+      await _save(
         'reminder_${i}_day',
         d == null
             ? null
@@ -62,7 +70,7 @@ class HomeWidgetService {
   static Future<void> updateBalanceWidget(int totalBalanceInCents) async {
     // The Android widget never shows the balance (privacy): don't store it.
     if (Platform.isAndroid) {
-      await HomeWidget.saveWidgetData<String>('total_balance', null);
+      await _save('total_balance', null);
       return;
     }
     final balance = totalBalanceInCents / 100.0;
@@ -71,7 +79,7 @@ class HomeWidgetService {
     final formattedBalance = balance.toStringAsFixed(2);
 
     // Save the data so the native side can read it
-    await HomeWidget.saveWidgetData<String>('total_balance', formattedBalance);
+    await _save('total_balance', formattedBalance);
 
     // Trigger an update
     await HomeWidget.updateWidget(
@@ -87,10 +95,10 @@ class HomeWidgetService {
     bool gain = false,
   }) async {
     if (pay) {
-      await HomeWidget.saveWidgetData<String>('default_pay_account_id', null);
+      await _save('default_pay_account_id', null);
     }
     if (gain) {
-      await HomeWidget.saveWidgetData<String>('default_gain_account_id', null);
+      await _save('default_gain_account_id', null);
     }
   }
 
@@ -103,16 +111,10 @@ class HomeWidgetService {
     String? defaultGainId,
   }) async {
     if (defaultPayId != null) {
-      await HomeWidget.saveWidgetData<String>(
-        'default_pay_account_id',
-        defaultPayId,
-      );
+      await _save('default_pay_account_id', defaultPayId);
     }
     if (defaultGainId != null) {
-      await HomeWidget.saveWidgetData<String>(
-        'default_gain_account_id',
-        defaultGainId,
-      );
+      await _save('default_gain_account_id', defaultGainId);
     }
   }
 
@@ -146,20 +148,14 @@ class HomeWidgetService {
 
     // Clear old categories first
     for (int i = 0; i < 4; i++) {
-      await HomeWidget.saveWidgetData<String>('category_id_$i', null);
-      await HomeWidget.saveWidgetData<String>('category_name_$i', null);
+      await _save('category_id_$i', null);
+      await _save('category_name_$i', null);
     }
 
     // Save new ones
     for (int i = 0; i < selectedCategories.length; i++) {
-      await HomeWidget.saveWidgetData<String>(
-        'category_id_$i',
-        selectedCategories[i].id,
-      );
-      await HomeWidget.saveWidgetData<String>(
-        'category_name_$i',
-        selectedCategories[i].name,
-      );
+      await _save('category_id_$i', selectedCategories[i].id);
+      await _save('category_name_$i', selectedCategories[i].name);
     }
 
     await HomeWidget.updateWidget(
