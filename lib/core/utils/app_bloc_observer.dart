@@ -1,39 +1,46 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AppBlocObserver extends BlocObserver {
+  // Never log state in release builds.
+  void _log(String message) {
+    // ignore: avoid_print
+    if (!kReleaseMode) print(message);
+  }
+
   @override
   void onCreate(BlocBase bloc) {
     super.onCreate(bloc);
-    print('onCreate -- ${bloc.runtimeType}');
+    _log('onCreate -- ${bloc.runtimeType}');
   }
 
   @override
   void onEvent(Bloc bloc, Object? event) {
     super.onEvent(bloc, event);
-    print('onEvent -- ${bloc.runtimeType} -- $event');
+    _log('onEvent -- ${bloc.runtimeType} -- $event');
   }
 
   @override
   void onChange(BlocBase bloc, Change change) {
     super.onChange(bloc, change);
-    print('onChange -- ${bloc.runtimeType} -- $change');
+    _log('onChange -- ${bloc.runtimeType} -- $change');
   }
 
   @override
   void onTransition(Bloc bloc, Transition transition) {
     super.onTransition(bloc, transition);
-    print('onTransition -- ${bloc.runtimeType} -- $transition');
+    _log('onTransition -- ${bloc.runtimeType} -- $transition');
   }
 
   @override
   void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
-    print('onError -- ${bloc.runtimeType} -- $error -- $stackTrace');
+    _log('onError -- ${bloc.runtimeType} -- $error -- $stackTrace');
     super.onError(bloc, error, stackTrace);
   }
 
   @override
   void onClose(BlocBase bloc) {
-    print('onClose -- ${bloc.runtimeType}');
+    _log('onClose -- ${bloc.runtimeType}');
     super.onClose(bloc);
   }
 }

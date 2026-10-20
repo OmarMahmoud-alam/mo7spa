@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:mo7spa/core/router/navigation_helper.dart';
 import 'package:mo7spa/core/data_source/secure_storage.dart';
 
+import 'package:mo7spa/features/vault/data/vault_service.dart';
 import '../general/general_cubit.dart';
 import '../../features/accounting/accounting_injector.dart';
 
@@ -20,6 +21,8 @@ Future<void> setupLocator() async {
   locator.registerLazySingleton(
     () => AppLockController(locator<StorageService>()),
   );
+
+  locator.registerLazySingleton<VaultService>(() => VaultService());
 
   await setupAccounting(locator);
 }

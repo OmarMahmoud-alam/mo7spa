@@ -3,6 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/core/services/voice_transaction_service.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
+import 'package:mo7spa/core/utils/locator.dart';
+import 'package:mo7spa/features/vault/data/vault_service.dart';
+import 'package:mo7spa/features/vault/presentation/vault_gate_screen.dart';
+import 'package:mo7spa/features/vault/presentation/widgets/vault_routes.dart';
 import 'package:mo7spa/features/stash/data/models/stored_item_model.dart';
 import 'package:mo7spa/features/stash/data/stash_command_parser.dart';
 import 'package:mo7spa/features/stash/presentation/blocs/stash_cubit.dart';
@@ -77,6 +81,16 @@ class _StashChatScreenState extends State<StashChatScreen> {
   Future<void> _send([String? text]) async {
     final value = (text ?? _input.text).trim();
     if (value.isEmpty) return;
+    // Hidden entry: the secret phrase opens the vault and leaves no trace.
+    if (locator.isRegistered<VaultService>() &&
+        locator<VaultService>().matchesSecretPhrase(value)) {
+      _input.clear();
+      Navigator.push(
+        context,
+        vaultRoute<void>('vault/gate', (_) => const VaultGateScreen()),
+      );
+      return;
+    }
     _input.clear();
     setState(() => _messages.add(_Message.user(value)));
     final reply = await _answer(value);

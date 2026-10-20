@@ -8,6 +8,7 @@ import 'package:mo7spa/features/accounting/accounts/presentation/blocs/accounts_
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 import 'package:mo7spa/features/accounting/categories/presentation/blocs/categories_bloc.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:mo7spa/features/vault/platform/vault_guard.dart';
 
 import 'core/router/logging_route_observer.dart';
 import 'core/router/navigation_helper.dart';
@@ -42,6 +43,31 @@ Future<void> main() async {
       await SentryFlutter.init((options) {
         options.dsn =
             'https://9fc622f623da4d770b45e77d1ed7575a@o4510490109214720.ingest.de.sentry.io/4510490113671248';
+
+        // Nothing from the vault may leave the device.
+        options.attachScreenshot = false;
+        // ignore: experimental_member_use
+        options.attachViewHierarchy = false;
+        options.sendDefaultPii = false;
+        options.enableUserInteractionBreadcrumbs = false;
+        options.beforeBreadcrumb = (breadcrumb, hint) {
+          if (VaultGuard.isActive || breadcrumb == null) return null;
+          if (breadcrumb.category == 'navigation') {
+            final data = breadcrumb.data;
+            for (final key in const ['from', 'to']) {
+              final name = data?[key]?.toString().replaceFirst('/', '');
+              if (name != null && name.startsWith('vault')) return null;
+            }
+          }
+          return breadcrumb;
+        };
+        options.beforeSend = (event, hint) {
+          if (!VaultGuard.isActive) return event;
+          event.breadcrumbs = [];
+          // ignore: deprecated_member_use
+          event.extra = null;
+          return event;
+        };
       });
       WidgetsFlutterBinding.ensureInitialized();
       Bloc.observer = AppBlocObserver();

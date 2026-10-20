@@ -15,5 +15,97 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SecureScreen") {
+      SecureScreen.shared.register(messenger: registrar.messenger())
+    }
+  }
+}
+
+/// Vault screen protection: while enabled, an opaque cover hides the window
+/// in the app switcher and whenever the screen is being recorded/mirrored.
+final class SecureScreen {
+  static let shared = SecureScreen()
+
+  private var enabled = false
+  private var coverView: UIView?
+  private var observers: [NSObjectProtocol] = []
+
+  func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "mo7spa/secure_screen", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "enable":
+        self?.setEnabled(true)
+        result(nil)
+      case "disable":
+        self?.setEnabled(false)
+        result(nil)
+      case "excludeFromBackup":
+        if let args = call.arguments as? [String: Any], let path = args["path"] as? String {
+          var url = URL(fileURLWithPath: path)
+          var values = URLResourceValues()
+          values.isExcludedFromBackup = true
+          try? url.setResourceValues(values)
+        }
+        result(nil)
+      case "markClipboardSensitive":
+        result(nil)  // Android only.
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func setEnabled(_ value: Bool) {
+    guard value != enabled else { return }
+    enabled = value
+    let center = NotificationCenter.default
+    if value {
+      observers = [
+        center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+          self?.showCover()
+        },
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+          self?.hideCoverUnlessCaptured()
+        },
+        center.addObserver(forName: UIScreen.capturedDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+          self?.hideCoverUnlessCaptured()
+        },
+      ]
+      if UIScreen.main.isCaptured { showCover() }
+    } else {
+      observers.forEach { center.removeObserver($0) }
+      observers = []
+      hideCover()
+    }
+  }
+
+  private func hideCoverUnlessCaptured() {
+    if UIScreen.main.isCaptured {
+      showCover()
+    } else {
+      hideCover()
+    }
+  }
+
+  private func keyWindow() -> UIWindow? {
+    return UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+      .first { $0.isKeyWindow } ?? UIApplication.shared.windows.first
+  }
+
+  private func showCover() {
+    guard enabled, coverView == nil, let window = keyWindow() else { return }
+    let cover = UIView(frame: window.bounds)
+    cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    cover.backgroundColor = .black
+    window.addSubview(cover)
+    coverView = cover
+  }
+
+  private func hideCover() {
+    coverView?.removeFromSuperview()
+    coverView = nil
   }
 }

@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:get_it/get_it.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:mo7spa/features/vault/data/vault_service.dart';
+import 'package:mo7spa/features/vault/platform/secure_screen.dart';
 import 'package:mo7spa/features/accounting/shared/data/models/icon_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_split_model.dart';
 import 'package:mo7spa/features/accounting/shared/data/services/backup_service.dart';
@@ -161,4 +166,26 @@ Future<void> initAccountingRepositories() async {
   await GetIt.I<PersonRepository>().init();
   await GetIt.I<ReminderRepository>().init();
   await GetIt.I<StoredItemRepository>().init();
+
+  await _initVault();
+}
+
+/// Opens the encrypted vault boxes. Never blocks or breaks startup.
+Future<void> _initVault() async {
+  try {
+    await GetIt.I<VaultService>().init();
+  } catch (_) {
+    return;
+  }
+  try {
+    if (Platform.isIOS) {
+      final dir = await getApplicationDocumentsDirectory();
+      for (final name in const [
+        VaultService.entriesBoxName,
+        VaultService.metaBoxName,
+      ]) {
+        await SecureScreen.excludeFromBackup('${dir.path}/$name.hive');
+      }
+    }
+  } catch (_) {}
 }
