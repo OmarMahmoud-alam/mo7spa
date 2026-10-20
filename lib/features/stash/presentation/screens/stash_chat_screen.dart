@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mo7spa/core/router/app_navigator.dart';
 import 'package:mo7spa/core/services/voice_transaction_service.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/core/utils/locator.dart';
+import 'package:mo7spa/features/accounting/accounts/data/repositories/account_repository.dart';
+import 'package:mo7spa/features/accounting/categories/data/repositories/category_repository.dart';
+import 'package:mo7spa/features/accounting/gameya/data/repositories/gameya_repository.dart';
+import 'package:mo7spa/features/accounting/people/data/repositories/person_repository.dart';
+import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
+import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
+import 'package:mo7spa/features/stash/data/money_answerer.dart';
+import 'package:mo7spa/features/stash/data/money_query_parser.dart';
 import 'package:mo7spa/features/vault/data/vault_service.dart';
 import 'package:mo7spa/features/vault/presentation/vault_gate_screen.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_routes.dart';
@@ -17,26 +26,36 @@ class _Message {
   final bool fromUser;
   final String text;
   final List<StoredItemModel> items;
+  final List<MoneyLine> lines;
   final String? actionLabel;
   final Future<void> Function()? action;
+
+  /// The action opens another screen, so it stays available afterwards.
+  final bool navigates;
   bool actionUsed = false;
 
   _Message.user(this.text)
     : fromUser = true,
       items = const [],
+      lines = const [],
       actionLabel = null,
-      action = null;
+      action = null,
+      navigates = false;
 
   _Message.bot(
     this.text, {
     this.items = const [],
+    this.lines = const [],
     this.actionLabel,
     this.action,
+    this.navigates = false,
   }) : fromUser = false;
 }
 
 /// "حاجاتي فين؟" — tell it where you put things, ask where they are.
-/// Works fully offline with [StashCommandParser].
+/// Also answers questions about money ("صرفت كام الشهر ده؟") from the
+/// accounting data. Works fully offline with [StashCommandParser] and
+/// [MoneyQueryParser].
 class StashChatScreen extends StatefulWidget {
   const StashChatScreen({super.key});
 
@@ -46,12 +65,15 @@ class StashChatScreen extends StatefulWidget {
 
 class _StashChatScreenState extends State<StashChatScreen> {
   static const _parser = StashCommandParser();
+  static const _moneyParser = MoneyQueryParser();
   static const _examples = [
     'خزنت التابلت في الدولاب',
     'فين التابلت؟',
-    'ايه اللي في الدولاب',
-    'كل حاجاتي',
+    'صرفت كام الشهر ده؟',
+    'مين مديون لي؟',
   ];
+
+  MoneyAnswerer? _moneyAnswerer;
 
   final _input = TextEditingController();
   final _scroll = ScrollController();
@@ -99,6 +121,15 @@ class _StashChatScreenState extends State<StashChatScreen> {
   Future<_Message> _answer(String text) async {
     final cubit = context.read<StashCubit>();
     final now = DateTime.now();
+
+    // Money questions first; stash commands are never claimed by the money
+    // parser (see MoneyQueryParser), so they fall through to the stash flow.
+    final answerer = _answererOrNull();
+    if (answerer != null) {
+      final money = _moneyParser.parse(text, names: answerer.names(), now: now);
+      if (money != null) return _moneyReply(answerer.answer(money));
+    }
+
     final intent = _parser.parse(text);
 
     switch (intent) {
@@ -179,9 +210,46 @@ class _StashChatScreenState extends State<StashChatScreen> {
           '• "حطيت المفاتيح في الدرج"\n'
           '• "فين المفاتيح؟" أو "بدور على المفاتيح"\n'
           '• "ايه اللي في الدولاب"\n'
-          '• "خدت المفاتيح" عشان تشيلها',
+          '• "خدت المفاتيح" عشان تشيلها\n'
+          'ولو عايز تسأل عن فلوسك:\n'
+          '• "صرفت كام الشهر ده؟" أو "معايا كام؟"\n'
+          '• "مين مديون لي؟" أو "الجمعية فاضل فيها كام؟"',
         );
     }
+  }
+
+  MoneyAnswerer? _answererOrNull() {
+    if (_moneyAnswerer != null) return _moneyAnswerer;
+    if (!locator.isRegistered<TransactionRepository>() ||
+        !locator.isRegistered<AccountingService>()) {
+      return null;
+    }
+    return _moneyAnswerer = MoneyAnswerer(
+      transactions: locator<TransactionRepository>(),
+      accounts: locator<AccountRepository>(),
+      categories: locator<CategoryRepository>(),
+      people: locator<PersonRepository>(),
+      gameyas: locator<GameyaRepository>(),
+      accounting: locator<AccountingService>(),
+    );
+  }
+
+  _Message _moneyReply(MoneyAnswer a) {
+    final open = switch (a.destination) {
+      MoneyDestination.analysis => () => AppNavigator.analysis(context),
+      MoneyDestination.accounts => () => AppNavigator.accounts(context),
+      MoneyDestination.loans => () => AppNavigator.loans(context),
+      MoneyDestination.people => () => AppNavigator.people(context),
+      MoneyDestination.gameya => () => AppNavigator.gameya(context),
+      null => null,
+    };
+    return _Message.bot(
+      a.text,
+      lines: a.lines,
+      actionLabel: open == null ? null : 'افتح التفاصيل',
+      action: open,
+      navigates: true,
+    );
   }
 
   void _openVault() => Navigator.push(
@@ -312,7 +380,7 @@ class _Intro extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'بالكتابة أو بالصوت 🎙️ — كله على موبايلك من غير نت',
+          'واسألني كمان عن فلوسك: مصاريفك ودخلك ورصيدك وسلفك 💰\nبالكتابة أو بالصوت 🎙️ — كله على موبايلك من غير نت',
           textAlign: TextAlign.center,
           style: TextStyles.font14BlackRegular.copyWith(
             color: appColors.textSecondary,
@@ -380,6 +448,28 @@ class _Bubble extends StatelessWidget {
                 height: 1.5,
               ),
             ),
+            for (final l in m.lines)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        l.label,
+                        style: TextStyles.font14BlackMedium.copyWith(color: fg),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      l.value,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyles.font14BlackBold.copyWith(color: fg),
+                    ),
+                  ],
+                ),
+              ),
             for (final i in m.items)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -411,7 +501,8 @@ class _Bubble extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: () async {
-                    final isNavigation = m.actionLabel == 'شوف الكل';
+                    final isNavigation =
+                        m.navigates || m.actionLabel == 'شوف الكل';
                     await m.action!();
                     if (!isNavigation) {
                       m.actionUsed = true;
@@ -461,9 +552,7 @@ class _InputBar extends StatelessWidget {
                 minLines: 1,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  hintText: listening
-                      ? 'بسمعك…'
-                      : 'حطيت إيه فين؟ أو بدور على إيه؟',
+                  hintText: listening ? 'بسمعك…' : 'حطيت إيه فين؟ أو صرفت كام؟',
                   fillColor: appColors.scaffoldBackground,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
