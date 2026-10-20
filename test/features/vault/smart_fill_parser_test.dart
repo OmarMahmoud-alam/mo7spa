@@ -15,6 +15,7 @@ bool secret(SmartFill f, String label) =>
     f.fields.firstWhere((x) => x.label == label).secret;
 
 void main() {
+  qrTests();
   test('labels used by the parser exist in the templates', () {
     final all = {
       for (final t in VaultEntryType.values)
@@ -434,4 +435,40 @@ a1b2c3d4e5
       );
     },
   );
+}
+
+void qrTests() {
+  group('parseQr', () {
+    test('wifi', () {
+      final f = SmartFillParser.parseQr(r'WIFI:T:WPA;S:Home;P:pa\;ss;;');
+      expect(f.type, VaultEntryType.wifi);
+      expect(v(f, SmartFillLabels.ssid), 'Home');
+      expect(v(f, SmartFillLabels.password), 'pa;ss');
+    });
+    test('otpauth', () {
+      final f = SmartFillParser.parseQr(
+        'otpauth://totp/GitHub:omar@x.com?secret=ABC&issuer=GitHub',
+      );
+      expect(f.type, VaultEntryType.security);
+      expect(f.title, 'GitHub');
+      expect(v(f, 'رابط Authenticator'), startsWith('otpauth://'));
+      expect(secret(f, 'رابط Authenticator'), isTrue);
+    });
+    test('url', () {
+      final f = SmartFillParser.parseQr('https://www.example.com/login');
+      expect(f.type, VaultEntryType.password);
+      expect(f.title, 'example.com');
+      expect(v(f, SmartFillLabels.url), 'https://www.example.com/login');
+    });
+    test('mailto and unknown', () {
+      expect(
+        v(
+          SmartFillParser.parseQr('mailto:a@b.com?subject=x'),
+          SmartFillLabels.user,
+        ),
+        'a@b.com',
+      );
+      expect(SmartFillParser.parseQr('hello').isEmpty, isTrue);
+    });
+  });
 }

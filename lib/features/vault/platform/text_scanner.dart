@@ -26,4 +26,19 @@ class TextScanner {
         ),
     ];
   }
+
+  /// Raw payloads of 2D barcodes/QR codes in the image (on-device). Empty on
+  /// failure or when none is found. Payloads are never logged.
+  static Future<List<String>> scanCodes(String imagePath) async {
+    try {
+      final res = await channel.invokeListMethod<String>('barcodes', {
+        'path': imagePath,
+      });
+      return res ?? const [];
+    } on PlatformException {
+      return const [];
+    } on MissingPluginException {
+      return const [];
+    }
+  }
 }

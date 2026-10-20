@@ -85,10 +85,7 @@ class _StashChatScreenState extends State<StashChatScreen> {
     if (locator.isRegistered<VaultService>() &&
         locator<VaultService>().matchesSecretPhrase(value)) {
       _input.clear();
-      Navigator.push(
-        context,
-        vaultRoute<void>('vault/gate', (_) => const VaultGateScreen()),
-      );
+      _openVault();
       return;
     }
     _input.clear();
@@ -187,6 +184,11 @@ class _StashChatScreenState extends State<StashChatScreen> {
     }
   }
 
+  void _openVault() => Navigator.push(
+    context,
+    vaultRoute<void>('vault/gate', (_) => const VaultGateScreen()),
+  );
+
   Future<void> _openItems() async {
     await Navigator.push(
       context,
@@ -221,11 +223,9 @@ class _StashChatScreenState extends State<StashChatScreen> {
         if (!mounted) return;
         setState(() => _voiceStatus = status);
         if (status == VoiceInputStatus.error) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('مقدرتش أشغل الميكروفون، اتأكد من الصلاحيات'),
-            ),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(_voice.errorText)));
         }
       },
     );
@@ -242,6 +242,11 @@ class _StashChatScreenState extends State<StashChatScreen> {
         automaticallyImplyLeading: false,
         title: const Text('حاجاتي فين؟'),
         actions: [
+          IconButton(
+            tooltip: 'الخزنة',
+            onPressed: _openVault,
+            icon: const Icon(Icons.lock_outline_rounded, size: 22),
+          ),
           TextButton.icon(
             onPressed: _openItems,
             icon: const Icon(Icons.inventory_2_outlined, size: 20),

@@ -121,12 +121,25 @@ final class TextScanner {
   func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "mo7spa/text_scan", binaryMessenger: messenger)
     channel.setMethodCallHandler { [weak self] call, result in
-      guard call.method == "recognize" else {
+      guard call.method == "recognize" || call.method == "barcodes" else {
         result(FlutterMethodNotImplemented)
         return
       }
       guard let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
         result(FlutterError(code: "bad_args", message: "path is required", details: nil))
+        return
+      }
+      if call.method == "barcodes" {
+        DispatchQueue.global(qos: .userInitiated).async {
+          let codes = self?.barcodes(path: path)
+          DispatchQueue.main.async {
+            if let codes = codes {
+              result(codes)
+            } else {
+              result(FlutterError(code: "barcode_failed", message: "scan failed", details: nil))
+            }
+          }
+        }
         return
       }
       DispatchQueue.global(qos: .userInitiated).async {
@@ -140,6 +153,19 @@ final class TextScanner {
         }
       }
     }
+  }
+
+  /// Raw payloads of QR codes in the image (Vision, on-device).
+  private func barcodes(path: String) -> [String]? {
+    let handler = VNImageRequestHandler(url: URL(fileURLWithPath: path), options: [:])
+    let request = VNDetectBarcodesRequest()
+    request.symbologies = [.qr]
+    do {
+      try handler.perform([request])
+    } catch {
+      return nil
+    }
+    return (request.results ?? []).compactMap { $0.payloadStringValue }
   }
 
   /// Lines with pixel boxes (origin top-left). Vision's boundingBox is

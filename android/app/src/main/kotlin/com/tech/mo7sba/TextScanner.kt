@@ -2,6 +2,9 @@ package com.tech.mo7sba
 
 import android.app.Activity
 import android.net.Uri
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -19,13 +22,17 @@ class TextScanner(private val activity: Activity) {
 
     fun register(messenger: BinaryMessenger) {
         MethodChannel(messenger, "mo7spa/text_scan").setMethodCallHandler { call, result ->
-            if (call.method != "recognize") {
+            if (call.method != "recognize" && call.method != "barcodes") {
                 result.notImplemented()
                 return@setMethodCallHandler
             }
             val path = call.argument<String>("path")
             if (path == null) {
                 result.error("bad_args", "path is required", null)
+                return@setMethodCallHandler
+            }
+            if (call.method == "barcodes") {
+                executor.execute { scanBarcodes(path, result) }
                 return@setMethodCallHandler
             }
             executor.execute {
@@ -60,6 +67,33 @@ class TextScanner(private val activity: Activity) {
                     activity.runOnUiThread { result.error("ocr_failed", "recognition failed", null) }
                 }
             }
+        }
+    }
+
+    /** On-device QR / 2D code detection (bundled model). Never logs payloads. */
+    private fun scanBarcodes(path: String, result: MethodChannel.Result) {
+        try {
+            val image = InputImage.fromFilePath(activity, Uri.fromFile(File(path)))
+            val options = BarcodeScannerOptions.Builder()
+                .setBarcodeFormats(
+                    Barcode.FORMAT_QR_CODE,
+                    Barcode.FORMAT_DATA_MATRIX,
+                    Barcode.FORMAT_AZTEC,
+                    Barcode.FORMAT_PDF417,
+                )
+                .build()
+            val scanner = BarcodeScanning.getClient(options)
+            scanner.process(image)
+                .addOnSuccessListener { codes ->
+                    scanner.close()
+                    result.success(codes.mapNotNull { it.rawValue })
+                }
+                .addOnFailureListener {
+                    scanner.close()
+                    result.error("barcode_failed", "scan failed", null)
+                }
+        } catch (e: Exception) {
+            activity.runOnUiThread { result.error("barcode_failed", "scan failed", null) }
         }
     }
 }

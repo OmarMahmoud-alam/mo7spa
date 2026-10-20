@@ -176,6 +176,68 @@ abstract final class SmartFillParser {
     return k == _Kind.pass || k == _Kind.user || k == _Kind.ssid ? k : null;
   }
 
+  /// Routes a decoded QR payload: Wi-Fi, otpauth (Authenticator), mailto:,
+  /// tel: and URLs. Anything else (or an empty result) is [SmartFill.empty]
+  /// so the caller can fall back to OCR text.
+  static SmartFill parseQr(String payload) {
+    final p = payload.trim();
+    if (p.isEmpty) return SmartFill.empty;
+    final lower = p.toLowerCase();
+    if (lower.startsWith('wifi:')) return _wifiQr(p) ?? SmartFill.empty;
+    if (lower.startsWith('otpauth://') ||
+        lower.startsWith('otpauth-migration://')) {
+      String? issuer;
+      var label = '';
+      final u = Uri.tryParse(p);
+      if (u != null && lower.startsWith('otpauth://')) {
+        issuer = u.queryParameters['issuer'];
+        try {
+          label = Uri.decodeComponent(u.path.replaceFirst('/', ''));
+        } catch (_) {}
+        final c = label.indexOf(':');
+        if (c >= 0) {
+          issuer ??= label.substring(0, c);
+          label = label.substring(c + 1);
+        }
+      }
+      final title = (issuer ?? '').trim().isNotEmpty
+          ? issuer!.trim()
+          : (label.trim().isNotEmpty ? label.trim() : null);
+      return SmartFill(
+        type: VaultEntryType.security,
+        title: title,
+        fields: [
+          VaultField(label: 'رابط Authenticator', value: p, secret: true),
+        ],
+      );
+    }
+    if (lower.startsWith('mailto:')) {
+      final addr = p.substring(7).split('?').first;
+      if (addr.isEmpty) return SmartFill.empty;
+      return SmartFill(
+        type: VaultEntryType.password,
+        fields: [VaultField(label: SmartFillLabels.user, value: addr)],
+      );
+    }
+    if (lower.startsWith('tel:')) {
+      final n = p.substring(4);
+      if (n.isEmpty) return SmartFill.empty;
+      return SmartFill(
+        type: VaultEntryType.general,
+        fields: [VaultField(label: 'رقم التليفون', value: n)],
+      );
+    }
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      final host = Uri.tryParse(p)?.host ?? '';
+      return SmartFill(
+        type: VaultEntryType.password,
+        title: host.isEmpty ? null : host.replaceFirst(RegExp(r'^www\.'), ''),
+        fields: [VaultField(label: SmartFillLabels.url, value: p)],
+      );
+    }
+    return SmartFill.empty;
+  }
+
   static SmartFill parse(String text) {
     var raw = _latinDigits(
       text.replaceAll('\r\n', '\n').replaceAll('\r', '\n'),

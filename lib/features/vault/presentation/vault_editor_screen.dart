@@ -191,9 +191,16 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
         );
         if (picked == null) return;
         try {
-          fill = SmartFillParser.parseLines(
-            await TextScanner.recognize(picked.path),
-          );
+          fill = SmartFill.empty;
+          for (final code in await TextScanner.scanCodes(picked.path)) {
+            fill = SmartFillParser.parseQr(code);
+            if (!fill.isEmpty) break;
+          }
+          if (fill.isEmpty) {
+            fill = SmartFillParser.parseLines(
+              await TextScanner.recognize(picked.path),
+            );
+          }
         } finally {
           try {
             await File(picked.path).delete();

@@ -45,6 +45,7 @@ dependencies:
   cryptography: ^2.9.0
   cryptography_flutter: ^2.3.4
   image_picker: ^1.2.4
+  qr_flutter: ^4.1.0
   
 
 dev_dependencies:

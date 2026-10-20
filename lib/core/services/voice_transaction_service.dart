@@ -28,6 +28,21 @@ class VoiceTransactionService {
   /// registered once in [initialize], so they forward here.
   void Function(VoiceInputStatus status)? _onStatusChange;
 
+  /// Engine code of the last error (e.g. `error_network`), for [errorText].
+  String? lastError;
+
+  /// What to tell the user for [lastError].
+  String get errorText => switch (lastError) {
+    'error_language_not_supported' || 'error_language_unavailable' =>
+      'العربي مش متاح للتعرف على الصوت هنا. نزّل اللغة العربية من إعدادات '
+          'Google ← التعرف على الكلام',
+    'error_network' || 'error_network_timeout' || 'error_server' =>
+      'التعرف على الصوت محتاج نت، أو نزّل العربي من إعدادات Google '
+          'عشان يشتغل من غير نت',
+    'error_busy' => 'الميكروفون مشغول، جرّب تاني كمان شوية',
+    _ => 'مقدرتش أشغل الميكروفون، اتأكد من الصلاحيات',
+  };
+
   /// Arabic keywords that indicate a "pay" transaction.
   static const List<String> _payKeywords = [
     'صرفت',
@@ -73,6 +88,7 @@ class VoiceTransactionService {
     _isInitialized = await _speech.initialize(
       onError: (error) {
         debugPrint('Speech error: ${error.errorMsg}');
+        lastError = error.errorMsg;
         // Silence or nothing understood just ends the session.
         const quiet = {'error_no_match', 'error_speech_timeout'};
         _onStatusChange?.call(
@@ -104,6 +120,7 @@ class VoiceTransactionService {
     void Function(VoiceInputStatus status)? onStatusChange,
   }) async {
     _onStatusChange = onStatusChange;
+    lastError = null;
     if (!_isInitialized) {
       final success = await initialize();
       if (!success) {

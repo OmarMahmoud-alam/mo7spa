@@ -64,6 +64,8 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // On-device OCR for the vault's smart fill (bundled model, no downloads).
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // On-device QR scanning (bundled model).
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
 }
 
 kotlin {

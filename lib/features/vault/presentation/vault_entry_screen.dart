@@ -5,6 +5,7 @@ import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/core/widgets/ui/app_ui.dart';
 import 'package:mo7spa/features/vault/data/models/vault_entry.dart';
+import 'package:mo7spa/features/vault/data/qr_payloads.dart';
 import 'package:mo7spa/features/vault/data/vault_service.dart';
 import 'package:mo7spa/features/vault/platform/vault_guard.dart';
 import 'package:mo7spa/features/vault/presentation/vault_editor_screen.dart';
@@ -12,6 +13,7 @@ import 'package:mo7spa/features/vault/presentation/vault_list_screen.dart';
 import 'package:mo7spa/features/vault/presentation/vault_session.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_change.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_password_sheet.dart';
+import 'package:mo7spa/features/vault/presentation/widgets/vault_qr.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_routes.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_ui.dart';
 
@@ -142,6 +144,41 @@ class _VaultEntryScreenState extends State<VaultEntryScreen> {
     }
   }
 
+  /// Always visible for Wi-Fi: a guest scans it to join. Tap to enlarge.
+  Widget _wifiQr(VaultEntryBody body) {
+    final payload = QrPayloads.wifiFromFields(body.fields);
+    if (payload == null) return const SizedBox.shrink();
+    final ssid = body.fields
+        .where((f) => f.label.trim() == 'اسم الشبكة')
+        .map((f) => f.value)
+        .firstWhere((v) => v.isNotEmpty, orElse: () => _item.header.title);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppCard(
+        onTap: () => showVaultQr(
+          context,
+          title: 'QR الواي فاي',
+          data: payload,
+          subtitle: ssid,
+          hint: 'خلي الضيف يصوّره بالكاميرا عشان يتوصل',
+        ),
+        child: Column(
+          children: [
+            VaultQrImage(data: payload, size: 200),
+            const SizedBox(height: 10),
+            Text(
+              'خلي الضيف يصوّره بالكاميرا عشان يتوصل',
+              textAlign: TextAlign.center,
+              style: TextStyles.font12BlackLight.copyWith(
+                color: appColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = _body;
@@ -194,6 +231,7 @@ class _VaultEntryScreenState extends State<VaultEntryScreen> {
                   ),
                   const SizedBox(height: 16),
                   for (final f in body.fields) _FieldTile(field: f),
+                  if (h.type == VaultEntryType.wifi) _wifiQr(body),
                   if ((body.notes ?? '').isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -297,6 +335,17 @@ class _FieldTileState extends State<_FieldTile> {
                   size: 20,
                 ),
                 onPressed: () => setState(() => _reveal = !_reveal),
+              ),
+            if (f.value.isNotEmpty)
+              IconButton(
+                tooltip: 'اعرضه QR',
+                icon: const Icon(LucideIcons.qrCode, size: 18),
+                onPressed: () => showVaultQr(
+                  context,
+                  title: f.label,
+                  data: f.value,
+                  hidden: f.secret,
+                ),
               ),
             IconButton(
               tooltip: 'نسخ',
