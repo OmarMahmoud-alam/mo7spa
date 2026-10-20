@@ -62,6 +62,8 @@ flutter {
 dependencies {
     // Needed by flutter_local_notifications for scheduled notifications.
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // On-device OCR for the vault's smart fill (bundled model, no downloads).
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }
 
 kotlin {

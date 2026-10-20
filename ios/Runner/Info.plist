@@ -6,6 +6,10 @@
 	<string>يستخدم التطبيق الميكروفون لتسجيل المعاملات وأماكن حاجاتك بالصوت</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>يستخدم التطبيق التعرف على الكلام لتحويل صوتك لنص</string>
+	<key>NSCameraUsageDescription</key>
+	<string>يستخدم التطبيق الكاميرا لقراءة بيانات الخزنة من الصورة على جهازك فقط</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>يستخدم التطبيق صورة من المعرض لقراءة بيانات الخزنة منها على جهازك فقط</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>يستخدم التطبيق Face ID لحماية بياناتك المالية</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

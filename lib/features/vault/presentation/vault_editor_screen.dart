@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
@@ -6,12 +10,13 @@ import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/core/widgets/ui/app_ui.dart';
 import 'package:mo7spa/features/vault/data/models/vault_entry.dart';
 import 'package:mo7spa/features/vault/data/password_strength.dart';
+import 'package:mo7spa/features/vault/data/smart_fill_parser.dart';
 import 'package:mo7spa/features/vault/data/vault_service.dart';
 import 'package:mo7spa/features/vault/data/vault_templates.dart';
-import 'package:mo7spa/features/vault/data/vault_unlock.dart';
+import 'package:mo7spa/features/vault/platform/text_scanner.dart';
 import 'package:mo7spa/features/vault/platform/vault_guard.dart';
+import 'package:mo7spa/features/vault/presentation/vault_session.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_change.dart';
-import 'package:mo7spa/features/vault/presentation/widgets/vault_password_sheet.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_routes.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_ui.dart';
 
@@ -36,15 +41,15 @@ class _Row {
 
 enum _LockChoice { keep, change }
 
+enum _FillSource { camera, gallery, clipboard }
+
 /// Create or edit an entry. Pops with a [VaultSaved] when saved.
 ///
-/// New entries ask the master password at save time; edits use the unlock
-/// held by the entry screen (never wiped here).
+/// Saves with the open [VaultSession]: no password prompt.
 class VaultEditorScreen extends StatefulWidget {
   final VaultEntryType type;
   final VaultListItem? item;
   final VaultEntryBody? body;
-  final VaultUnlock? unlock;
   final String? extraPassword;
   final List<String> owners;
 
@@ -54,14 +59,12 @@ class VaultEditorScreen extends StatefulWidget {
     this.owners = const [],
   }) : item = null,
        body = null,
-       unlock = null,
        extraPassword = null;
 
   VaultEditorScreen.edit({
     super.key,
     required VaultListItem this.item,
     required VaultEntryBody this.body,
-    required VaultUnlock this.unlock,
     this.extraPassword,
     this.owners = const [],
   }) : type = item.header.type;
@@ -83,6 +86,8 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
   bool _saving = false;
   bool _locked = false;
   bool _lockOn = false;
+  bool _scanning = false;
+  bool _fromGallery = false;
   _LockChoice _choice = _LockChoice.keep;
   String? _error;
 
@@ -153,6 +158,118 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
     });
   }
 
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Reads text from the camera / a gallery image / the clipboard and fills
+  /// the form. Nothing here logs or keeps the text.
+  Future<void> _smartFill(_FillSource source) async {
+    if (_scanning) return;
+    setState(() => _scanning = true);
+    try {
+      String text;
+      if (source == _FillSource.clipboard) {
+        text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+        if (text.isNotEmpty) {
+          await Clipboard.setData(const ClipboardData(text: ''));
+        }
+      } else {
+        // The picker takes the app out of the foreground: don't lock.
+        final picked = await VaultGuard.external(
+          () => ImagePicker().pickImage(
+            source: source == _FillSource.camera
+                ? ImageSource.camera
+                : ImageSource.gallery,
+            requestFullMetadata: false,
+          ),
+        );
+        if (picked == null) return;
+        try {
+          text = await TextScanner.recognize(picked.path);
+        } finally {
+          try {
+            await File(picked.path).delete();
+          } catch (_) {}
+        }
+        if (source == _FillSource.gallery) _fromGallery = true;
+      }
+      if (!mounted) return;
+      _applyFill(SmartFillParser.parse(text));
+      text = '';
+    } catch (_) {
+      _snack('مقدرتش أقرأ البيانات، حاول تاني');
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
+  void _applyFill(SmartFill fill) {
+    if (fill.isEmpty) {
+      _snack('مالقيتش بيانات أعرفها');
+      return;
+    }
+    var filled = 0;
+    setState(() {
+      _touch();
+      final untouched = _rows.every((r) => r.value.text.isEmpty);
+      final t = fill.type;
+      if (t != null && t != _type && untouched) {
+        _type = t;
+        for (final r in _rows) {
+          r.dispose();
+        }
+        _rows
+          ..clear()
+          ..addAll(VaultTemplates.fieldsFor(t).map(_Row.new));
+      }
+      for (final f in fill.fields) {
+        if (f.value.isEmpty) continue;
+        _Row? row;
+        for (final r in _rows) {
+          if (r.label.text.trim() == f.label && r.value.text.isEmpty) {
+            row = r;
+            break;
+          }
+        }
+        if (row != null) {
+          row.value.text = f.value;
+          row.secret = row.secret || f.secret;
+        } else {
+          _rows.add(_Row(f));
+        }
+        filled++;
+      }
+      if (fill.title != null && _title.text.trim().isEmpty) {
+        _title.text = fill.title!;
+      }
+    });
+    _snack(
+      filled == 0
+          ? 'مالقيتش بيانات أعرفها'
+          : 'اتملا $filled حقل — راجعهم قبل الحفظ',
+    );
+  }
+
+  Future<void> _remindGallery() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('امسح الصورة من المعرض'),
+        content: const Text('امسح الصورة من المعرض — فيها بيانات سرية'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('تمام'),
+          ),
+        ],
+      ),
+    );
+  }
+
   bool get _lockPwOk =>
       PasswordStrength.evaluate(_lockPw.text).isAcceptable &&
       _lockPw.text == _lockConfirm.text;
@@ -175,21 +292,7 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
       _error = null;
     });
 
-    VaultUnlock? own;
     try {
-      var u = widget.unlock;
-      if (u == null) {
-        own = await askVaultPassword(context, title: 'احفظ في الخزنة');
-        if (!mounted) {
-          own?.wipe();
-          return;
-        }
-        if (own == null) {
-          setState(() => _saving = false);
-          return;
-        }
-        u = own;
-      }
       final now = DateTime.now();
       final ownerText = _owner.text.trim();
       final old = widget.item?.header;
@@ -220,7 +323,7 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
         extra = _needsNewLockPw ? _lockPw.text : widget.extraPassword;
       }
       final id = await _vault.save(
-        u,
+        VaultSession.instance.unlock,
         id: widget.item?.id,
         header: header,
         body: body,
@@ -228,6 +331,10 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
         removeExtraLock: remove,
       );
       if (!mounted) return;
+      if (_fromGallery) {
+        await _remindGallery();
+        if (!mounted) return;
+      }
       Navigator.pop(
         context,
         VaultSaved(
@@ -243,8 +350,6 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
           _error = 'مقدرتش أحفظ، حاول تاني';
         });
       }
-    } finally {
-      own?.wipe();
     }
   }
 
@@ -316,6 +421,25 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
         ),
       ),
       const SizedBox(height: 20),
+      _section(
+        'تعبئة ذكية',
+        AppCard(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            children: [
+              _fillButton(LucideIcons.camera, 'كاميرا', _FillSource.camera),
+              const SizedBox(width: 8),
+              _fillButton(LucideIcons.image, 'صورة', _FillSource.gallery),
+              const SizedBox(width: 8),
+              _fillButton(
+                LucideIcons.clipboardPaste,
+                'الصق',
+                _FillSource.clipboard,
+              ),
+            ],
+          ),
+        ),
+      ),
       _section(
         'الأساسيات',
         AppCard(
@@ -477,6 +601,26 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
         Text(_error!, style: TextStyle(color: appColors.error)),
       const SizedBox(height: 32),
     ];
+  }
+
+  Widget _fillButton(IconData icon, String label, _FillSource source) {
+    return Expanded(
+      child: FilledButton.tonalIcon(
+        onPressed: _scanning || _saving ? null : () => _smartFill(source),
+        icon: _scanning
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Icon(icon, size: 18),
+        label: Text(label),
+        style: FilledButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+        ),
+      ),
+    );
   }
 
   Widget _section(String title, Widget child) {

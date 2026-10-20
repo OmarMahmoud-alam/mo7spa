@@ -33,6 +33,33 @@ class VaultGuard extends StatefulWidget {
     if (_stack.isNotEmpty) _stack.last._resetIdle();
   }
 
+  static int _external = 0;
+
+  /// Runs [action] (camera, gallery, ...) that takes the app out of the
+  /// foreground without locking the vault: lifecycle changes and the idle
+  /// timer are ignored while it runs. Screen protection stays on. If it
+  /// took longer than [maxAway] the vault locks on return; otherwise the
+  /// idle timer restarts.
+  static Future<T> external<T>(
+    Future<T> Function() action, {
+    Duration maxAway = const Duration(minutes: 2),
+  }) async {
+    final started = DateTime.now();
+    _external++;
+    try {
+      return await action();
+    } finally {
+      _external--;
+      if (_external == 0 && _stack.isNotEmpty) {
+        if (DateTime.now().difference(started) > maxAway) {
+          _stack.last._lock();
+        } else {
+          touch();
+        }
+      }
+    }
+  }
+
   @override
   State<VaultGuard> createState() => _VaultGuardState();
 }
@@ -64,6 +91,10 @@ class _VaultGuardState extends State<VaultGuard> with WidgetsBindingObserver {
   }
 
   void _onIdle() {
+    if (VaultGuard._external > 0) {
+      _resetIdle();
+      return;
+    }
     if (VaultGuard._stack.isNotEmpty && VaultGuard._stack.last != this) {
       _resetIdle();
       return;
@@ -79,6 +110,7 @@ class _VaultGuardState extends State<VaultGuard> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (VaultGuard._external > 0) return;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {

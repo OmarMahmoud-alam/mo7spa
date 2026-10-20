@@ -6,17 +6,17 @@ import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/core/widgets/ui/app_ui.dart';
 import 'package:mo7spa/features/vault/data/models/vault_entry.dart';
 import 'package:mo7spa/features/vault/data/vault_service.dart';
-import 'package:mo7spa/features/vault/data/vault_unlock.dart';
 import 'package:mo7spa/features/vault/platform/vault_guard.dart';
 import 'package:mo7spa/features/vault/presentation/vault_editor_screen.dart';
 import 'package:mo7spa/features/vault/presentation/vault_list_screen.dart';
+import 'package:mo7spa/features/vault/presentation/vault_session.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_change.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_password_sheet.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_routes.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_ui.dart';
 
-/// One entry. Asks the password (and the entry's extra one) on open and holds
-/// the unlock only while this screen is open.
+/// One entry. Reads it with the open [VaultSession]; entries with an extra
+/// lock still ask that extra password.
 class VaultEntryScreen extends StatefulWidget {
   final VaultListItem item;
   final List<String> owners;
@@ -36,7 +36,6 @@ class VaultEntryScreen extends StatefulWidget {
 class _VaultEntryScreenState extends State<VaultEntryScreen> {
   final _vault = locator<VaultService>();
   late VaultListItem _item = widget.item;
-  VaultUnlock? _unlock;
   String? _extra;
   VaultEntryBody? _body;
   bool _locked = false;
@@ -54,8 +53,6 @@ class _VaultEntryScreenState extends State<VaultEntryScreen> {
   }
 
   void _wipe() {
-    _unlock?.wipe();
-    _unlock = null;
     _extra = null;
     _body = null;
   }
@@ -68,48 +65,29 @@ class _VaultEntryScreenState extends State<VaultEntryScreen> {
   }
 
   Future<void> _open() async {
-    final u = await askVaultPassword(
-      context,
-      title: 'افتح "${_item.header.title}"',
-    );
-    if (!mounted) {
-      u?.wipe();
-      return;
-    }
-    if (u == null) {
-      Navigator.of(context).maybePop();
-      return;
-    }
     try {
+      final u = VaultSession.instance.unlock;
       if (_item.hasExtraLock) {
         final r = await askExtraPassword<(String, VaultEntryBody)>(
           context,
           attempt: (pw) async =>
               (pw, await _vault.readBody(u, _item.id, extraPassword: pw)),
         );
-        if (!mounted || r == null) {
-          u.wipe();
-          if (mounted) Navigator.of(context).maybePop();
+        if (!mounted) return;
+        if (r == null) {
+          Navigator.of(context).maybePop();
           return;
         }
         setState(() {
-          _unlock = u;
           _extra = r.$1;
           _body = r.$2;
         });
       } else {
         final body = await _vault.readBody(u, _item.id);
-        if (!mounted) {
-          u.wipe();
-          return;
-        }
-        setState(() {
-          _unlock = u;
-          _body = body;
-        });
+        if (!mounted) return;
+        setState(() => _body = body);
       }
     } catch (_) {
-      u.wipe();
       if (!mounted) return;
       vaultSnack(context, 'مقدرتش أفتح الحاجة دي');
       Navigator.of(context).maybePop();
@@ -117,8 +95,8 @@ class _VaultEntryScreenState extends State<VaultEntryScreen> {
   }
 
   Future<void> _edit() async {
-    final u = _unlock, body = _body;
-    if (u == null || body == null) return;
+    final body = _body;
+    if (body == null) return;
     final saved = await Navigator.push<VaultSaved>(
       context,
       vaultRoute(
@@ -126,7 +104,6 @@ class _VaultEntryScreenState extends State<VaultEntryScreen> {
         (_) => VaultEditorScreen.edit(
           item: _item,
           body: body,
-          unlock: u,
           extraPassword: _extra,
           owners: widget.owners,
         ),
@@ -142,8 +119,6 @@ class _VaultEntryScreenState extends State<VaultEntryScreen> {
   }
 
   Future<void> _delete() async {
-    final u = _unlock;
-    if (u == null) return;
     final ok = await vaultConfirm(
       context,
       title: 'مسح "${_item.header.title}"؟',
@@ -152,9 +127,14 @@ class _VaultEntryScreenState extends State<VaultEntryScreen> {
       danger: true,
     );
     if (!ok || !mounted) return;
+    // Deleting asks the master password again; the temp unlock is only proof.
+    final proof = await askVaultPassword(context, title: 'أكّد الباسورد للمسح');
+    if (proof == null) return;
+    proof.wipe();
+    if (!mounted) return;
     final nav = Navigator.of(context);
     try {
-      await _vault.delete(u, _item.id);
+      await _vault.delete(VaultSession.instance.unlock, _item.id);
       widget.onChange(VaultChange.deleted(_item.id));
       if (mounted) nav.pop();
     } catch (_) {

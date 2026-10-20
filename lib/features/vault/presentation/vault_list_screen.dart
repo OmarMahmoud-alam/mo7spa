@@ -9,9 +9,9 @@ import 'package:mo7spa/features/vault/data/vault_service.dart';
 import 'package:mo7spa/features/vault/platform/vault_guard.dart';
 import 'package:mo7spa/features/vault/presentation/vault_editor_screen.dart';
 import 'package:mo7spa/features/vault/presentation/vault_entry_screen.dart';
+import 'package:mo7spa/features/vault/presentation/vault_session.dart';
 import 'package:mo7spa/features/vault/presentation/vault_settings_screen.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_change.dart';
-import 'package:mo7spa/features/vault/presentation/widgets/vault_password_sheet.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_routes.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_ui.dart';
 
@@ -22,10 +22,10 @@ String ownerOf(VaultEntryHeader h) {
   return o.isEmpty ? _me : o;
 }
 
-/// Titles of every entry. Asks the master password on open (unless the vault
-/// was just created), reads the headers and wipes the key immediately.
+/// Titles of every entry. Reads the headers with the open [VaultSession];
+/// leaving this screen closes the session.
 class VaultListScreen extends StatefulWidget {
-  /// Non-null when the vault is brand new (nothing to unlock).
+  /// Non-null when the vault is brand new (nothing to read).
   final List<VaultListItem>? initialItems;
   const VaultListScreen({super.key, this.initialItems});
 
@@ -55,6 +55,7 @@ class _VaultListScreenState extends State<VaultListScreen> {
     _search.clear();
     _search.dispose();
     _items = null;
+    VaultSession.instance.close();
     super.dispose();
   }
 
@@ -67,25 +68,14 @@ class _VaultListScreenState extends State<VaultListScreen> {
   }
 
   Future<void> _load() async {
-    final u = await askVaultPassword(context, title: 'افتح الخزنة');
-    if (!mounted) {
-      u?.wipe();
-      return;
-    }
-    if (u == null) {
-      Navigator.of(context).maybePop();
-      return;
-    }
     try {
-      final items = await _vault.readList(u);
+      final items = await _vault.readList(VaultSession.instance.unlock);
       if (!mounted) return;
       setState(() => _items = items);
     } catch (_) {
       if (!mounted) return;
       vaultSnack(context, 'مقدرتش أفتح الخزنة');
       Navigator.of(context).maybePop();
-    } finally {
-      u.wipe();
     }
   }
 

@@ -5,6 +5,7 @@ import 'package:mo7spa/core/utils/arabic_text.dart';
 import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/core/widgets/ui/app_ui.dart';
 import 'package:mo7spa/features/vault/data/vault_service.dart';
+import 'package:mo7spa/features/vault/presentation/vault_session.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/recovery_key_step.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -48,10 +49,13 @@ class _VaultSetupFlowState extends State<VaultSetupFlow> {
       _error = null;
     });
     try {
-      final key = await locator<VaultService>().setup(
+      final vault = locator<VaultService>();
+      final key = await vault.setup(
         password,
         secretPhrase: _phrase.text.trim(),
       );
+      // The new vault is open right away: no second password prompt.
+      VaultSession.instance.open(await vault.unlock(password));
       if (!mounted) return;
       _phrase.clear();
       _phraseConfirm.clear();

@@ -8,6 +8,7 @@ import 'package:mo7spa/core/widgets/ui/app_ui.dart';
 import 'package:mo7spa/features/vault/data/vault_service.dart';
 import 'package:mo7spa/features/vault/data/vault_unlock.dart';
 import 'package:mo7spa/features/vault/platform/vault_guard.dart';
+import 'package:mo7spa/features/vault/presentation/vault_session.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/recovery_key_step.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_password_sheet.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_routes.dart';
@@ -72,22 +73,32 @@ class _VaultSettingsScreenState extends State<VaultSettingsScreen> {
     if (mounted) vaultSnack(context, 'اتغير الباسورد');
   });
 
-  Future<void> _newRecoveryKey() =>
-      _withUnlock('مفتاح استرجاع جديد', (u) async {
-        setState(() => _busy = true);
-        final key = await _vault.regenerateRecoveryKey(u);
-        if (!mounted) return;
-        setState(() => _busy = false);
-        await Navigator.push(
-          context,
-          vaultRoute<void>(
-            'vault/recovery',
-            (_) => _RecoveryScreen(recoveryKey: key),
-          ),
-        );
-      });
+  /// Runs [job] with the session unlock: no password prompt.
+  Future<void> _withSession(Future<void> Function(VaultUnlock u) job) async {
+    try {
+      await job(VaultSession.instance.unlock);
+    } catch (_) {
+      if (mounted) vaultSnack(context, 'حصلت مشكلة، حاول تاني');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
-  Future<void> _changePhrase() => _withUnlock('الجملة السرية', (u) async {
+  Future<void> _newRecoveryKey() => _withSession((u) async {
+    setState(() => _busy = true);
+    final key = await _vault.regenerateRecoveryKey(u);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    await Navigator.push(
+      context,
+      vaultRoute<void>(
+        'vault/recovery',
+        (_) => _RecoveryScreen(recoveryKey: key),
+      ),
+    );
+  });
+
+  Future<void> _changePhrase() => _withSession((u) async {
     final phrase = await showVaultSheet<String>(
       context,
       (_) => const _PhraseSheet(),
@@ -105,11 +116,10 @@ class _VaultSettingsScreenState extends State<VaultSettingsScreen> {
     );
     if (typed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    final nav = Navigator.of(context);
     await _withUnlock('امسح الخزنة', (u) async {
       setState(() => _busy = true);
       await _vault.wipeVault(u);
-      nav.popUntil((r) => !(r.settings.name ?? '').startsWith('vault'));
+      if (mounted) popOutOfVault(context);
       messenger.showSnackBar(const SnackBar(content: Text('اتمسحت الخزنة')));
     });
   }

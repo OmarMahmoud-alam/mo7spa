@@ -9,12 +9,15 @@ import 'package:mo7spa/features/stash/data/models/stored_item_model.dart';
 import 'package:mo7spa/features/stash/data/repositories/stored_item_repository.dart';
 import 'package:mo7spa/features/stash/presentation/blocs/stash_cubit.dart';
 import 'package:mo7spa/features/stash/presentation/screens/stash_chat_screen.dart';
+import 'package:mo7spa/features/vault/data/models/vault_entry.dart';
 import 'package:mo7spa/features/vault/data/vault_crypto.dart';
 import 'package:mo7spa/features/vault/data/vault_service.dart';
 import 'package:mo7spa/features/vault/data/vault_unlock.dart';
 import 'package:mo7spa/features/vault/platform/secure_screen.dart';
 import 'package:mo7spa/features/vault/presentation/vault_gate_screen.dart';
+import 'package:mo7spa/features/vault/presentation/vault_session.dart';
 import 'package:mo7spa/features/vault/presentation/widgets/vault_password_sheet.dart';
+import 'package:mo7spa/features/vault/presentation/widgets/vault_routes.dart';
 
 const _pw = 'correct horse battery staple';
 
@@ -44,6 +47,7 @@ void main() {
   });
 
   tearDown(() async {
+    VaultSession.instance.close();
     await real(() async {
       await GetIt.I.reset();
       // A write started from the fake-async zone can leave close() waiting.
@@ -124,6 +128,150 @@ void main() {
     expect(find.text('الباسورد غلط'), findsOneWidget);
     expect(result, isNull);
     await leave(t);
+  });
+
+  group('password asked once', () {
+    const sheetTitle = 'افتح الخزنة';
+
+    Future<void> seed(WidgetTester t) => t.runAsync(() async {
+      await vault.setup(_pw, secretPhrase: 'سر');
+      final u = await vault.unlock(_pw);
+      final now = DateTime.now();
+      await vault.save(
+        u,
+        header: VaultEntryHeader(
+          type: VaultEntryType.values.first,
+          title: 'فيسبوك',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        body: const VaultEntryBody(fields: []),
+      );
+      u.wipe();
+    });
+
+    Future<void> openVault(WidgetTester t) async {
+      await t.pumpWidget(
+        app(
+          Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  vaultRoute<void>(
+                    'vault/gate',
+                    (_) => const VaultGateScreen(),
+                  ),
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('go'));
+      await settle(t, find.text(sheetTitle));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.enterText(find.byType(TextField), _pw);
+      await t.tap(find.widgetWithText(FilledButton, 'فتح'));
+      await t.pump();
+      await settle(t, find.text('فيسبوك'));
+      await t.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('one prompt opens the list, entries and editor need none', (
+      t,
+    ) async {
+      await seed(t);
+      await openVault(t);
+      expect(find.text('فيسبوك'), findsOneWidget);
+      expect(VaultSession.instance.isOpen, isTrue);
+
+      // Open the entry: no password sheet.
+      await t.tap(find.text('فيسبوك'));
+      await t.pump(const Duration(milliseconds: 500));
+      await settle(t, find.byTooltip('تعديل'));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.byTooltip('تعديل'), findsOneWidget);
+      expect(find.text('الباسورد الرئيسي'), findsNothing);
+      await t.pageBack();
+      await t.pumpAndSettle();
+
+      // Add a new entry and save: no password sheet either.
+      await t.tap(find.byTooltip('إضافة'));
+      await t.pumpAndSettle();
+      await t.tap(find.text(VaultEntryType.values.first.arabicLabel).last);
+      await t.pumpAndSettle();
+      await t.enterText(find.widgetWithText(TextField, 'الاسم'), 'جيميل');
+      await t.tap(find.text('حفظ'));
+      await t.pump();
+      await settle(t, find.text('جيميل'));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('جيميل'), findsOneWidget);
+      expect(find.text('الباسورد الرئيسي'), findsNothing);
+      await leave(t);
+    });
+
+    testWidgets('delete asks the password; a wrong one deletes nothing', (
+      t,
+    ) async {
+      await seed(t);
+      await openVault(t);
+      await t.tap(find.text('فيسبوك'));
+      await t.pump(const Duration(milliseconds: 500));
+      await settle(t, find.byTooltip('مسح'));
+      await t.pump(const Duration(milliseconds: 500));
+
+      await t.tap(find.byTooltip('مسح'));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(TextButton, 'امسح'));
+      await t.pump();
+      await settle(t, find.text('أكّد الباسورد للمسح'));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('أكّد الباسورد للمسح'), findsOneWidget);
+
+      await t.enterText(find.byType(TextField), 'definitely wrong password');
+      await t.tap(find.widgetWithText(FilledButton, 'فتح'));
+      await t.pump();
+      await settle(t, find.text('الباسورد غلط'));
+      expect(find.text('الباسورد غلط'), findsOneWidget);
+      expect(vault.isSetUp, isTrue);
+      expect(VaultSession.instance.isOpen, isTrue);
+      final left = await t.runAsync(
+        () => vault.readList(VaultSession.instance.unlock),
+      );
+      expect(left, hasLength(1));
+
+      // Right password: deleted, session still open.
+      await t.enterText(find.byType(TextField), _pw);
+      await t.tap(find.widgetWithText(FilledButton, 'فتح'));
+      await t.pump();
+      await settle(t, find.text('الخزنة فاضية'));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('الخزنة فاضية'), findsOneWidget);
+      expect(VaultSession.instance.isOpen, isTrue);
+      final after = await t.runAsync(
+        () => vault.readList(VaultSession.instance.unlock),
+      );
+      expect(after, isEmpty);
+      await leave(t);
+    });
+
+    testWidgets('lock closes the session and pops out of the vault', (t) async {
+      await seed(t);
+      await openVault(t);
+      expect(VaultSession.instance.isOpen, isTrue);
+
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      expect(VaultSession.instance.isOpen, isFalse);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+
+      expect(VaultSession.instance.isOpen, isFalse);
+      expect(find.text('go'), findsOneWidget);
+      expect(find.byType(VaultGateScreen), findsNothing);
+      await leave(t);
+    });
   });
 
   group('stash chat', () {

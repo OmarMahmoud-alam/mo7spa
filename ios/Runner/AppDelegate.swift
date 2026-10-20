@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import Vision
 import UserNotifications
 
 @main
@@ -17,6 +18,9 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SecureScreen") {
       SecureScreen.shared.register(messenger: registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "TextScanner") {
+      TextScanner.shared.register(messenger: registrar.messenger())
     }
   }
 }
@@ -107,5 +111,57 @@ final class SecureScreen {
   private func hideCover() {
     coverView?.removeFromSuperview()
     coverView = nil
+  }
+}
+
+/// On-device OCR with Vision. Never logs the recognised text.
+final class TextScanner {
+  static let shared = TextScanner()
+
+  func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "mo7spa/text_scan", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "recognize" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
+        result(FlutterError(code: "bad_args", message: "path is required", details: nil))
+        return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let text = self?.recognize(path: path)
+        DispatchQueue.main.async {
+          if let text = text {
+            result(text)
+          } else {
+            result(FlutterError(code: "ocr_failed", message: "recognition failed", details: nil))
+          }
+        }
+      }
+    }
+  }
+
+  private func recognize(path: String) -> String? {
+    let handler = VNImageRequestHandler(url: URL(fileURLWithPath: path), options: [:])
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    var languages = ["en-US"]
+    if let supported = try? request.supportedRecognitionLanguages(),
+      supported.contains(where: { $0 == "ar" || $0.hasPrefix("ar-") })
+    {
+      languages.insert(supported.contains("ar") ? "ar" : (supported.first { $0.hasPrefix("ar-") } ?? "ar"), at: 0)
+    }
+    request.recognitionLanguages = languages
+    do {
+      try handler.perform([request])
+    } catch {
+      return nil
+    }
+    let observations = request.results ?? []
+    return observations
+      .compactMap { $0.topCandidates(1).first?.string }
+      .joined(separator: "\n")
   }
 }

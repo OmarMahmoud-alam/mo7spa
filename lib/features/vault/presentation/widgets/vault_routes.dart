@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mo7spa/features/vault/presentation/vault_session.dart';
 
 /// Every vault route (screens, sheets, dialogs) is named with this prefix so
 /// a lock can pop them all in one go.
@@ -13,8 +14,10 @@ Route<T> vaultRoute<T>(String name, WidgetBuilder builder) =>
 bool _isVault(Route<dynamic> r) =>
     (r.settings.name ?? '').startsWith(vaultRoutePrefix);
 
-/// Pops back to the first non-vault route. Safe to call repeatedly.
+/// Closes the vault session (wipes the key) and pops back to the first
+/// non-vault route. Safe to call repeatedly.
 void popOutOfVault(BuildContext context) {
+  VaultSession.instance.close();
   if (!context.mounted) return;
   Navigator.popUntil(context, (r) => !_isVault(r));
 }
