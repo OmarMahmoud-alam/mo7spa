@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mo7spa/features/goals/presentation/blocs/goal_cubit.dart';
 import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart';
 import 'package:mo7spa/features/stash/presentation/blocs/stash_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -80,6 +81,8 @@ class _BackupScreenState extends State<BackupScreen> {
     final reminders = context.read<ReminderCubit>()..load();
     reminders.rescheduleAll();
     context.read<StashCubit>().load();
+    final goals = context.read<GoalCubit>()..load();
+    goals.rescheduleAll();
   }
 
   Future<bool> _confirmRestore(String what) async {

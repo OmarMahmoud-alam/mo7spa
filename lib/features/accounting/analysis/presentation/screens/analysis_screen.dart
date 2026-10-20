@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mo7spa/core/router/app_navigator.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/features/accounting/analysis/presentation/blocs/analysis_bloc.dart';
@@ -297,6 +298,12 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         ),
         centerTitle: true,
         actions: [
+          _appBarButton(
+            margin: const EdgeInsets.only(left: 8),
+            icon: Icons.account_balance_wallet_outlined,
+            iconSize: 22,
+            onPressed: () => AppNavigator.budgets(context),
+          ),
           _appBarButton(
             margin: const EdgeInsets.only(left: 8),
             icon: Icons.filter_alt_outlined,

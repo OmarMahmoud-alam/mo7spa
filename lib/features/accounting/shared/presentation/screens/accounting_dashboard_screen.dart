@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:mo7spa/features/budgets/presentation/widgets/dashboard_budgets.dart';
+import 'package:mo7spa/features/goals/presentation/widgets/dashboard_today_goals.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:mo7spa/core/shell/home_shell.dart';
@@ -70,6 +72,8 @@ class _AccountingDashboardScreenState extends State<AccountingDashboardScreen> {
             const SizedBox(height: 20),
             const DashboardQuickActions(),
             const SizedBox(height: 20),
+            const DashboardBudgets(),
+            const DashboardTodayGoals(),
             const DashboardUpcomingReminders(),
             SectionHeader(
               "آخر المعاملات",

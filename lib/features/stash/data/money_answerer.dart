@@ -9,10 +9,12 @@ import 'package:mo7spa/features/accounting/people/data/repositories/person_repos
 import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
+import 'package:mo7spa/features/budgets/data/budget_math.dart';
+import 'package:mo7spa/features/budgets/data/budget_repository.dart';
 import 'package:mo7spa/features/stash/data/money_query_parser.dart';
 
 /// Where "افتح التفاصيل" should lead.
-enum MoneyDestination { analysis, accounts, loans, people, gameya }
+enum MoneyDestination { analysis, accounts, loans, people, gameya, budgets }
 
 class MoneyLine {
   final String label;
@@ -41,6 +43,8 @@ class MoneyAnswerer {
   final GameyaRepository _gameyas;
   final AccountingService _accounting;
   final AnalysisCalculator _calc;
+  final BudgetRepository? _budgets;
+  final DateTime Function() _clock;
 
   MoneyAnswerer({
     required TransactionRepository transactions,
@@ -50,7 +54,11 @@ class MoneyAnswerer {
     required GameyaRepository gameyas,
     required AccountingService accounting,
     AnalysisCalculator calculator = const AnalysisCalculator(),
-  }) : _transactions = transactions,
+    BudgetRepository? budgets,
+    DateTime Function()? clock,
+  }) : _budgets = budgets,
+       _clock = clock ?? DateTime.now,
+       _transactions = transactions,
        _accounts = accounts,
        _categories = categories,
        _people = people,
@@ -99,6 +107,8 @@ class MoneyAnswerer {
         return _personLoans(intent);
       case GameyaIntent():
         return _gameya(intent);
+      case BudgetIntent():
+        return _budget(intent);
     }
   }
 
@@ -550,6 +560,66 @@ class MoneyAnswerer {
         if (q.asksPaid) 'دفعت ${money(paidTotal)}',
       ].join('، '),
       lines: rows,
+      destination: dest,
+    );
+  }
+
+  // ---- budgets ------------------------------------------------------------
+
+  MoneyAnswer _budget(BudgetIntent q) {
+    const dest = MoneyDestination.budgets;
+    final repo = _budgets;
+    final now = _clock();
+    final budgets = repo?.getAll() ?? const <String, int>{};
+    const calc = BudgetCalculator();
+    final statuses = calc.statuses(
+      budgets,
+      _categories.getAll(),
+      _transactions.getAll(),
+      now,
+    );
+    if (statuses.isEmpty) {
+      return const MoneyAnswer(
+        'لسه محطتش ميزانية لأي تصنيف. تقدر تحط واحدة من شاشة الميزانيات.',
+        destination: dest,
+      );
+    }
+
+    if (q.categoryId != null) {
+      final s = statuses.where((e) => e.categoryId == q.categoryId).firstOrNull;
+      final name = q.categoryName ?? '';
+      if (s == null) {
+        return MoneyAnswer(
+          'مفيش ميزانية متحطة لـ $name. تقدر تحط واحدة من شاشة الميزانيات.',
+          destination: dest,
+        );
+      }
+      final head = s.spent > s.budget
+          ? 'زودت ${BudgetText.money(s.overBy)} عن ميزانية ${s.name}'
+          : 'فاضلك ${BudgetText.money(s.remaining)} في ميزانية ${s.name}';
+      final pace = BudgetText.paceHint(s, now);
+      return MoneyAnswer(
+        '$head (صرفت ${BudgetText.money(s.spent)} من ${BudgetText.money(s.budget)}، ${s.percent}%)'
+        '${pace == null ? '' : '. $pace'}',
+        destination: dest,
+      );
+    }
+
+    final total = calc.summary(statuses);
+    final head = total.totalSpent > total.totalBudget
+        ? 'زودت ${BudgetText.money(total.overBy)} عن إجمالي الميزانيات'
+        : 'فاضلك ${BudgetText.money(total.remaining)} من إجمالي الميزانيات';
+    final pace = BudgetCalculator.perDay(total.remaining, now);
+    return MoneyAnswer(
+      '$head (صرفت ${BudgetText.money(total.totalSpent)} من ${BudgetText.money(total.totalBudget)})'
+      '${pace == null ? '' : '. عشان تكمّل الشهر، حوالي ${BudgetText.money(pace)} في اليوم'}',
+      lines: [
+        for (final s in statuses)
+          MoneyLine(
+            s.name,
+            '${s.percent}% • ${BudgetText.remainingOrOver(s)}',
+          ),
+      ],
       destination: dest,
     );
   }

@@ -21,6 +21,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/features/reminders/data/repositories/reminder_repository.dart';
 import 'package:mo7spa/features/stash/data/repositories/stored_item_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mo7spa/features/goals/data/repositories/goal_repository.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mo7spa/core/services/storage_service.dart';
 import 'package:mo7spa/core/utils/locator.dart';
@@ -281,6 +282,7 @@ void main() {
       await locator<PersonRepository>().init();
       await locator<ReminderRepository>().init();
       await locator<StoredItemRepository>().init();
+      await locator<GoalRepository>().init();
     }
 
     accountsBloc = locator<AccountsBloc>();

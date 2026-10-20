@@ -6,6 +6,7 @@ import 'package:mo7spa/core/utils/locator.dart' as mo7spa_locator;
 import 'package:mo7spa/features/accounting/gameya/data/repositories/gameya_repository.dart';
 import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
+import 'package:mo7spa/features/budgets/data/budget_alert_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_split_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
 import 'package:uuid/uuid.dart';
@@ -16,12 +17,15 @@ part 'transactions_state.dart';
 class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
   final TransactionRepository _transactionRepo;
   final GameyaRepository? _gameyaRepo;
+  final BudgetAlertService? _budgetAlerts;
 
   TransactionsBloc({
     required TransactionRepository transactionRepo,
     GameyaRepository? gameyaRepo,
+    BudgetAlertService? budgetAlerts,
   }) : _transactionRepo = transactionRepo,
        _gameyaRepo = gameyaRepo,
+       _budgetAlerts = budgetAlerts,
        super(const TransactionsInitial()) {
     on<LoadTransactions>(_onLoadTransactions);
     on<AddTransaction>(_onAddTransaction);
@@ -63,6 +67,8 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
     try {
       await _transactionRepo.add(event.transaction);
       add(const LoadTransactions());
+      // Warn (never block) once the expense is saved.
+      await _budgetAlerts?.check(event.transaction);
     } catch (e) {
       emit(TransactionsError(e.toString()));
     }
@@ -312,6 +318,7 @@ class TransactionsBloc extends Bloc<TransactionsEvent, TransactionsState> {
         );
       }
       add(const LoadTransactions());
+      await _budgetAlerts?.check(event.transaction);
     } catch (e) {
       emit(TransactionsError(e.toString()));
     }

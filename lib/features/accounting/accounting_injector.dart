@@ -35,6 +35,12 @@ import 'package:mo7spa/core/services/reminder_notification_service.dart';
 import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
 import 'package:mo7spa/features/reminders/data/repositories/reminder_repository.dart';
 import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart';
+import 'package:mo7spa/features/goals/data/models/goal_model.dart';
+import 'package:mo7spa/features/goals/data/repositories/goal_repository.dart';
+import 'package:mo7spa/features/goals/presentation/blocs/goal_cubit.dart';
+import 'package:mo7spa/features/budgets/data/budget_alert_service.dart';
+import 'package:mo7spa/features/budgets/data/budget_repository.dart';
+import 'package:mo7spa/features/budgets/presentation/widgets/budget_alert_snack.dart';
 import 'package:mo7spa/features/stash/data/models/stored_item_model.dart';
 import 'package:mo7spa/features/stash/data/repositories/stored_item_repository.dart';
 import 'package:mo7spa/features/stash/presentation/blocs/stash_cubit.dart';
@@ -52,7 +58,18 @@ Future<void> setupAccounting(GetIt locator) async {
   locator.registerLazySingleton<StoredItemRepository>(
     () => StoredItemRepository(),
   );
+  locator.registerLazySingleton<GoalRepository>(() => GoalRepository());
   locator.registerLazySingleton(() => ReminderNotificationService());
+  locator.registerLazySingleton<BudgetRepository>(() => BudgetRepository());
+  locator.registerLazySingleton(
+    () => BudgetAlertService(
+      repo: locator<BudgetRepository>(),
+      transactions: locator<TransactionRepository>(),
+      categories: locator<CategoryRepository>(),
+      notifications: locator<ReminderNotificationService>(),
+      onAlert: showBudgetAlertSnack,
+    ),
+  );
 
   locator.registerLazySingleton(
     () => BackupService(
@@ -67,6 +84,8 @@ Future<void> setupAccounting(GetIt locator) async {
       locator<ReminderRepository>(),
       locator<StoredItemRepository>(),
       locator.isRegistered<VaultService>() ? locator<VaultService>() : null,
+      locator<GoalRepository>(),
+      locator<BudgetRepository>(),
     ),
   );
 
@@ -100,6 +119,7 @@ Future<void> setupAccounting(GetIt locator) async {
     () => TransactionsBloc(
       transactionRepo: locator(),
       gameyaRepo: locator<GameyaRepository>(),
+      budgetAlerts: locator<BudgetAlertService>(),
     ),
   );
 
@@ -133,6 +153,15 @@ Future<void> setupAccounting(GetIt locator) async {
       notifications: locator<ReminderNotificationService>(),
     ),
   );
+  // One shared instance: notification actions and the UI must see the same state.
+  locator.registerLazySingleton(
+    () => GoalCubit(
+      repo: locator<GoalRepository>(),
+      notifications: locator<ReminderNotificationService>(),
+      transactionRepo: locator<TransactionRepository>(),
+      categoryRepo: locator<CategoryRepository>(),
+    ),
+  );
   locator.registerFactory(
     () => StashCubit(repo: locator<StoredItemRepository>()),
   );
@@ -158,6 +187,7 @@ Future<void> initAccountingRepositories() async {
   Hive.registerAdapter(PersonModelAdapter());
   Hive.registerAdapter(ReminderModelAdapter());
   Hive.registerAdapter(StoredItemModelAdapter());
+  Hive.registerAdapter(GoalModelAdapter());
 
   await GetIt.I<AccountRepository>().init();
   await GetIt.I<CategoryRepository>().init();
@@ -167,6 +197,8 @@ Future<void> initAccountingRepositories() async {
   await GetIt.I<PersonRepository>().init();
   await GetIt.I<ReminderRepository>().init();
   await GetIt.I<StoredItemRepository>().init();
+  await GetIt.I<GoalRepository>().init();
+  await GetIt.I<BudgetRepository>().init();
 
   await _initVault();
 }

@@ -33,6 +33,7 @@ import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart
 import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
 import 'package:mo7spa/features/reminders/data/repositories/reminder_repository.dart';
 import 'package:mo7spa/features/stash/presentation/blocs/stash_cubit.dart';
+import 'package:mo7spa/features/goals/presentation/blocs/goal_cubit.dart';
 import 'package:mo7spa/core/style/dark_mode/dark_theme.dart';
 import 'package:mo7spa/core/style/light_mode/light_theme.dart';
 import 'package:mo7spa/core/widgets/app_theme_sync.dart';
@@ -91,8 +92,15 @@ Future<void> main() async {
       await initAccountingRepositories();
 
       // Reminder notifications: set up, then re-sync scheduled ones.
+      ReminderNotificationService.onGoalDone = (id) async {
+        await locator<GoalCubit>().markDoneToday(id);
+        ReminderNotificationService.goalOpened.value = id;
+      };
+      locator<GoalCubit>().load();
       await locator<ReminderNotificationService>().init();
       unawaited(locator<ReminderCubit>().rescheduleAll());
+      unawaited(locator<GoalCubit>().rescheduleAll());
+      unawaited(HomeWidgetService.bindGoals(locator<GoalCubit>()));
       unawaited(
         HomeWidgetService.syncReminders(locator<ReminderRepository>().getAll()),
       );
@@ -142,6 +150,7 @@ class MyApp extends StatelessWidget {
           BlocProvider(create: (context) => locator<PeopleCubit>()..load()),
           BlocProvider(create: (context) => locator<ReminderCubit>()..load()),
           BlocProvider(create: (context) => locator<StashCubit>()..load()),
+          BlocProvider.value(value: locator<GoalCubit>()..load()),
         ],
         child: MultiBlocListener(
           listeners: [
@@ -160,6 +169,8 @@ class MyApp extends StatelessWidget {
               listener: (context, state) {
                 if (state is TransactionsLoaded) {
                   context.read<AccountsBloc>().add(LoadAccounts());
+                  // Money goals are evaluated from the transactions.
+                  unawaited(locator<GoalCubit>().refreshAuto());
                 }
               },
             ),

@@ -52,6 +52,8 @@ void main() {
         d += ' ${r.focus.name}';
       } else if (r is PersonLoansIntent) {
         d += ' ${r.personName}';
+      } else if (r is BudgetIntent) {
+        d += ' cat=${r.categoryName}';
       } else if (r is GameyaIntent) {
         d += ' ${r.gameyaName} rem=${r.asksRemaining} paid=${r.asksPaid}';
       }
@@ -258,6 +260,14 @@ void main() {
       ('جمعية العيلة فاضل فيها كام', 'Gameya جمعية العيلة rem=true paid=false'),
       ('الجمعيه هتخلص امتى', 'Gameya null rem=true paid=false'),
       ('جمعية الشغل', 'Gameya جمعية الشغل rem=true paid=true'),
+      ('فاضلي كام في ميزانية الأكل؟', 'Budget cat=أكل وشرب'),
+      ('الميزانية ماشية ازاي؟', 'Budget cat=null'),
+      ('ميزانيتي', 'Budget cat=null'),
+      ('الميزانيات', 'Budget cat=null'),
+      ('ميزانية المواصلات فاضل فيها كام', 'Budget cat=مواصلات'),
+      ('ميزانية القهوة', 'Budget cat=أكل وشرب'),
+      ('وصلت لحد فين في ميزانية اللبس', 'Budget cat=لبس'),
+      ('ميزانيه الشهر ده', 'Budget cat=null'),
       ('حطيت المفاتيح في الدرج', 'STASH'),
       ('خزنت الفلوس في الخزنة', 'STASH'),
       ('فين المفاتيح', 'STASH'),

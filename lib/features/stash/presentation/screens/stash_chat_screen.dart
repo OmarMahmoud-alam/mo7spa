@@ -11,6 +11,7 @@ import 'package:mo7spa/features/accounting/gameya/data/repositories/gameya_repos
 import 'package:mo7spa/features/accounting/people/data/repositories/person_repository.dart';
 import 'package:mo7spa/features/accounting/shared/data/services/accounting_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
+import 'package:mo7spa/features/budgets/data/budget_repository.dart';
 import 'package:mo7spa/features/stash/data/money_answerer.dart';
 import 'package:mo7spa/features/stash/data/money_query_parser.dart';
 import 'package:mo7spa/features/vault/data/vault_service.dart';
@@ -213,7 +214,8 @@ class _StashChatScreenState extends State<StashChatScreen> {
           '• "خدت المفاتيح" عشان تشيلها\n'
           'ولو عايز تسأل عن فلوسك:\n'
           '• "صرفت كام الشهر ده؟" أو "معايا كام؟"\n'
-          '• "مين مديون لي؟" أو "الجمعية فاضل فيها كام؟"',
+          '• "مين مديون لي؟" أو "الجمعية فاضل فيها كام؟"\n'
+          '• "فاضلي كام في ميزانية الأكل؟"',
         );
     }
   }
@@ -231,6 +233,9 @@ class _StashChatScreenState extends State<StashChatScreen> {
       people: locator<PersonRepository>(),
       gameyas: locator<GameyaRepository>(),
       accounting: locator<AccountingService>(),
+      budgets: locator.isRegistered<BudgetRepository>()
+          ? locator<BudgetRepository>()
+          : null,
     );
   }
 
@@ -241,6 +246,7 @@ class _StashChatScreenState extends State<StashChatScreen> {
       MoneyDestination.loans => () => AppNavigator.loans(context),
       MoneyDestination.people => () => AppNavigator.people(context),
       MoneyDestination.gameya => () => AppNavigator.gameya(context),
+      MoneyDestination.budgets => () => AppNavigator.budgets(context),
       null => null,
     };
     return _Message.bot(

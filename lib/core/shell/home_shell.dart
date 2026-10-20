@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mo7spa/features/goals/presentation/screens/goal_details_screen.dart';
 import 'package:mo7spa/core/services/reminder_notification_service.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/features/accounting/shared/presentation/screens/accounting_dashboard_screen.dart';
@@ -37,6 +38,8 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     ReminderNotificationService.tapped.addListener(_openReminders);
     HomeShell.requested.addListener(_onRequested);
+    ReminderNotificationService.goalOpened.addListener(_openGoal);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openGoal());
     if (ReminderNotificationService.tapped.value > 0) {
       _tab = HomeTab.reminders;
       _opened.add(_tab);
@@ -48,7 +51,17 @@ class _HomeShellState extends State<HomeShell> {
   void dispose() {
     ReminderNotificationService.tapped.removeListener(_openReminders);
     HomeShell.requested.removeListener(_onRequested);
+    ReminderNotificationService.goalOpened.removeListener(_openGoal);
     super.dispose();
+  }
+
+  void _openGoal() {
+    final id = ReminderNotificationService.goalOpened.value;
+    if (id == null || !mounted) return;
+    ReminderNotificationService.goalOpened.value = null;
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => GoalDetailsScreen(goalId: id)),
+    );
   }
 
   void _openReminders() => _select(HomeTab.reminders);

@@ -17,6 +17,9 @@ import 'package:mo7spa/features/accounting/accounts/data/repositories/account_re
 import 'package:mo7spa/features/accounting/categories/data/repositories/category_repository.dart';
 import 'package:mo7spa/features/accounting/pools/data/repositories/pool_repository.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
+import 'package:mo7spa/features/budgets/data/budget_repository.dart';
+import 'package:mo7spa/features/goals/data/models/goal_model.dart';
+import 'package:mo7spa/features/goals/data/repositories/goal_repository.dart';
 import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
 import 'package:mo7spa/features/reminders/data/repositories/reminder_repository.dart';
 import 'package:mo7spa/features/stash/data/models/stored_item_model.dart';
@@ -42,7 +45,7 @@ class LocalBackup {
 
 class BackupService {
   /// Highest backup format this build can read.
-  static const int formatVersion = 4;
+  static const int formatVersion = 6;
 
   /// App settings kept in the key-value store and included in backups.
   static const settingsKeys = [
@@ -69,6 +72,8 @@ class BackupService {
 
   /// Backed up still encrypted; the backup never holds vault plaintext.
   final VaultService? _vault;
+  final GoalRepository? _goalRepo;
+  final BudgetRepository? _budgetRepo;
 
   BackupService(
     this._accountRepo,
@@ -82,6 +87,8 @@ class BackupService {
     this._reminderRepo,
     this._storedItemRepo,
     this._vault,
+    this._goalRepo,
+    this._budgetRepo,
   ]) : _backupsDirProvider = backupsDir ?? _defaultBackupsDir;
 
   static Future<Directory> _defaultBackupsDir() async {
@@ -116,6 +123,10 @@ class BackupService {
         for (final e in _storedItemRepo?.getAll() ?? const <StoredItemModel>[])
           e.toJson(),
       ],
+      'goals': [
+        for (final e in _goalRepo?.getAll() ?? const <GoalModel>[]) e.toJson(),
+      ],
+      'budgets': _budgetRepo?.toJson() ?? const <String, dynamic>{},
       'settings': settings,
       if (_vault != null && _vault.isReady) 'vault': _vault.exportEncrypted(),
     };
@@ -305,6 +316,11 @@ class BackupService {
         StoredItemModel.fromJson(e as Map<String, dynamic>),
     ];
 
+    final goals = [
+      for (final e in (jsonMap['goals'] as List? ?? const []))
+        GoalModel.fromJson(e as Map<String, dynamic>),
+    ];
+
     // Validated before anything is replaced. A backup without a vault (or
     // from before vaults existed) leaves the current vault alone.
     final vault = jsonMap['vault'];
@@ -338,6 +354,9 @@ class BackupService {
       for (final e in _storedItemRepo?.getAll() ?? const <StoredItemModel>[]) {
         await _storedItemRepo!.delete(e.id);
       }
+      for (final e in _goalRepo?.getAll() ?? const <GoalModel>[]) {
+        await _goalRepo!.delete(e.id);
+      }
     }
 
     for (final e in accounts) {
@@ -364,6 +383,13 @@ class BackupService {
     for (final e in storedItems) {
       await _storedItemRepo?.add(e);
     }
+
+    for (final e in goals) {
+      await _goalRepo?.add(e);
+    }
+
+    // Backups before budgets existed have no key: replacing clears them.
+    await _budgetRepo?.restoreJson(jsonMap['budgets'], replace: replace);
 
     final settings = jsonMap['settings'];
     final storage = _storage;

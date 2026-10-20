@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mo7spa/features/goals/presentation/screens/goals_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/router/app_navigator.dart';
@@ -54,6 +55,17 @@ class AccountingSettingsScreen extends StatelessWidget {
                 ),
                 const DefaultsDivider(),
                 SettingsNavTile(
+                  icon: Icons.local_fire_department_rounded,
+                  iconColor: appColors.orange,
+                  title: "أهدافي",
+                  subtitle: "عادات تكملها كل يوم وسلاسل تفتخر بيها",
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const GoalsScreen()),
+                  ),
+                ),
+                const DefaultsDivider(),
+                SettingsNavTile(
                   icon: Icons.account_balance_outlined,
                   iconColor: appColors.orange,
                   title: "القروض",
@@ -75,6 +87,14 @@ class AccountingSettingsScreen extends StatelessWidget {
                   title: "التحليلات",
                   subtitle: "مصروفاتك ودخلك بالرسوم",
                   onTap: () => AppNavigator.analysis(context),
+                ),
+                const DefaultsDivider(),
+                SettingsNavTile(
+                  icon: Icons.account_balance_wallet_outlined,
+                  iconColor: appColors.success,
+                  title: "الميزانيات",
+                  subtitle: "حد شهري لكل تصنيف، وتنبيه لما تقرب منه",
+                  onTap: () => AppNavigator.budgets(context),
                 ),
               ],
             ),

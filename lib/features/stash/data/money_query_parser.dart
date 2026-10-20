@@ -311,6 +311,14 @@ class GameyaIntent extends MoneyIntent {
   });
 }
 
+/// "فاضلي كام في ميزانية الأكل" / "الميزانية ماشية ازاي" / "ميزانيتي".
+/// [categoryId] null means all budgets.
+class BudgetIntent extends MoneyIntent {
+  final String? categoryId;
+  final String? categoryName;
+  const BudgetIntent({this.categoryId, this.categoryName});
+}
+
 enum _Kind { category, subCategory, account, person, gameya }
 
 class _Match {
@@ -458,6 +466,8 @@ class MoneyQueryParser {
     'ادفع',
   };
 
+  static final _budgetStem = RegExp(r'^(?:ال)?(?:ميزاني|بودجت|بدجت)');
+
   /// Words that are never a name to look up.
   static const _stop = {
     'انا', 'انت', 'انتي', 'يا', 'ده', 'دي', 'دا', 'دول', 'دلوقتي', 'بقي', //
@@ -523,7 +533,12 @@ class MoneyQueryParser {
         _filterFor(n, consumed, names, forSpending: true).categoryId != null;
     if (n.contains('حاجاتي')) return null;
     if (n.any(_stashVerbs.contains) && !takesMoney) return null;
-    if (n.any(_findWords.contains) && !n.any(_goesWords.contains)) return null;
+    // "وصلت لحد فين في ميزانية اللبس" is a budget question, not a search.
+    if (n.any(_findWords.contains) &&
+        !n.any(_goesWords.contains) &&
+        !n.any(_budgetStem.hasMatch)) {
+      return null;
+    }
 
     final hasHow = _hasHowMuch(n);
     final what = _hasWhat(n);
@@ -542,6 +557,24 @@ class MoneyQueryParser {
     );
 
     MoneyPeriod orMonth() => period ?? MoneyPeriod.month(today);
+
+    // 0. Budgets: "ميزانية الأكل" is never read as a spending question.
+    if (n.any(_budgetStem.hasMatch)) {
+      final m = _best(
+        _matches(n, consumed, names, {_Kind.category, _Kind.subCategory}),
+        {_Kind.category, _Kind.subCategory},
+      );
+      final id = m == null
+          ? null
+          : m.kind == _Kind.subCategory
+          ? (m.ref as SubCategoryRef).categoryId
+          : m.ref.id;
+      final name = id == null
+          ? null
+          : names.categories.where((c) => c.id == id).firstOrNull?.name ??
+                m!.ref.name;
+      return BudgetIntent(categoryId: id, categoryName: name);
+    }
 
     // 1. Gameya.
     if (n.any((t) => ArabicText.stripArticle(t).startsWith('جمعي')) &&
@@ -823,6 +856,7 @@ class MoneyQueryParser {
       _netStem.hasMatch(t) ||
       _balanceStrong.contains(t) ||
       _loanWords.contains(t) ||
+      _budgetStem.hasMatch(t) ||
       _months.containsKey(t) ||
       ArabicText.stripArticle(t).startsWith('جمعي');
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 import 'dart:io' show Platform;
 
@@ -20,6 +21,9 @@ import 'package:mo7spa/core/services/storage_service.dart';
 import 'package:mo7spa/core/utils/locator.dart';
 import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
 import 'package:mo7spa/features/reminders/data/reminder_schedule.dart';
+import 'package:mo7spa/features/goals/data/goal_streak.dart';
+import 'package:mo7spa/features/goals/data/goal_widget_data.dart';
+import 'package:mo7spa/features/goals/presentation/blocs/goal_cubit.dart';
 
 class HomeWidgetService {
   static const String _appGroupId = 'group.com.tech.mo7sba';
@@ -64,6 +68,91 @@ class HomeWidgetService {
       );
     }
     await HomeWidget.updateWidget(androidName: 'RemindersWidgetProvider');
+  }
+
+  // --- Goals widget (Android) ----------------------------------------------
+  // The Hive boxes are never opened from the background isolate: a tap on a
+  // goal's check only appends to a queue in the widget's shared storage (and
+  // redraws the widget optimistically). The app merges that queue into
+  // GoalCubit on start and on resume, then writes the real data back.
+
+  static StreamSubscription<dynamic>? _goalSub;
+  static Timer? _goalDebounce;
+  static Timer? _midnight;
+  static _GoalWidgetLifecycle? _lifecycle;
+
+  /// Keeps the goals widget in sync with [cubit]: now, on every goal or
+  /// transaction change (the cubit emits), on resume and at midnight.
+  static Future<void> bindGoals(GoalCubit cubit) async {
+    if (!Platform.isAndroid) return; // no iOS widget extension in this project
+    await _goalSub?.cancel();
+    _goalSub = cubit.stream.listen((_) {
+      _goalDebounce?.cancel();
+      _goalDebounce = Timer(
+        const Duration(milliseconds: 400),
+        () => syncGoals(cubit),
+      );
+    });
+    final old = _lifecycle;
+    if (old != null) WidgetsBinding.instance.removeObserver(old);
+    _lifecycle = _GoalWidgetLifecycle(() => syncGoals(cubit));
+    WidgetsBinding.instance.addObserver(_lifecycle!);
+    _armMidnight(cubit);
+    await syncGoals(cubit);
+  }
+
+  static void _armMidnight(GoalCubit cubit) {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    final next = DateTime(now.year, now.month, now.day + 1, 0, 0, 2);
+    _midnight = Timer(next.difference(now), () async {
+      await syncGoals(cubit);
+      _armMidnight(cubit);
+    });
+  }
+
+  /// Merges the checks tapped on the widget into the goals. Returns how many
+  /// days were applied.
+  static Future<int> mergePendingGoals(GoalCubit cubit) async {
+    if (!Platform.isAndroid) return 0;
+    try {
+      final raw = await HomeWidget.getWidgetData<String>(GoalWidgetKeys.pending);
+      final pending = GoalWidgetQueue.parse(raw);
+      if (pending.isEmpty) return 0;
+      final applied = await cubit.applyPending(pending);
+      // Keep taps that arrived while merging.
+      final latest = GoalWidgetQueue.parse(
+        await HomeWidget.getWidgetData<String>(GoalWidgetKeys.pending),
+      );
+      final rest = latest.where((e) => !pending.contains(e)).toList();
+      await _save(
+        GoalWidgetKeys.pending,
+        rest.isEmpty ? null : GoalWidgetQueue.encode(rest),
+      );
+      return applied;
+    } catch (e) {
+      log('Merging widget goal taps failed: $e', name: 'HomeWidget');
+      return 0;
+    }
+  }
+
+  /// Writes today's goals for the Android goals widget and redraws it.
+  static Future<void> syncGoals(GoalCubit cubit) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await mergePendingGoals(cubit);
+      if (cubit.state.isEmpty) cubit.load();
+      final data = GoalWidgetData.build(
+        day: GoalStreak.keyOf(cubit.today),
+        due: cubit.dueToday,
+        progressOf: cubit.progressOf,
+        statusOf: cubit.statusOf,
+      );
+      await _save(GoalWidgetKeys.data, data.encode());
+      await HomeWidget.updateWidget(androidName: GoalWidgetKeys.androidProvider);
+    } catch (e) {
+      log('Goals widget sync failed: $e', name: 'HomeWidget');
+    }
   }
 
   /// Updates the widget with the latest balance.
@@ -180,6 +269,11 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
   if (uri == null) return;
   if (uri.scheme != 'mo7sba') return;
 
+  if (uri.host == 'goal_done') {
+    await _queueGoalDone(uri.queryParameters['id']);
+    return;
+  }
+
   final host = uri.host;
   final amountStr = uri.queryParameters['amount'];
 
@@ -293,6 +387,38 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
       name: 'HomeWidget',
       stackTrace: stack,
     );
+  }
+}
+
+/// A tap on a goal's check in the widget. Shared storage only (no Hive): the
+/// id goes to the pending queue and the widget data is updated optimistically.
+Future<void> _queueGoalDone(String? goalId) async {
+  if (goalId == null || goalId.isEmpty) return;
+  try {
+    final r = GoalWidgetQueue.applyTap(
+      dataJson: await HomeWidget.getWidgetData<String>(GoalWidgetKeys.data),
+      queueRaw: await HomeWidget.getWidgetData<String>(GoalWidgetKeys.pending),
+      goalId: goalId,
+      today: GoalStreak.keyOf(DateTime.now()),
+    );
+    if (r.changed) {
+      await HomeWidget.saveWidgetData<String>(GoalWidgetKeys.pending, r.queue);
+      await HomeWidget.saveWidgetData<String>(GoalWidgetKeys.data, r.data);
+    }
+    await HomeWidget.updateWidget(androidName: GoalWidgetKeys.androidProvider);
+  } catch (e, stack) {
+    log('Goal widget tap failed: $e', name: 'HomeWidget', stackTrace: stack);
+  }
+}
+
+/// Merges queued widget taps and re-syncs when the app comes back.
+class _GoalWidgetLifecycle with WidgetsBindingObserver {
+  final Future<void> Function() onResume;
+  _GoalWidgetLifecycle(this.onResume);
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) onResume();
   }
 }
 

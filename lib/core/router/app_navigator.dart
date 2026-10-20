@@ -14,6 +14,7 @@ import 'package:mo7spa/features/accounting/pools/presentation/blocs/pools_bloc.d
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/blocs/transactions_bloc.dart';
 import 'package:mo7spa/features/accounting/transactions/presentation/screens/transaction_form_screen.dart';
+import 'package:mo7spa/features/budgets/presentation/screens/budgets_screen.dart';
 
 /// Opens the main feature screens with the blocs they expect, so the
 /// dashboard, the "more" tab and other entry points share one wiring.
@@ -66,6 +67,11 @@ class AppNavigator {
   static Future<void> people(BuildContext context) => Navigator.push(
     context,
     MaterialPageRoute(builder: (_) => const PeopleScreen()),
+  );
+
+  static Future<void> budgets(BuildContext context) => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const BudgetsScreen()),
   );
 
   static Future<void> analysis(BuildContext context) => Navigator.push(

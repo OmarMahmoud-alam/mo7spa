@@ -3,6 +3,9 @@ import 'dart:developer';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:mo7spa/features/goals/data/goal_money.dart';
+import 'package:mo7spa/features/goals/data/goal_notification_plan.dart';
+import 'package:mo7spa/features/goals/data/models/goal_model.dart';
 import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
 import 'package:mo7spa/features/reminders/data/reminder_schedule.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -19,6 +22,50 @@ class ReminderNotificationService {
   /// Set when the user taps a reminder notification; the home shell listens
   /// to open the reminders tab.
   static final ValueNotifier<int> tapped = ValueNotifier(0);
+
+  /// Set when a goal notification is tapped (goal id); the shell opens the
+  /// goal page. Cleared by the listener.
+  static final ValueNotifier<String?> goalOpened = ValueNotifier(null);
+
+  /// Called for the "عملتها ✅" action button (goal id). Must be set before
+  /// [init] so a cold start from the action is not lost.
+  static Future<void> Function(String goalId)? onGoalDone;
+
+  static const goalDoneAction = 'goal_done';
+  static const _goalCategory = 'goal_actions';
+  static const _goalPayload = 'goal:';
+
+  static const _goalDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'goals',
+      'أهدافي',
+      channelDescription: 'تنبيهات العادات والأهداف',
+      importance: Importance.high,
+      priority: Priority.high,
+      actions: [
+        AndroidNotificationAction(
+          goalDoneAction,
+          'عملتها ✅',
+          showsUserInterface: true,
+          cancelNotification: true,
+        ),
+      ],
+    ),
+    iOS: DarwinNotificationDetails(categoryIdentifier: _goalCategory),
+  );
+
+  static const budgetPayload = 'budget';
+
+  static const _budgetDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'budgets',
+      'الميزانيات',
+      channelDescription: 'تنبيهات الميزانية الشهرية',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -42,22 +89,60 @@ class ReminderNotificationService {
         tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
       }
       await _plugin.initialize(
-        settings: const InitializationSettings(
+        settings: InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
           iOS: DarwinInitializationSettings(
             requestAlertPermission: false,
             requestSoundPermission: false,
             requestBadgePermission: false,
+            notificationCategories: [
+              DarwinNotificationCategory(
+                _goalCategory,
+                actions: [
+                  DarwinNotificationAction.plain(
+                    goalDoneAction,
+                    'عملتها ✅',
+                    options: {DarwinNotificationActionOption.foreground},
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        onDidReceiveNotificationResponse: (_) => tapped.value++,
+        onDidReceiveNotificationResponse: handleResponse,
       );
       final launch = await _plugin.getNotificationAppLaunchDetails();
-      if (launch?.didNotificationLaunchApp ?? false) tapped.value++;
+      if (launch?.didNotificationLaunchApp ?? false) {
+        final response = launch!.notificationResponse;
+        if (response != null) {
+          handleResponse(response);
+        } else {
+          tapped.value++;
+        }
+      }
       _ready = true;
     } catch (e) {
       log('Notification init failed: $e');
     }
+  }
+
+  /// Routes a tap or action: goal payloads go to the goal handlers, anything
+  /// else opens the reminders tab.
+  @visibleForTesting
+  static void handleResponse(NotificationResponse r) {
+    final payload = r.payload;
+    // Budget alerts only bring the app to the front.
+    if (payload == budgetPayload) return;
+    if (payload != null && payload.startsWith(_goalPayload)) {
+      final id = payload.substring(_goalPayload.length);
+      if (r.actionId == goalDoneAction) {
+        onGoalDone?.call(id);
+      } else {
+        goalOpened.value = id;
+      }
+      return;
+    }
+    tapped.value++;
   }
 
   /// Asks for permission (Android 13+ / iOS). Called when the first reminder
@@ -157,8 +242,11 @@ class ReminderNotificationService {
     String? Function(String? personId) nameOf,
   ) async {
     if (!_ready) return;
+    // Cancel reminder notifications only: goal ones use negative ids.
     try {
-      await _plugin.cancelAll();
+      for (final p in await _plugin.pendingNotificationRequests()) {
+        if (p.id >= 0) await _plugin.cancel(id: p.id);
+      }
     } catch (_) {}
     for (final r in reminders) {
       await schedule(r, personName: nameOf(r.personId));
@@ -170,4 +258,109 @@ class ReminderNotificationService {
     ReminderKind.birthday => '🎂',
     ReminderKind.general => '🔔',
   };
+
+  // --- Goals ----------------------------------------------------------------
+  // Goal notification ids are negative so they never collide with reminders:
+  // id = -(hash * 64 + slot) - 1.
+
+  static int _goalBase(String goalId) {
+    var h = 0x811c9dc5;
+    for (final c in goalId.codeUnits) {
+      h ^= c;
+      h = (h * 0x01000193) & 0xffffffff;
+    }
+    return (h & 0xfffff) * 64;
+  }
+
+  static int goalNotificationId(String goalId, int slot) =>
+      -(_goalBase(goalId) + slot) - 1;
+
+  Future<void> cancelGoal(String goalId) async {
+    if (!_ready) return;
+    try {
+      for (var slot = 0; slot < GoalNotificationPlan.days * 2; slot++) {
+        await _plugin.cancel(id: goalNotificationId(goalId, slot));
+      }
+    } catch (e) {
+      log('Goal notification cancel failed: $e');
+    }
+  }
+
+  Future<void> scheduleGoal(
+    GoalModel g, [
+    DateTime? now,
+    GoalAutoResult? auto,
+  ]) async {
+    if (!_ready) return;
+    await cancelGoal(g.id);
+    for (final n in GoalNotificationPlan.build(
+      g,
+      now ?? DateTime.now(),
+      auto: auto,
+    )) {
+      try {
+        await _plugin.zonedSchedule(
+          id: goalNotificationId(g.id, n.slot),
+          scheduledDate: tz.TZDateTime.from(n.at, tz.local),
+          notificationDetails: _goalDetails,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          title: n.title,
+          body: n.body,
+          payload: '$_goalPayload${g.id}',
+        );
+      } catch (e) {
+        log('Goal notification schedule failed: $e');
+      }
+    }
+  }
+
+  /// Re-plans every goal (startup, restore from backup).
+  Future<void> rescheduleAllGoals(
+    List<GoalModel> goals, {
+    GoalAutoResult? Function(GoalModel)? autoOf,
+  }) async {
+    if (!_ready) return;
+    try {
+      for (final p in await _plugin.pendingNotificationRequests()) {
+        if (p.id < 0) await _plugin.cancel(id: p.id);
+      }
+    } catch (_) {}
+    for (final g in goals) {
+      await scheduleGoal(g, null, autoOf?.call(g));
+    }
+  }
+
+  // --- Budgets --------------------------------------------------------------
+  // Budget alerts are shown right away and use ids far below the goal range
+  // (goals stay above about -67 million, reminders are non-negative):
+  // id = -2,000,000,000 - hash16 * 2 - (threshold == 100 ? 1 : 0).
+
+  static int budgetNotificationId(String categoryId, int threshold) {
+    var h = 0x811c9dc5;
+    for (final c in categoryId.codeUnits) {
+      h ^= c;
+      h = (h * 0x01000193) & 0xffffffff;
+    }
+    return -2000000000 - (h & 0xffff) * 2 - (threshold >= 100 ? 1 : 0);
+  }
+
+  Future<void> showBudgetAlert({
+    required String categoryId,
+    required int threshold,
+    required String title,
+    required String body,
+  }) async {
+    if (!_ready) return;
+    try {
+      await _plugin.show(
+        id: budgetNotificationId(categoryId, threshold),
+        title: title,
+        body: body,
+        notificationDetails: _budgetDetails,
+        payload: budgetPayload,
+      );
+    } catch (e) {
+      log('Budget notification failed: $e');
+    }
+  }
 }

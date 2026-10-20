@@ -6,6 +6,8 @@ import 'package:mo7spa/core/router/app_navigator.dart';
 import 'package:mo7spa/core/shell/home_shell.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart';
+import 'package:mo7spa/core/services/reminder_notification_service.dart';
+import 'package:mo7spa/features/goals/presentation/screens/goals_screen.dart';
 
 import 'package:mo7spa/core/router/router.dart';
 import 'package:mo7spa/core/widgets/ui/app_ui.dart';
@@ -157,6 +159,21 @@ void handleAppLink(BuildContext context, Uri uri) {
 
     case 'reminders':
       HomeShell.requested.value = HomeTab.reminders;
+      break;
+
+    case 'goals':
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const GoalsScreen()),
+      );
+      break;
+
+    case 'goal':
+      // The shell listens and opens the goal page (also on a cold start).
+      final goalId = uri.queryParameters['id'];
+      if (goalId != null && goalId.isNotEmpty) {
+        ReminderNotificationService.goalOpened.value = goalId;
+      }
       break;
 
     case 'reminder_done':
