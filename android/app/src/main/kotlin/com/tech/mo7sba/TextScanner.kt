@@ -35,7 +35,22 @@ class TextScanner(private val activity: Activity) {
                     recognizer.process(image)
                         .addOnSuccessListener { text ->
                             recognizer.close()
-                            result.success(text.text)
+                            val out = ArrayList<Map<String, Any>>()
+                            for (block in text.textBlocks) {
+                                for (line in block.lines) {
+                                    val box = line.boundingBox ?: continue
+                                    out.add(
+                                        mapOf(
+                                            "text" to line.text,
+                                            "l" to box.left,
+                                            "t" to box.top,
+                                            "r" to box.right,
+                                            "b" to box.bottom,
+                                        ),
+                                    )
+                                }
+                            }
+                            result.success(out)
                         }
                         .addOnFailureListener {
                             recognizer.close()

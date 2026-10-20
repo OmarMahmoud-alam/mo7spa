@@ -66,6 +66,7 @@ Future<void> setupAccounting(GetIt locator) async {
       null,
       locator<ReminderRepository>(),
       locator<StoredItemRepository>(),
+      locator.isRegistered<VaultService>() ? locator<VaultService>() : null,
     ),
   );
 

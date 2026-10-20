@@ -116,7 +116,7 @@ void main() {
     final json =
         jsonDecode(jsonEncode(await backup.createBackupJson()))
             as Map<String, dynamic>;
-    expect(json['version'], 3);
+    expect(json['version'], BackupService.formatVersion);
     expect(json['reminders'], hasLength(2));
     expect(json['storedItems'], hasLength(3));
 

@@ -2,7 +2,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mo7spa/core/services/storage_service.dart';
@@ -17,6 +16,9 @@ import 'package:mo7spa/features/accounting/people/data/repositories/person_repos
 import 'package:mo7spa/features/accounting/shared/data/services/backup_service.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/transactions/data/repositories/transaction_repository.dart';
+import 'package:mo7spa/features/vault/data/models/vault_entry.dart';
+import 'package:mo7spa/features/vault/data/vault_crypto.dart';
+import 'package:mo7spa/features/vault/data/vault_service.dart';
 
 class _MemoryStorage implements StorageService {
   final Map<String, dynamic> data = {};
@@ -244,6 +246,73 @@ void main() {
       expect(await service.isAutoBackupEnabled(), isFalse);
       await service.setAutoBackupEnabled(true);
       expect(await service.isAutoBackupEnabled(), isTrue);
+    },
+  );
+
+  test(
+    'vault is backed up still encrypted and restores with its password',
+    () async {
+      final vault = VaultService(kdfParams: KdfParams.test);
+      await vault.init();
+      final withVault = BackupService(
+        locator<AccountRepository>(),
+        txRepo(),
+        locator(),
+        locator(),
+        locator<GameyaRepository>(),
+        locator<PersonRepository>(),
+        storage,
+        () async => backupsDir,
+        null,
+        null,
+        vault,
+      );
+      await vault.setup('vault-pass-1');
+      var u = await vault.unlock('vault-pass-1');
+      final now = DateTime(2026, 3, 1);
+      await vault.save(
+        u,
+        header: VaultEntryHeader(
+          type: VaultEntryType.password,
+          title: 'SecretSiteTitle',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        body: const VaultEntryBody(
+          fields: [
+            VaultField(label: 'pw', value: 'TopSecretValue', secret: true),
+          ],
+        ),
+      );
+      u.wipe();
+
+      final json = await withVault.createBackupJson();
+      final text = jsonEncode(json);
+      expect(json['vault'], isNotNull);
+      expect(text, isNot(contains('SecretSiteTitle')));
+      expect(text, isNot(contains('TopSecretValue')));
+
+      // A backup without a vault leaves the current vault alone.
+      final noVault = Map<String, dynamic>.from(json)..remove('vault');
+      await withVault.restoreFromJson(noVault);
+      u = await vault.unlock('vault-pass-1');
+      expect((await vault.readList(u)).single.header.title, 'SecretSiteTitle');
+
+      // Lose the vault, then restore it from the backup.
+      await vault.wipeVault(u);
+      expect(vault.isSetUp, isFalse);
+      await withVault.restoreFromJson(json);
+      expect(vault.isSetUp, isTrue);
+      u = await vault.unlock('vault-pass-1');
+      final item = (await vault.readList(u)).single;
+      final body = await vault.readBody(u, item.id);
+      expect(body.fields.single.value, 'TopSecretValue');
+      u.wipe();
+
+      // Malformed vault data is rejected before anything is replaced.
+      final bad = Map<String, dynamic>.from(json)..['vault'] = {'meta': 1};
+      await expectLater(withVault.restoreFromJson(bad), throwsFormatException);
+      expect(vault.isSetUp, isTrue);
     },
   );
 }

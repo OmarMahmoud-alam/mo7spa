@@ -130,10 +130,10 @@ final class TextScanner {
         return
       }
       DispatchQueue.global(qos: .userInitiated).async {
-        let text = self?.recognize(path: path)
+        let lines = self?.recognize(path: path)
         DispatchQueue.main.async {
-          if let text = text {
-            result(text)
+          if let lines = lines {
+            result(lines)
           } else {
             result(FlutterError(code: "ocr_failed", message: "recognition failed", details: nil))
           }
@@ -142,7 +142,10 @@ final class TextScanner {
     }
   }
 
-  private func recognize(path: String) -> String? {
+  /// Lines with pixel boxes (origin top-left). Vision's boundingBox is
+  /// normalized with a bottom-left origin, so y is flipped.
+  private func recognize(path: String) -> [[String: Any]]? {
+    let size = UIImage(contentsOfFile: path)?.size ?? CGSize(width: 1, height: 1)
     let handler = VNImageRequestHandler(url: URL(fileURLWithPath: path), options: [:])
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
@@ -160,8 +163,16 @@ final class TextScanner {
       return nil
     }
     let observations = request.results ?? []
-    return observations
-      .compactMap { $0.topCandidates(1).first?.string }
-      .joined(separator: "\n")
+    return observations.compactMap { obs -> [String: Any]? in
+      guard let text = obs.topCandidates(1).first?.string else { return nil }
+      let b = obs.boundingBox
+      return [
+        "text": text,
+        "l": b.minX * size.width,
+        "r": b.maxX * size.width,
+        "t": (1 - b.maxY) * size.height,
+        "b": (1 - b.minY) * size.height,
+      ]
+    }
   }
 }

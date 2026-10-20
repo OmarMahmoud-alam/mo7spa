@@ -21,6 +21,7 @@ import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
 import 'package:mo7spa/features/reminders/data/repositories/reminder_repository.dart';
 import 'package:mo7spa/features/stash/data/models/stored_item_model.dart';
 import 'package:mo7spa/features/stash/data/repositories/stored_item_repository.dart';
+import 'package:mo7spa/features/vault/data/vault_service.dart';
 
 /// A backup file kept on the device.
 class LocalBackup {
@@ -41,7 +42,7 @@ class LocalBackup {
 
 class BackupService {
   /// Highest backup format this build can read.
-  static const int formatVersion = 3;
+  static const int formatVersion = 4;
 
   /// App settings kept in the key-value store and included in backups.
   static const settingsKeys = [
@@ -66,6 +67,9 @@ class BackupService {
   final ReminderRepository? _reminderRepo;
   final StoredItemRepository? _storedItemRepo;
 
+  /// Backed up still encrypted; the backup never holds vault plaintext.
+  final VaultService? _vault;
+
   BackupService(
     this._accountRepo,
     this._transactionRepo,
@@ -77,6 +81,7 @@ class BackupService {
     Future<Directory> Function()? backupsDir,
     this._reminderRepo,
     this._storedItemRepo,
+    this._vault,
   ]) : _backupsDirProvider = backupsDir ?? _defaultBackupsDir;
 
   static Future<Directory> _defaultBackupsDir() async {
@@ -112,6 +117,7 @@ class BackupService {
           e.toJson(),
       ],
       'settings': settings,
+      if (_vault != null && _vault.isReady) 'vault': _vault.exportEncrypted(),
     };
   }
 
@@ -298,6 +304,14 @@ class BackupService {
       for (final e in (jsonMap['storedItems'] as List? ?? const []))
         StoredItemModel.fromJson(e as Map<String, dynamic>),
     ];
+
+    // Validated before anything is replaced. A backup without a vault (or
+    // from before vaults existed) leaves the current vault alone.
+    final vault = jsonMap['vault'];
+    if (vault != null && vault is! Map<String, dynamic>) {
+      throw const FormatException('الملف ليس نسخة احتياطية صالحة');
+    }
+    if (vault is Map<String, dynamic>) await _vault?.importEncrypted(vault);
 
     if (replace) {
       for (final e in _transactionRepo.getAll()) {

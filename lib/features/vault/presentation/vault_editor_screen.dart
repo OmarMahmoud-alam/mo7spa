@@ -171,12 +171,14 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
     if (_scanning) return;
     setState(() => _scanning = true);
     try {
-      String text;
+      SmartFill fill;
       if (source == _FillSource.clipboard) {
-        text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+        var text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
         if (text.isNotEmpty) {
           await Clipboard.setData(const ClipboardData(text: ''));
         }
+        fill = SmartFillParser.parse(text);
+        text = '';
       } else {
         // The picker takes the app out of the foreground: don't lock.
         final picked = await VaultGuard.external(
@@ -189,7 +191,9 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
         );
         if (picked == null) return;
         try {
-          text = await TextScanner.recognize(picked.path);
+          fill = SmartFillParser.parseLines(
+            await TextScanner.recognize(picked.path),
+          );
         } finally {
           try {
             await File(picked.path).delete();
@@ -198,8 +202,7 @@ class _VaultEditorScreenState extends State<VaultEditorScreen> {
         if (source == _FillSource.gallery) _fromGallery = true;
       }
       if (!mounted) return;
-      _applyFill(SmartFillParser.parse(text));
-      text = '';
+      _applyFill(fill);
     } catch (_) {
       _snack('مقدرتش أقرأ البيانات، حاول تاني');
     } finally {

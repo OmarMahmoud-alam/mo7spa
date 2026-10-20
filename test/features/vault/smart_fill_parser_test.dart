@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mo7spa/features/vault/data/models/vault_entry.dart';
+import 'package:mo7spa/features/vault/data/ocr_line.dart';
 import 'package:mo7spa/features/vault/data/smart_fill_parser.dart';
 import 'package:mo7spa/features/vault/data/vault_templates.dart';
 
@@ -192,6 +193,32 @@ Password : P@ss w0rd!
       expect(v(f, SmartFillLabels.user), 'omar@gmail.com');
       expect(v(f, SmartFillLabels.password), 'xyz789');
     });
+    test('browser screenshot: masked password is left empty', () {
+      const page = '''demo.platinumsys.io/#/auth/login
+Gmail Google Play Cons... Excel YouTube Translate notebook
+English
+Sign in
+Welcome
+Enter Your Username And Password
+Username*
+eng.omar.control@gmail.com
+Password*
+•
+Reset Password
+Login''';
+      final f = SmartFillParser.parse(page);
+      expect(f.type, VaultEntryType.password);
+      expect(f.title, 'Platinumsys');
+      expect(v(f, SmartFillLabels.user), 'eng.omar.control@gmail.com');
+      expect(v(f, SmartFillLabels.password), isNull);
+    });
+    test('labels read before values never put the email in the password', () {
+      final f = SmartFillParser.parse(
+        'site.io/login\nUsername*\nPassword*\neng.omar@gmail.com\n••••••\nLogin',
+      );
+      expect(v(f, SmartFillLabels.user), 'eng.omar@gmail.com');
+      expect(v(f, SmartFillLabels.password), isNull);
+    });
     test('co.uk style host', () {
       final f = SmartFillParser.parse('bbc.co.uk\nUser: a\nPass: b');
       expect(f.title, 'Bbc');
@@ -257,8 +284,154 @@ a1b2c3d4e5
     expect(secret(f, 'Server'), isFalse);
   });
 
+  group('text-only heuristics', () {
+    test('bookmark-bar text is never a username or password', () {
+      final f = SmartFillParser.parse(
+        'demo.platinumsys.io/#/auth/login\nUsername*\nAll Bookmarks\n'
+        'Password*\neng.omar.control@gmail.com\nLogin',
+      );
+      expect(v(f, SmartFillLabels.user), 'eng.omar.control@gmail.com');
+      expect(v(f, SmartFillLabels.password), isNull);
+    });
+    test('ellipsised values are rejected', () {
+      final f = SmartFillParser.parse(
+        'site.io\nUsername: Google Play Cons...\nPassword: ...L Database ER diagr\n'
+        'me@site.io',
+      );
+      expect(v(f, SmartFillLabels.user), 'me@site.io');
+      expect(v(f, SmartFillLabels.password), isNull);
+    });
+    test('email is preferred over a non-handle user value', () {
+      final f = SmartFillParser.parse(
+        'site.io\nUsername*\nSome Random Words\nPassword: abc12345\nme@site.io',
+      );
+      expect(v(f, SmartFillLabels.user), 'me@site.io');
+      expect(v(f, SmartFillLabels.password), 'abc12345');
+    });
+    test('plain handle is kept; spaced password only on the same line', () {
+      final f = SmartFillParser.parse(
+        'site.io\nUser: omar92\nPassword: a b c1',
+      );
+      expect(v(f, SmartFillLabels.user), 'omar92');
+      expect(v(f, SmartFillLabels.password), 'a b c1');
+      final g = SmartFillParser.parse(
+        'site.io\nUser: omar92\nPassword\nsome words',
+      );
+      expect(v(g, SmartFillLabels.password), isNull);
+    });
+  });
+
+  group('parseLines (spatial)', () {
+    OcrLine ln(String t, double l, double top, double r, double h) =>
+        OcrLine(t, l, top, r, top + h);
+
+    test('browser screenshot with scrambled ML Kit order', () {
+      final f = SmartFillParser.parseLines([
+        ln('Platinum SYSTEMS', 1150, 480, 1400, 30),
+        ln('Username*', 1100, 635, 1230, 22),
+        ln('All Bookmarks', 1500, 60, 1680, 20),
+        ln('Password*', 1100, 775, 1220, 22),
+        ln('Database ER diagr...', 1050, 60, 1230, 20),
+        ln('demo.platinumsys.io/#/auth/login', 190, 15, 640, 22),
+        ln('Gmail', 60, 60, 120, 20),
+        ln('Google Play Cons...', 150, 60, 330, 20),
+        ln('Welcome', 1100, 540, 1250, 30),
+        ln('Enter Your Username And Password', 1100, 585, 1500, 22),
+        ln('eng.omar.control@gmail.com', 1115, 665, 1470, 24),
+        ln('•', 1115, 802, 1127, 20),
+        ln('Reset Password', 1100, 850, 1260, 22),
+        ln('Login', 1250, 920, 1320, 24),
+        ln('English', 1500, 400, 1580, 20),
+        ln('Sign in', 1100, 500, 1200, 30),
+      ]);
+      expect(f.type, VaultEntryType.password);
+      expect(f.title, 'Platinumsys');
+      expect(v(f, SmartFillLabels.url), 'demo.platinumsys.io/#/auth/login');
+      expect(v(f, SmartFillLabels.user), 'eng.omar.control@gmail.com');
+      expect(f.fields.any((x) => x.label == SmartFillLabels.password), isFalse);
+    });
+
+    test('label left of value on the same row', () {
+      final f = SmartFillParser.parseLines([
+        ln('Password:', 100, 300, 230, 24),
+        ln('hunter22', 300, 302, 420, 22),
+        ln('Username:', 100, 200, 235, 24),
+        ln('omar92', 300, 201, 390, 22),
+        ln('site.io', 100, 100, 200, 22),
+      ]);
+      expect(f.type, VaultEntryType.password);
+      expect(v(f, SmartFillLabels.user), 'omar92');
+      expect(v(f, SmartFillLabels.password), 'hunter22');
+    });
+
+    test('value far below a label is not paired', () {
+      final f = SmartFillParser.parseLines([
+        ln('Username', 100, 100, 220, 24),
+        ln('All Bookmarks', 100, 600, 300, 24),
+        ln('me@site.io', 100, 900, 300, 24),
+        ln('Password', 100, 140, 220, 24),
+      ]);
+      expect(v(f, SmartFillLabels.user), 'me@site.io');
+      expect(v(f, SmartFillLabels.password), isNull);
+    });
+  });
+
   test('empty / random text yields nothing', () {
     expect(SmartFillParser.parse('').isEmpty, isTrue);
     expect(SmartFillParser.parse('hello world 12 345 6789').isEmpty, isTrue);
   });
+
+  test(
+    'browser login with only the email step (tabs and bookmarks ignored)',
+    () {
+      OcrLine l(String t, double x, double y, double w) =>
+          OcrLine(t, x, y, x + w, y + 24);
+      final lines = [
+        l('Your Repositories', 215, 0, 140),
+        l('Platinum', 880, 0, 70),
+        l('ChatGPT: Chat, Work, Create', 1212, 0, 230),
+        l('chatgpt.com', 216, 52, 117),
+        l('Install', 1580, 52, 52),
+        l('Gmail', 107, 103, 45),
+        l('Google Play Cons...', 206, 103, 153),
+        l('Excel', 421, 103, 42),
+        l('YouTube', 516, 103, 66),
+        l('Database ER diagr...', 1441, 103, 159),
+        l('All Bookma', 1914, 103, 86),
+        l('ChatGPT', 18, 166, 100),
+        l('ChatGPT', 353, 166, 83),
+        l('Log in', 1801, 166, 50),
+        l('Sign up for fr', 1892, 166, 108),
+        l('New chat', 48, 231, 76),
+        l('Images', 48, 276, 57),
+        l('Plugins', 48, 321, 58),
+        l('Deep research', 48, 366, 115),
+        l('See plans and pricing', 48, 411, 169),
+        l('Help', 48, 456, 37),
+        l('Settings', 48, 501, 65),
+        l('Log in or sign up', 916, 388, 211),
+        l("You'll get smarter responses and can upload files,", 808, 440, 427),
+        l('images, and more.', 942, 468, 158),
+        l('Continue with Google', 935, 545, 199),
+        l('Continue with Apple', 942, 620, 186),
+        l('Continue with phone', 940, 695, 190),
+        l('OR', 1010, 760, 23),
+        l('eng.omar.control@gmail.com', 813, 821, 266),
+        l('Continue', 980, 896, 83),
+        l('Get responses tailored to you', 21, 965, 237),
+        l('Log in to get answers based on', 21, 996, 225),
+        l('Log in', 135, 1106, 48),
+      ];
+      final f = SmartFillParser.parseLines(lines);
+      expect(f.type, VaultEntryType.password);
+      expect(f.title, 'Chatgpt');
+      expect(v(f, SmartFillLabels.url), 'chatgpt.com');
+      expect(v(f, SmartFillLabels.user), 'eng.omar.control@gmail.com');
+      expect(v(f, SmartFillLabels.password), isNull);
+      expect(
+        f.fields.map((e) => e.value),
+        isNot(contains('Chat, Work, Create')),
+      );
+    },
+  );
 }

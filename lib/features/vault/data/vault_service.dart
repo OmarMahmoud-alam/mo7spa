@@ -44,7 +44,13 @@ class VaultService {
     _metaBox = await Hive.openBox<String>(metaBoxName);
     _box = await Hive.openBox<String>(entriesBoxName);
     _loadMeta();
+    _ready = true;
   }
+
+  bool _ready = false;
+
+  /// True once [init] has opened the boxes.
+  bool get isReady => _ready;
 
   void _loadMeta() {
     final raw = _metaBox.get(_metaKey);
@@ -310,6 +316,45 @@ class VaultService {
     await _metaBox.clear();
     _meta = null;
     u.wipe();
+  }
+
+  // ---- backup ----
+
+  /// The vault exactly as stored (still encrypted) for the app backup, or
+  /// null when there is no vault. Nothing is decrypted.
+  Map<String, dynamic>? exportEncrypted() {
+    final meta = _metaBox.get(_metaKey);
+    if (meta == null) return null;
+    return {
+      'meta': meta,
+      'entries': {for (final k in _box.keys) k as String: _box.get(k)!},
+    };
+  }
+
+  /// Replaces the vault with [data] from [exportEncrypted]. Afterwards it
+  /// opens with the password and recovery key it had when backed up.
+  /// Throws [FormatException] (and changes nothing) for malformed data.
+  Future<void> importEncrypted(Map<String, dynamic> data) async {
+    final meta = data['meta'];
+    final entries = data['entries'];
+    const bad = FormatException('بيانات الخزنة في النسخة الاحتياطية تالفة');
+    if (meta is! String || entries is! Map) throw bad;
+    final Map<String, String> parsed;
+    try {
+      final m = jsonDecode(meta);
+      if (m is! Map || m['pwWrap'] == null || m['check'] == null) throw bad;
+      parsed = {
+        for (final e in entries.entries) e.key as String: e.value as String,
+      };
+    } on FormatException {
+      throw bad;
+    } on TypeError {
+      throw bad;
+    }
+    await _box.clear();
+    await _box.putAll(parsed);
+    await _metaBox.put(_metaKey, meta);
+    _loadMeta();
   }
 
   // ---- internals ----

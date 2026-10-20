@@ -1,4 +1,5 @@
 import 'package:mo7spa/features/vault/data/models/vault_entry.dart';
+import 'package:mo7spa/features/vault/data/ocr_line.dart';
 
 /// What [SmartFillParser] found in a block of (usually OCR'd) text.
 ///
@@ -48,12 +49,133 @@ class _Pair {
   final String label;
   final String value;
   final _Kind kind;
-  const _Pair(this.label, this.value, this.kind);
+
+  /// The value was on the same line as the label ("Password: x"), i.e. the
+  /// user/source explicitly tied them together.
+  final bool sameLine;
+  const _Pair(this.label, this.value, this.kind, {this.sameLine = false});
 }
 
 /// Turns recognised text into vault fields. Pure Dart; tolerant of OCR noise
 /// (spaces/dashes inside numbers, O/0 and I/1 mix-ups, case, Arabic digits).
 abstract final class SmartFillParser {
+  /// OCR output with geometry. Rebuilds reading order, pairs each bare label
+  /// (Username*, Password, ...) with the value physically next to it (right on
+  /// the same row, or just below it), then runs [parse] on the result.
+  static SmartFill parseLines(List<OcrLine> input) {
+    final lines = input.where((l) => l.text.trim().isNotEmpty).toList();
+    if (lines.isEmpty) return SmartFill.empty;
+
+    // ---- Rows, top to bottom, items left to right.
+    final byY = [...lines]..sort((a, b) => a.cy.compareTo(b.cy));
+    final rows = <List<OcrLine>>[];
+    for (final l in byY) {
+      if (rows.isNotEmpty) {
+        final r = rows.last;
+        final top = r.map((e) => e.t).reduce((a, b) => a < b ? a : b);
+        final bot = r.map((e) => e.b).reduce((a, b) => a > b ? a : b);
+        final overlap = (l.b < bot ? l.b : bot) - (l.t > top ? l.t : top);
+        final minH = l.h < (bot - top) ? l.h : (bot - top);
+        if (minH > 0 && overlap >= 0.5 * minH) {
+          r.add(l);
+          continue;
+        }
+      }
+      rows.add([l]);
+    }
+    for (final r in rows) {
+      r.sort((a, b) => a.l.compareTo(b.l));
+    }
+    _dropBrowserChrome(rows);
+    final ordered = <OcrLine>[for (final r in rows) ...r];
+
+    // ---- Pair bare labels with a spatial neighbour.
+    final pageW = ordered.map((e) => e.r).reduce((a, b) => a > b ? a : b);
+    final values = <OcrLine, OcrLine>{}; // label line -> value line
+    final taken = <OcrLine>{};
+    final labels = [
+      for (final l in ordered)
+        if (_bareLabelKind(l.text) != null) l,
+    ];
+    bool eligible(OcrLine v) {
+      final t = v.text.trim();
+      return t.isNotEmpty &&
+          _classify(_stripLabel(t)) == _Kind.other &&
+          !_pairRe.hasMatch(t);
+    }
+
+    for (final lab in labels) {
+      final h = lab.h <= 0 ? 1.0 : lab.h;
+      OcrLine? right;
+      for (final v in ordered) {
+        if (identical(v, lab) || taken.contains(v)) continue;
+        final sameRow = (v.cy - lab.cy).abs() < 0.6 * (v.h > h ? v.h : h);
+        final gap = v.l - lab.r;
+        if (sameRow &&
+            gap > -0.5 * h &&
+            gap <= 10 * h &&
+            gap <= 0.6 * pageW &&
+            (right == null || v.l < right.l)) {
+          right = v;
+        }
+      }
+      OcrLine? below;
+      for (final v in ordered) {
+        if (identical(v, lab) || taken.contains(v)) continue;
+        final dy = v.t - lab.b;
+        if (dy < -0.3 * h || dy > 3 * h || v.cy <= lab.cy) continue;
+        final xOverlap =
+            (v.r < lab.r ? v.r : lab.r) - (v.l > lab.l ? v.l : lab.l);
+        final nearX = (v.l - lab.l).abs() <= 2 * h;
+        if (xOverlap <= 0 && !nearX) continue;
+        if (below == null || v.t < below.t) below = v;
+      }
+      // The closest thing below must itself be a plain value (not another
+      // label or a button), otherwise this label has no value.
+      final pick = right != null && eligible(right)
+          ? right
+          : (below != null && eligible(below) ? below : null);
+      if (pick != null) {
+        values[lab] = pick;
+        taken.add(pick);
+      }
+    }
+
+    // ---- Rebuild text in reading order.
+    final out = StringBuffer();
+    for (final l in ordered) {
+      if (taken.contains(l)) continue;
+      final kind = _bareLabelKind(l.text);
+      if (kind == null) {
+        out.writeln(l.text.trim());
+        continue;
+      }
+      final label = _stripLabel(l.text);
+      final v = values[l];
+      if (v != null) {
+        out.writeln('$label: ${v.text.trim()}');
+      } else if (kind != _Kind.ssid) {
+        // No value nearby. Keep the label (it still says "login form") with a
+        // masked placeholder so the next unrelated line can't be taken.
+        out.writeln('$label: •');
+      }
+    }
+    return parse(out.toString());
+  }
+
+  static String _stripLabel(String t) =>
+      t.trim().replaceFirst(RegExp(r'[\s*:：]+$'), '').trim();
+
+  /// pass/user/ssid when [text] is a label with no value on its own line.
+  static _Kind? _bareLabelKind(String text) {
+    final s = _stripLabel(text);
+    if (s.isEmpty || s.length > 25 || RegExp(r'[:：=]').hasMatch(s)) {
+      return null;
+    }
+    final k = _classify(s);
+    return k == _Kind.pass || k == _Kind.user || k == _Kind.ssid ? k : null;
+  }
+
   static SmartFill parse(String text) {
     var raw = _latinDigits(
       text.replaceAll('\r\n', '\n').replaceAll('\r', '\n'),
@@ -191,7 +313,13 @@ abstract final class SmartFillParser {
 
     final passPair = first(_Kind.pass);
     final ssidPair = first(_Kind.ssid);
-    final userPair = first(_Kind.user);
+    _Pair? userPair;
+    for (final p in pairs) {
+      if (p.kind == _Kind.user && _validUser(p) != null) {
+        userPair = p;
+        break;
+      }
+    }
     final urlPair = first(_Kind.url);
     final sitePair = first(_Kind.site);
 
@@ -255,7 +383,11 @@ abstract final class SmartFillParser {
     } else if (ssidPair != null) {
       type = VaultEntryType.wifi;
       add(SmartFillLabels.ssid, ssidPair.value);
-      add(SmartFillLabels.password, passPair?.value, secret: true);
+      add(
+        SmartFillLabels.password,
+        passPair == null ? null : _validPass(passPair),
+        secret: true,
+      );
       title = ssidPair.value;
       consumed.addAll([ssidPair.label, if (passPair != null) passPair.label]);
     } else if (nationalId != null) {
@@ -275,13 +407,38 @@ abstract final class SmartFillParser {
       title = host != null ? _titleFromHost(host) : siteName;
       add(SmartFillLabels.site, title);
       add(SmartFillLabels.url, urlText);
-      add(SmartFillLabels.user, userPair?.value ?? email);
-      add(SmartFillLabels.password, passPair.value, secret: true);
+      final pass = _validPass(passPair);
+      final passIsEmail =
+          pass != null && RegExp(r'^\S+@\S+\.[A-Za-z]{2,}$').hasMatch(pass);
+      // OCR can put labels before values, pairing "Password" with the email.
+      var user = userPair == null ? null : _validUser(userPair);
+      // An email anywhere beats a user value that isn't email/phone/handle.
+      if (email != null && (user == null || !_handleLike(user))) user = email;
+      add(SmartFillLabels.user, user ?? (passIsEmail ? pass : null));
+      if (!passIsEmail) {
+        add(SmartFillLabels.password, pass, secret: true);
+      }
       consumed.addAll([
         passPair.label,
         if (userPair != null) userPair.label,
         if (urlPair != null) urlPair.label,
         if (sitePair != null) sitePair.label,
+      ]);
+    } else if (host != null &&
+        (email != null || userPair != null) &&
+        _loginCue.hasMatch(norm.toLowerCase())) {
+      // A login page that only shows the email step (no password field).
+      type = VaultEntryType.password;
+      title = _titleFromHost(host);
+      add(SmartFillLabels.site, title);
+      add(SmartFillLabels.url, urlText);
+      final user = userPair != null && _realSecret(userPair.value) != null
+          ? userPair.value
+          : null;
+      add(SmartFillLabels.user, user ?? email);
+      consumed.addAll([
+        if (userPair != null) userPair.label,
+        if (urlPair != null) urlPair.label,
       ]);
     }
 
@@ -689,6 +846,90 @@ abstract final class SmartFillParser {
     return null;
   }
 
+  static final _addressRe = RegExp(
+    r'^(https?://)?(www\.)?([a-z0-9-]+\.)+[a-z]{2,}(/\S*)?$',
+    caseSensitive: false,
+  );
+
+  /// A browser screenshot: keeps the address bar's URL, drops the tab titles
+  /// above it, the buttons beside it and the bookmarks bar under it.
+  static void _dropBrowserChrome(List<List<OcrLine>> rows) {
+    if (rows.isEmpty) return;
+    final pageH = rows.last.map((e) => e.b).reduce((a, b) => a > b ? a : b);
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].first.t > 0.25 * pageH) return;
+      final url = rows[i].where((l) => _addressRe.hasMatch(l.text.trim()));
+      if (url.isEmpty) continue;
+      final keep = url.first;
+      final bookmarks = i + 1 < rows.length && rows[i + 1].length >= 4;
+      rows
+        ..removeRange(0, bookmarks ? i + 2 : i + 1)
+        ..insert(0, [keep]);
+      return;
+    }
+  }
+
+  /// Null for what a screenshot shows instead of a secret: masking dots
+  /// ("••••"), or a neighbouring label/button ("Reset Password", "Login").
+  static String? _realSecret(String value) {
+    final v = value.trim();
+    if (v.isEmpty) return null;
+    if (RegExp(r'^[\s•●∙·◦⋅*.]+$').hasMatch(v)) return null;
+    if (_classify(v) != _Kind.other) return null;
+    if (RegExp(
+      r'^(log ?in|sign ?in|sign ?up|show|hide|forgot.*|reset.*|remember me|submit|next|دخول|تسجيل الدخول)$',
+      caseSensitive: false,
+    ).hasMatch(v)) {
+      return null;
+    }
+    return v;
+  }
+
+  static final _ellipsis = RegExp(r'\.{3,}|…');
+
+  /// UI chrome rather than data: ellipsised text, or Title Case phrases / known
+  /// button words ("All Bookmarks", "Reset Password", "Sign in").
+  static bool _chromeLike(String v) {
+    if (_ellipsis.hasMatch(v)) return true;
+    if (RegExp(
+      r'^(log ?in|sign ?in|sign ?up|log ?out|sign ?out|register|create account)\b',
+      caseSensitive: false,
+    ).hasMatch(v)) {
+      return true;
+    }
+    final words = v.trim().split(RegExp(r'\s+'));
+    return words.length >= 2 &&
+        words.every((w) => RegExp(r'^[A-Z][A-Za-z]*$').hasMatch(w));
+  }
+
+  /// A username/email/phone/handle: one token, no spaces.
+  static bool _handleLike(String v) =>
+      !RegExp(r'\s').hasMatch(v) && v.length >= 2 && !_chromeLike(v);
+
+  /// The pair's value if it can be a username, else null.
+  static String? _validUser(_Pair p) {
+    final v = _realSecret(p.value);
+    if (v == null || _ellipsis.hasMatch(v)) return null;
+    if (_handleLike(v)) return v;
+    // Names with spaces only after an explicit "Name: ..." style label.
+    if (p.sameLine &&
+        RegExp(
+          r'name|اسم|الاسم',
+        ).hasMatch(_arNormalize(p.label).toLowerCase())) {
+      return v;
+    }
+    return null;
+  }
+
+  /// The pair's value if it can be a password, else null.
+  static String? _validPass(_Pair p) {
+    final v = _realSecret(p.value);
+    if (v == null || _ellipsis.hasMatch(v)) return null;
+    if (p.sameLine) return v; // explicit "Password: ..." may contain spaces
+    if (RegExp(r'\s').hasMatch(v) || _chromeLike(v)) return null;
+    return v;
+  }
+
   // ---- Label: value ------------------------------------------------------
 
   static final _pairRe = RegExp(r'^\s*([^:：=\n]{1,40}?)\s*[:：=]\s*(.*?)\s*$');
@@ -726,6 +967,7 @@ abstract final class SmartFillParser {
         continue;
       }
       if (value.startsWith('//')) continue;
+      final same = value.isNotEmpty;
       if (value.isEmpty && i + 1 < lines.length) {
         final next = lines[i + 1].trim();
         if (next.isNotEmpty && !_pairRe.hasMatch(next)) {
@@ -733,7 +975,7 @@ abstract final class SmartFillParser {
           i++;
         }
       }
-      out.add(_Pair(label, value, _classify(label)));
+      out.add(_Pair(label, value, _classify(label), sameLine: same));
     }
     return out;
   }
@@ -749,6 +991,9 @@ abstract final class SmartFillParser {
   );
   static final _urlRe = RegExp(
     r'(^|[^a-z])(url|link|website|web|site)([^a-z]|$)|الموقع|الرابط|رابط',
+  );
+  static final _loginCue = RegExp(
+    r'log ?in|sign ?in|sign ?up|continue with|تسجيل الدخول|دخول|انشاء حساب',
   );
   static final _knownRe = RegExp(
     r'cvv|cvc|exp|valid|card|iban|instapay|رقم الكارت|انتهاء|الامان',
