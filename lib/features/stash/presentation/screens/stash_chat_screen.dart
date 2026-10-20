@@ -200,11 +200,14 @@ class _StashChatScreenState extends State<StashChatScreen> {
   }
 
   Future<void> _toggleVoice() async {
+    // Flip the button right away; the engine's own callbacks can lag.
     if (_voiceStatus == VoiceInputStatus.listening) {
+      setState(() => _voiceStatus = VoiceInputStatus.idle);
       await _voice.stopListening();
       return;
     }
     _input.clear();
+    setState(() => _voiceStatus = VoiceInputStatus.listening);
     await _voice.startListening(
       onResult: (text, isFinal) {
         if (!mounted) return;

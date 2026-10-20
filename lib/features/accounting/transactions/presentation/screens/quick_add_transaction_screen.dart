@@ -132,9 +132,13 @@ class _QuickAddTransactionScreenState extends State<QuickAddTransactionScreen> {
         }
       },
       onStatusChange: (status) {
-        if (mounted) {
-          setState(() => _voiceStatus = status);
+        if (!mounted) return;
+        // The session ending after a result must not hide the "done" state.
+        if (status == VoiceInputStatus.idle &&
+            _voiceStatus == VoiceInputStatus.done) {
+          return;
         }
+        setState(() => _voiceStatus = status);
       },
     );
   }

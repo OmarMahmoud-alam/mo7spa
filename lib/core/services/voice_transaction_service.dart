@@ -24,6 +24,10 @@ class VoiceTransactionService {
   final SpeechToText _speech = SpeechToText();
   bool _isInitialized = false;
 
+  /// Status listener of the current session; the engine's callbacks are
+  /// registered once in [initialize], so they forward here.
+  void Function(VoiceInputStatus status)? _onStatusChange;
+
   /// Arabic keywords that indicate a "pay" transaction.
   static const List<String> _payKeywords = [
     'صرفت',
@@ -67,7 +71,23 @@ class VoiceTransactionService {
   Future<bool> initialize() async {
     if (_isInitialized) return true;
     _isInitialized = await _speech.initialize(
-      onError: (error) => debugPrint('Speech error: ${error.errorMsg}'),
+      onError: (error) {
+        debugPrint('Speech error: ${error.errorMsg}');
+        // Silence or nothing understood just ends the session.
+        const quiet = {'error_no_match', 'error_speech_timeout'};
+        _onStatusChange?.call(
+          quiet.contains(error.errorMsg)
+              ? VoiceInputStatus.idle
+              : VoiceInputStatus.error,
+        );
+      },
+      // Without this the UI stays on "listening" after a timeout or stop.
+      onStatus: (status) {
+        if (status == SpeechToText.doneStatus ||
+            status == SpeechToText.notListeningStatus) {
+          _onStatusChange?.call(VoiceInputStatus.idle);
+        }
+      },
     );
     return _isInitialized;
   }
@@ -83,6 +103,7 @@ class VoiceTransactionService {
     required void Function(String text, bool isFinal) onResult,
     void Function(VoiceInputStatus status)? onStatusChange,
   }) async {
+    _onStatusChange = onStatusChange;
     if (!_isInitialized) {
       final success = await initialize();
       if (!success) {
@@ -109,6 +130,7 @@ class VoiceTransactionService {
 
   /// Stops listening.
   Future<void> stopListening() async {
+    _onStatusChange?.call(VoiceInputStatus.idle);
     await _speech.stop();
   }
 
@@ -274,6 +296,7 @@ class VoiceTransactionService {
 
   /// Disposes the speech engine.
   void dispose() {
+    _onStatusChange = null;
     _speech.stop();
     _speech.cancel();
   }
