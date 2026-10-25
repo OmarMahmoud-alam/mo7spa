@@ -273,7 +273,7 @@ class _VaultEntryScreenState extends State<VaultEntryScreen> {
                     ),
                   const SizedBox(height: 8),
                   Text(
-                    'هتتقفل لوحدها بعد دقيقة من غير استخدام',
+                    'هتتقفل لوحدها بعد 5 دقايق من غير استخدام',
                     textAlign: TextAlign.center,
                     style: TextStyles.font12BlackLight.copyWith(
                       color: appColors.textSecondary,

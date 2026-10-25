@@ -9,7 +9,7 @@ void main() {
 
   Future<void> pump(
     WidgetTester t, {
-    Duration idle = const Duration(seconds: 60),
+    Duration idle = VaultGuard.defaultTimeout,
   }) {
     locks = 0;
     return t.pumpWidget(
@@ -24,9 +24,45 @@ void main() {
     );
   }
 
-  testWidgets('locks when the app goes to background', (t) async {
-    await pump(t);
+  var now = DateTime(2026, 10, 21, 12);
+  setUp(() {
+    now = DateTime(2026, 10, 21, 12);
+    VaultGuard.clock = () => now;
+  });
+  tearDown(() => VaultGuard.clock = DateTime.now);
+
+  /// Leaves the app for [away], then comes back.
+  void goAway(WidgetTester t, Duration away) {
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    now = now.add(away);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  }
+
+  testWidgets('a short trip to the background keeps the vault open', (t) async {
+    await pump(t);
+    goAway(t, const Duration(minutes: 4));
+    expect(locks, 0);
+    // Notification shade / system sheet only.
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(locks, 0);
+  });
+
+  testWidgets('locks on return after being away 5 minutes', (t) async {
+    await pump(t, idle: VaultGuard.defaultTimeout);
+    goAway(t, const Duration(minutes: 5));
+    expect(locks, 1);
+  });
+
+  testWidgets('default idle timeout is 5 minutes', (t) async {
+    await pump(t, idle: VaultGuard.defaultTimeout);
+    await t.pump(const Duration(minutes: 4, seconds: 59));
+    expect(locks, 0);
+    await t.pump(const Duration(seconds: 2));
     expect(locks, 1);
   });
 
@@ -43,7 +79,7 @@ void main() {
     expect(await f, 7);
     expect(locks, 0);
     // Normal locking is back afterwards.
-    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    goAway(t, const Duration(minutes: 61));
     expect(locks, 1);
   });
 
@@ -64,7 +100,7 @@ void main() {
       VaultGuard.external<void>(() async => throw StateError('x')),
       throwsStateError,
     );
-    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    goAway(t, const Duration(minutes: 6));
     expect(locks, 1);
   });
 

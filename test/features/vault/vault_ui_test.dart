@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mo7spa/features/vault/platform/vault_guard.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mo7spa/features/stash/data/models/stored_item_model.dart';
@@ -262,9 +263,34 @@ void main() {
       await openVault(t);
       expect(VaultSession.instance.isOpen, isTrue);
 
-      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      var now = DateTime(2026, 10, 21, 12);
+      VaultGuard.clock = () => now;
+      addTearDown(() => VaultGuard.clock = DateTime.now);
+      void away(Duration d) {
+        for (final s in const [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          t.binding.handleAppLifecycleStateChanged(s);
+        }
+        now = now.add(d);
+        for (final s in const [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          t.binding.handleAppLifecycleStateChanged(s);
+        }
+      }
+
+      // A short trip away keeps the vault open.
+      away(const Duration(minutes: 1));
+      await t.pump();
+      expect(VaultSession.instance.isOpen, isTrue);
+
+      away(VaultGuard.defaultTimeout);
       expect(VaultSession.instance.isOpen, isFalse);
-      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await t.pumpAndSettle();
 
       expect(VaultSession.instance.isOpen, isFalse);

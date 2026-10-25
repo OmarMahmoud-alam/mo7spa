@@ -4,7 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:mo7spa/features/vault/platform/secure_screen.dart';
 
 /// Wraps a vault screen: turns on screen protection while mounted and calls
-/// [onLock] when the app leaves the foreground or the user is idle.
+/// [onLock] after [idleTimeout] without a touch, or when the app comes back
+/// from the background after being away that long. A short trip to another
+/// app keeps the vault open.
 ///
 /// The guard only signals — [onLock] is where the screen wipes keys and
 /// plaintext and pops itself.
@@ -17,8 +19,14 @@ class VaultGuard extends StatefulWidget {
     super.key,
     required this.child,
     required this.onLock,
-    this.idleTimeout = const Duration(seconds: 60),
+    this.idleTimeout = defaultTimeout,
   });
+
+  static const defaultTimeout = Duration(minutes: 5);
+
+  /// Time source for the away check; tests move it forward.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
 
   // Mounted guards, newest last. Only the top one runs the idle timer: the
   // screens under it get no touches while it is on top.
@@ -42,7 +50,7 @@ class VaultGuard extends StatefulWidget {
   /// idle timer restarts.
   static Future<T> external<T>(
     Future<T> Function() action, {
-    Duration maxAway = const Duration(minutes: 2),
+    Duration maxAway = defaultTimeout,
   }) async {
     final started = DateTime.now();
     _external++;
@@ -66,6 +74,7 @@ class VaultGuard extends StatefulWidget {
 
 class _VaultGuardState extends State<VaultGuard> with WidgetsBindingObserver {
   Timer? _idleTimer;
+  DateTime? _awaySince;
 
   @override
   void initState() {
@@ -111,10 +120,21 @@ class _VaultGuardState extends State<VaultGuard> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (VaultGuard._external > 0) return;
-    if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused) {
-      _lock();
+    switch (state) {
+      case AppLifecycleState.hidden || AppLifecycleState.paused:
+        _awaySince ??= VaultGuard.clock();
+      case AppLifecycleState.resumed:
+        final since = _awaySince;
+        _awaySince = null;
+        if (since != null &&
+            VaultGuard.clock().difference(since) >= widget.idleTimeout) {
+          _lock();
+        } else {
+          _resetIdle();
+        }
+      // "inactive" is a notification shade or a system sheet: not leaving.
+      case AppLifecycleState.inactive || AppLifecycleState.detached:
+        break;
     }
   }
 
