@@ -10,8 +10,10 @@ import 'package:mo7spa/features/goals/presentation/goal_actions.dart';
 import 'package:mo7spa/features/goals/presentation/screens/goal_details_screen.dart';
 import 'package:mo7spa/features/goals/presentation/widgets/goal_form_sheet.dart';
 import 'package:mo7spa/features/goals/presentation/widgets/goal_ui.dart';
+import 'package:mo7spa/features/goals/presentation/widgets/goals_calendar_view.dart';
 
-/// "أهدافي": every goal with its streak.
+/// "أهدافي": every goal with its streak, as a list or as a calendar that
+/// also holds one-off things and my reminders.
 class GoalsScreen extends StatefulWidget {
   const GoalsScreen({super.key});
 
@@ -20,6 +22,9 @@ class GoalsScreen extends StatefulWidget {
 }
 
 class _GoalsScreenState extends State<GoalsScreen> {
+  bool _calendar = false;
+  DateTime _selected = DateUtils.dateOnly(DateTime.now());
+
   @override
   void initState() {
     super.initState();
@@ -37,13 +42,52 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
     return Scaffold(
       backgroundColor: appColors.scaffoldBackground,
-      appBar: AppBar(title: const Text('أهدافي')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showGoalForm(context),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('هدف جديد'),
+      appBar: AppBar(
+        title: const Text('أهدافي'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    icon: Icon(Icons.view_agenda_rounded, size: 18),
+                    label: Text('القائمة'),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    icon: Icon(Icons.calendar_month_rounded, size: 18),
+                    label: Text('التقويم'),
+                  ),
+                ],
+                selected: {_calendar},
+                onSelectionChanged: (s) => setState(() => _calendar = s.first),
+              ),
+            ),
+          ),
+        ),
       ),
-      body: cubit.state.isEmpty
+      floatingActionButton: _calendar
+          ? FloatingActionButton.extended(
+              onPressed: () => showOneTimeForm(context, _selected),
+              icon: const Icon(Icons.event_available_rounded),
+              label: const Text('حاجة مرة واحدة'),
+            )
+          : FloatingActionButton.extended(
+              onPressed: () => showGoalForm(context),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('هدف جديد'),
+            ),
+      body: _calendar
+          ? GoalsCalendarView(
+              selected: _selected,
+              onSelect: (d) => setState(() => _selected = d),
+            )
+          : cubit.state.isEmpty
           ? EmptyState(
               icon: Icons.local_fire_department_rounded,
               color: appColors.orange,

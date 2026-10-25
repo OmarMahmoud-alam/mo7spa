@@ -17,6 +17,8 @@ Future<void> showReminderForm(
   ReminderModel? reminder,
   String? personId,
   ReminderKind? kind,
+  DateTime? date,
+  ReminderRepeat? repeat,
 }) {
   return showModalBottomSheet(
     context: context,
@@ -31,6 +33,8 @@ Future<void> showReminderForm(
         reminder: reminder,
         initialPersonId: personId,
         initialKind: kind,
+        initialDate: date,
+        initialRepeat: repeat,
       ),
     ),
   );
@@ -40,8 +44,16 @@ class _ReminderForm extends StatefulWidget {
   final ReminderModel? reminder;
   final String? initialPersonId;
   final ReminderKind? initialKind;
+  final DateTime? initialDate;
+  final ReminderRepeat? initialRepeat;
 
-  const _ReminderForm({this.reminder, this.initialPersonId, this.initialKind});
+  const _ReminderForm({
+    this.reminder,
+    this.initialPersonId,
+    this.initialKind,
+    this.initialDate,
+    this.initialRepeat,
+  });
 
   @override
   State<_ReminderForm> createState() => _ReminderFormState();
@@ -65,8 +77,10 @@ class _ReminderFormState extends State<_ReminderForm> {
     super.initState();
     final r = widget.reminder;
     _kind = r?.kind ?? widget.initialKind ?? ReminderKind.bill;
-    _repeat = r?.repeat ?? ReminderRepeat.monthly;
-    _date = r?.dueDate ?? ReminderSchedule.dateOnly(DateTime.now());
+    _repeat = r?.repeat ?? widget.initialRepeat ?? ReminderRepeat.monthly;
+    _date =
+        r?.dueDate ??
+        ReminderSchedule.dateOnly(widget.initialDate ?? DateTime.now());
     _minutes = r?.notifyMinutes ?? 9 * 60;
     _personId = r?.personId ?? widget.initialPersonId;
     _title.text = r?.title ?? '';
