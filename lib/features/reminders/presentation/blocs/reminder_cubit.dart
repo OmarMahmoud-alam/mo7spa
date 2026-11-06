@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import 'package:mo7spa/core/services/reminder_notification_service.dart';
 import 'package:mo7spa/features/accounting/people/data/repositories/person_repository.dart';
+import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
 import 'package:mo7spa/features/reminders/data/reminder_schedule.dart';
 import 'package:mo7spa/features/reminders/data/repositories/reminder_repository.dart';
@@ -44,6 +45,7 @@ class ReminderCubit extends Cubit<List<ReminderModel>> {
     String? personId,
     int? amount,
     String? notes,
+    bool notify = true,
   }) async {
     final isFirst = _repo.getAll().isEmpty;
     final r = ReminderModel(
@@ -58,8 +60,9 @@ class ReminderCubit extends Cubit<List<ReminderModel>> {
       amount: amount,
       notes: (notes?.trim().isEmpty ?? true) ? null : notes!.trim(),
       createdAt: _now(),
+      notify: notify,
     );
-    if (isFirst) await _notifications?.requestPermission();
+    if (isFirst && notify) await _notifications?.requestPermission();
     await _save(r);
     return r;
   }
@@ -80,6 +83,34 @@ class ReminderCubit extends Cubit<List<ReminderModel>> {
   /// Marks done/paid now. Returns the previous version so the UI can undo.
   Future<ReminderModel> markDone(ReminderModel r) async {
     await _save(ReminderSchedule.markDone(r, _now()));
+    return r;
+  }
+
+  /// Marks a bill paid with the expense [t] recorded for it, remembering the
+  /// account and category for next time. Returns the previous version.
+  Future<ReminderModel> markPaid(ReminderModel r, TransactionModel t) async {
+    final done = ReminderSchedule.markDone(r, _now());
+    await _save(
+      done.copyWith(
+        paymentIds: [...r.paymentIds, t.id],
+        accountId: t.fromAccountId,
+        categoryId: t.categoryId,
+        subCategoryId: t.subCategoryId,
+      ),
+    );
+    return r;
+  }
+
+  /// Moves one occurrence to [day]: a one-off gets the new date; a repeating
+  /// reminder is postponed to [day] this time only. Returns the previous
+  /// version so the UI can undo.
+  Future<ReminderModel> moveTo(ReminderModel r, DateTime day) async {
+    final d = ReminderSchedule.dateOnly(day);
+    await _save(
+      r.repeat == ReminderRepeat.once
+          ? r.copyWith(dueDate: d, anchorDay: d.day, clearSnooze: true)
+          : ReminderSchedule.snoozeUntil(r, d),
+    );
     return r;
   }
 

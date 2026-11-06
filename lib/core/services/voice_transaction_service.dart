@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:mo7spa/features/accounting/transactions/data/models/transaction_model.dart';
 import 'package:mo7spa/features/accounting/accounts/data/models/account_model.dart';
@@ -82,28 +83,38 @@ class VoiceTransactionService {
     'ل',
   ];
 
+  void _handleError(SpeechRecognitionError error) {
+    debugPrint('Speech error: ${error.errorMsg}');
+    lastError = error.errorMsg;
+    // Silence or nothing understood just ends the session.
+    const quiet = {'error_no_match', 'error_speech_timeout'};
+    _onStatusChange?.call(
+      quiet.contains(error.errorMsg)
+          ? VoiceInputStatus.idle
+          : VoiceInputStatus.error,
+    );
+  }
+
+  // Without this the UI stays on "listening" after a timeout or stop.
+  void _handleStatus(String status) {
+    if (status == SpeechToText.doneStatus ||
+        status == SpeechToText.notListeningStatus) {
+      _onStatusChange?.call(VoiceInputStatus.idle);
+    }
+  }
+
   /// Initializes the speech-to-text engine.
+  ///
+  /// [SpeechToText] is a singleton that keeps the listeners of its first
+  /// initialize call, so they are pointed at this service again here (each
+  /// screen has its own service).
   Future<bool> initialize() async {
+    _speech.errorListener = _handleError;
+    _speech.statusListener = _handleStatus;
     if (_isInitialized) return true;
     _isInitialized = await _speech.initialize(
-      onError: (error) {
-        debugPrint('Speech error: ${error.errorMsg}');
-        lastError = error.errorMsg;
-        // Silence or nothing understood just ends the session.
-        const quiet = {'error_no_match', 'error_speech_timeout'};
-        _onStatusChange?.call(
-          quiet.contains(error.errorMsg)
-              ? VoiceInputStatus.idle
-              : VoiceInputStatus.error,
-        );
-      },
-      // Without this the UI stays on "listening" after a timeout or stop.
-      onStatus: (status) {
-        if (status == SpeechToText.doneStatus ||
-            status == SpeechToText.notListeningStatus) {
-          _onStatusChange?.call(VoiceInputStatus.idle);
-        }
-      },
+      onError: _handleError,
+      onStatus: _handleStatus,
     );
     return _isInitialized;
   }
@@ -121,13 +132,13 @@ class VoiceTransactionService {
   }) async {
     _onStatusChange = onStatusChange;
     lastError = null;
-    if (!_isInitialized) {
-      final success = await initialize();
-      if (!success) {
-        onStatusChange?.call(VoiceInputStatus.error);
-        return;
-      }
+    if (!await initialize()) {
+      onStatusChange?.call(VoiceInputStatus.error);
+      return;
     }
+    // A session left running by another screen makes Android answer
+    // "error_busy".
+    if (_speech.isListening) await _speech.cancel();
 
     onStatusChange?.call(VoiceInputStatus.listening);
 

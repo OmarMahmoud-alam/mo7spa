@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mo7spa/core/services/voice_transaction_service.dart';
 import 'package:mo7spa/core/style/app_theme.dart';
 import 'package:mo7spa/core/style/font_styles.dart';
 import 'package:mo7spa/core/widgets/ui/app_ui.dart';
@@ -8,6 +9,7 @@ import 'package:mo7spa/features/accounting/people/presentation/blocs/people_cubi
 import 'package:mo7spa/features/accounting/people/presentation/widgets/person_picker_field.dart';
 import 'package:mo7spa/features/reminders/data/models/reminder_model.dart';
 import 'package:mo7spa/features/reminders/data/reminder_schedule.dart';
+import 'package:mo7spa/features/reminders/data/reminder_voice_parser.dart';
 import 'package:mo7spa/features/reminders/presentation/blocs/reminder_cubit.dart';
 import 'package:mo7spa/features/reminders/presentation/widgets/reminder_ui.dart';
 
@@ -19,6 +21,7 @@ Future<void> showReminderForm(
   ReminderKind? kind,
   DateTime? date,
   ReminderRepeat? repeat,
+  bool listen = false,
 }) {
   return showModalBottomSheet(
     context: context,
@@ -35,6 +38,7 @@ Future<void> showReminderForm(
         initialKind: kind,
         initialDate: date,
         initialRepeat: repeat,
+        listenOnOpen: listen,
       ),
     ),
   );
@@ -47,12 +51,16 @@ class _ReminderForm extends StatefulWidget {
   final DateTime? initialDate;
   final ReminderRepeat? initialRepeat;
 
+  /// Starts the microphone as soon as the sheet opens.
+  final bool listenOnOpen;
+
   const _ReminderForm({
     this.reminder,
     this.initialPersonId,
     this.initialKind,
     this.initialDate,
     this.initialRepeat,
+    this.listenOnOpen = false,
   });
 
   @override
@@ -69,6 +77,11 @@ class _ReminderFormState extends State<_ReminderForm> {
   final _amount = TextEditingController();
   final _notes = TextEditingController();
   bool _saving = false;
+  bool _notify = true;
+  final _voice = VoiceTransactionService();
+  VoiceInputStatus _voiceStatus = VoiceInputStatus.idle;
+  String _heard = '';
+  String? _voiceError;
 
   bool get _isEdit => widget.reminder != null;
 
@@ -86,6 +99,52 @@ class _ReminderFormState extends State<_ReminderForm> {
     _title.text = r?.title ?? '';
     _amount.text = r?.amount == null ? '' : (r!.amount! / 100).toString();
     _notes.text = r?.notes ?? '';
+    _notify = r?.notify ?? true;
+    if (widget.listenOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toggleVoice());
+    }
+  }
+
+  Future<void> _toggleVoice() async {
+    if (_voiceStatus == VoiceInputStatus.listening) {
+      await _voice.stopListening();
+      return;
+    }
+    setState(() {
+      _heard = '';
+      _voiceError = null;
+    });
+    await _voice.startListening(
+      onResult: (text, isFinal) {
+        if (!mounted) return;
+        setState(() => _heard = text);
+        if (isFinal && text.trim().isNotEmpty) _applyVoice(text);
+      },
+      onStatusChange: (s) {
+        if (!mounted) return;
+        // Shown in the bar: a snackbar would sit behind this sheet.
+        setState(() {
+          _voiceStatus = s;
+          if (s == VoiceInputStatus.error) _voiceError = _voice.errorText;
+        });
+      },
+    );
+  }
+
+  void _applyVoice(String text) {
+    final v = ReminderVoiceParser.parse(text, DateTime.now());
+    setState(() {
+      if (v.kind != null && v.kind != ReminderKind.birthday) _kind = v.kind!;
+      if (v.title != null) _title.text = v.title!;
+      if (v.date != null) _date = v.date!;
+      if (v.minutes != null) _minutes = v.minutes!;
+      if (v.repeat != null && _kind != ReminderKind.birthday) {
+        _repeat = v.repeat!;
+      }
+      if (v.amount != null && _kind == ReminderKind.bill) {
+        _amount.text = (v.amount! / 100).toStringAsFixed(0);
+      }
+    });
   }
 
   @override
@@ -93,6 +152,7 @@ class _ReminderFormState extends State<_ReminderForm> {
     _title.dispose();
     _amount.dispose();
     _notes.dispose();
+    _voice.dispose();
     super.dispose();
   }
 
@@ -176,6 +236,7 @@ class _ReminderFormState extends State<_ReminderForm> {
         personId: _personId,
         amount: amount,
         notes: _notes.text,
+        notify: _notify,
       );
     } else {
       await cubit.update(
@@ -191,6 +252,7 @@ class _ReminderFormState extends State<_ReminderForm> {
           clearAmount: amount == null,
           notes: _notes.text.trim(),
           isActive: true,
+          notify: _notify,
           clearSnooze: !ReminderSchedule.dateOnly(
             _date,
           ).isAtSameMomentAs(existing.dueDate),
@@ -222,6 +284,13 @@ class _ReminderFormState extends State<_ReminderForm> {
           children: [
             const SheetHandle(),
             SheetHeader(_isEdit ? 'تعديل التذكير' : 'تذكير جديد'),
+            const SizedBox(height: 12),
+            _VoiceBar(
+              listening: _voiceStatus == VoiceInputStatus.listening,
+              heard: _heard,
+              error: _voiceError,
+              onTap: _toggleVoice,
+            ),
             const SizedBox(height: 16),
             SegmentedButton<ReminderKind>(
               showSelectedIcon: false,
@@ -310,16 +379,37 @@ class _ReminderFormState extends State<_ReminderForm> {
                     onTap: _pickDate,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _PickerTile(
-                    icon: Icons.schedule_rounded,
-                    label: 'وقت التنبيه',
-                    value: ReminderText.time(_minutes),
-                    onTap: _pickTime,
+                if (_notify) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _PickerTile(
+                      icon: Icons.schedule_rounded,
+                      label: 'وقت التنبيه',
+                      value: ReminderText.time(_minutes),
+                      onTap: _pickTime,
+                    ),
                   ),
-                ),
+                ],
               ],
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _notify,
+              onChanged: (v) => setState(() => _notify = v),
+              title: Text(
+                'نبهني في الميعاد',
+                style: TextStyles.font14BlackBold.copyWith(
+                  color: appColors.textPrimary,
+                ),
+              ),
+              subtitle: Text(
+                _notify
+                    ? 'هيجيلك إشعار في الوقت ده'
+                    : 'مهمة من غير إشعار، بتظهر في التقويم بس',
+                style: TextStyles.font12BlackLight.copyWith(
+                  color: appColors.textSecondary,
+                ),
+              ),
             ),
             if (_kind != ReminderKind.birthday) ...[
               const SizedBox(height: 18),
@@ -344,7 +434,7 @@ class _ReminderFormState extends State<_ReminderForm> {
             ],
             if (_kind == ReminderKind.bill) ...[
               const SizedBox(height: 18),
-              _Label('المبلغ (اختياري — للعرض بس، مش بيتخصم)'),
+              _Label('المبلغ (اختياري) — لما تدفعها تقدر تسجلها مصروف'),
               TextField(
                 controller: _amount,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -372,6 +462,60 @@ class _ReminderFormState extends State<_ReminderForm> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "قول اللي عايزه" microphone row; shows what was heard while listening.
+class _VoiceBar extends StatelessWidget {
+  final bool listening;
+  final String heard;
+  final String? error;
+  final VoidCallback onTap;
+
+  const _VoiceBar({
+    required this.listening,
+    required this.heard,
+    required this.onTap,
+    this.error,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = listening ? appColors.error : appColors.primary;
+    return AppCard(
+      radius: 14,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Icon(
+            listening ? Icons.stop_circle_rounded : Icons.mic_rounded,
+            color: color,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              error ??
+                  (heard.isNotEmpty
+                      ? heard
+                      : listening
+                      ? 'سامعك…'
+                      : 'قول اللي عايزه: "فكرني بكشف الدكتور الخميس الساعة 5"'),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyles.font12BlackLight.copyWith(
+                color: error != null
+                    ? appColors.error
+                    : heard.isNotEmpty
+                    ? appColors.textPrimary
+                    : appColors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

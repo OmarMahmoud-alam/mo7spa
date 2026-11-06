@@ -21,10 +21,12 @@ import 'package:mo7spa/features/budgets/presentation/screens/budgets_screen.dart
 class AppNavigator {
   AppNavigator._();
 
-  static Future<void> transactionForm(
+  /// Returns the saved transaction (null when the form was closed).
+  static Future<TransactionModel?> transactionForm(
     BuildContext context,
-    TransactionType type,
-  ) {
+    TransactionType type, {
+    TransactionModel? draft,
+  }) {
     // App links (home widget) open this above the dashboard, where no
     // PoolsBloc is provided; give the form its own then.
     PoolsBloc? pools;
@@ -33,7 +35,7 @@ class AppNavigator {
     } on ProviderNotFoundException {
       pools = null;
     }
-    return Navigator.push(
+    return Navigator.push<TransactionModel>(
       context,
       MaterialPageRoute(
         builder: (_) => MultiBlocProvider(
@@ -48,7 +50,7 @@ class AppNavigator {
                 create: (_) => locator<PoolsBloc>()..add(const LoadPools()),
               ),
           ],
-          child: TransactionFormScreen(initialType: type),
+          child: TransactionFormScreen(initialType: type, draft: draft),
         ),
       ),
     );

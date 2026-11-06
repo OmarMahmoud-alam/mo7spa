@@ -72,10 +72,24 @@ class _GoalsScreenState extends State<GoalsScreen> {
         ),
       ),
       floatingActionButton: _calendar
-          ? FloatingActionButton.extended(
-              onPressed: () => showOneTimeForm(context, _selected),
-              icon: const Icon(Icons.event_available_rounded),
-              label: const Text('حاجة مرة واحدة'),
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'goals_voice',
+                  tooltip: 'ضيف بصوتك',
+                  onPressed: () =>
+                      showOneTimeForm(context, _selected, listen: true),
+                  child: const Icon(Icons.mic_rounded),
+                ),
+                const SizedBox(width: 10),
+                FloatingActionButton.extended(
+                  heroTag: 'goals_add_once',
+                  onPressed: () => showOneTimeForm(context, _selected),
+                  icon: const Icon(Icons.event_available_rounded),
+                  label: const Text('حاجة مرة واحدة'),
+                ),
+              ],
             )
           : FloatingActionButton.extended(
               onPressed: () => showGoalForm(context),

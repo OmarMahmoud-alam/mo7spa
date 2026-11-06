@@ -1,5 +1,6 @@
 // Which goals and reminders the goals calendar puts on each day.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mo7spa/features/accounting/gameya/data/models/gameya_model.dart';
 import 'package:mo7spa/features/goals/data/goal_agenda.dart';
 import 'package:mo7spa/features/goals/data/goal_streak.dart';
 import 'package:mo7spa/features/goals/data/models/goal_model.dart';
@@ -152,5 +153,72 @@ void main() {
     expect(a[k(10, 22)]!.goals, hasLength(1));
     expect(a[k(10, 22)]!.reminders, hasLength(1));
     expect(a[k(10, 23)]!.reminders, isEmpty);
+  });
+
+  group('gameya and money', () {
+    final g = GameyaModel(
+      id: 'gm',
+      name: 'الشغل',
+      totalAmount: 600000,
+      durationMonths: 6,
+      startDate: DateTime(2026, 8, 31),
+      createdAt: DateTime(2026, 8, 1),
+      myTurn: 4,
+    );
+
+    test('payments fall monthly on the start day, clamped', () {
+      final m = GoalAgenda.gameyaMonths(
+        (gameya: g, paid: 2, received: false),
+        d(9, 1),
+        d(12, 31),
+      );
+      final pays = m.where((e) => !e.income).toList();
+      expect(
+        [for (final e in pays) e.date],
+        [d(9, 30), d(10, 31), d(11, 30), d(12, 31)],
+      );
+      expect([for (final e in pays) e.done], [true, false, false, false]);
+      expect(pays.first.amount, 100000);
+      final income = m.singleWhere((e) => e.income);
+      expect(income.date, d(11, 30));
+      expect(income.amount, 600000);
+      expect(income.done, isFalse);
+    });
+
+    test('a finished or inactive gameya adds nothing', () {
+      final off = g.copyWith(isActive: false);
+      expect(
+        GoalAgenda.gameyaMonths(
+          (gameya: off, paid: 0, received: false),
+          d(1, 1),
+          d(12, 31),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('a day sums bills and gameya payments, not income', () {
+      final bill = ReminderModel(
+        id: 'b',
+        title: 'الكهربا',
+        kind: ReminderKind.bill,
+        repeat: ReminderRepeat.once,
+        dueDate: d(11, 30),
+        anchorDay: 30,
+        createdAt: d(10, 1),
+        amount: 25000,
+      );
+      final a = GoalAgenda.build(
+        goals: const [],
+        reminders: [bill],
+        gameyas: [(gameya: g, paid: 3, received: false)],
+        from: d(11, 1),
+        to: d(11, 30),
+      );
+      final day = a[k(11, 30)]!;
+      expect(day.money, hasLength(2));
+      // Month 4 not paid yet (3 paid) + the bill; the income doesn't count.
+      expect(day.toPay, (paid: 0, due: 125000));
+    });
   });
 }

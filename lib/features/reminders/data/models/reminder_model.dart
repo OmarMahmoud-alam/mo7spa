@@ -34,6 +34,17 @@ class ReminderModel extends Equatable {
   final DateTime? snoozedUntil;
   final DateTime createdAt;
 
+  /// False for a plain task: it shows on the calendar but never notifies.
+  final bool notify;
+
+  /// Expenses recorded when this bill was marked paid (transaction ids).
+  final List<String> paymentIds;
+
+  /// Account and category of the last recorded payment, to prefill the next.
+  final String? accountId;
+  final String? categoryId;
+  final String? subCategoryId;
+
   const ReminderModel({
     required this.id,
     required this.title,
@@ -49,6 +60,11 @@ class ReminderModel extends Equatable {
     this.isActive = true,
     this.doneHistory = const [],
     this.snoozedUntil,
+    this.notify = true,
+    this.paymentIds = const [],
+    this.accountId,
+    this.categoryId,
+    this.subCategoryId,
   });
 
   DateTime? get lastDoneAt => doneHistory.isEmpty ? null : doneHistory.last;
@@ -72,6 +88,11 @@ class ReminderModel extends Equatable {
     List<DateTime>? doneHistory,
     DateTime? snoozedUntil,
     bool clearSnooze = false,
+    bool? notify,
+    List<String>? paymentIds,
+    String? accountId,
+    String? categoryId,
+    String? subCategoryId,
   }) {
     return ReminderModel(
       id: id,
@@ -88,6 +109,11 @@ class ReminderModel extends Equatable {
       doneHistory: doneHistory ?? this.doneHistory,
       snoozedUntil: clearSnooze ? null : (snoozedUntil ?? this.snoozedUntil),
       createdAt: createdAt,
+      notify: notify ?? this.notify,
+      paymentIds: paymentIds ?? this.paymentIds,
+      accountId: accountId ?? this.accountId,
+      categoryId: categoryId ?? this.categoryId,
+      subCategoryId: subCategoryId ?? this.subCategoryId,
     );
   }
 
@@ -107,6 +133,11 @@ class ReminderModel extends Equatable {
     doneHistory,
     snoozedUntil,
     createdAt,
+    notify,
+    paymentIds,
+    accountId,
+    categoryId,
+    subCategoryId,
   ];
 
   factory ReminderModel.fromJson(Map<String, dynamic> json) {
@@ -131,6 +162,14 @@ class ReminderModel extends Equatable {
           ? null
           : DateTime.parse(json['snoozedUntil'] as String),
       createdAt: DateTime.parse(json['createdAt'] as String),
+      notify: json['notify'] as bool? ?? true,
+      paymentIds: [
+        for (final id in (json['paymentIds'] as List? ?? const []))
+          id as String,
+      ],
+      accountId: json['accountId'] as String?,
+      categoryId: json['categoryId'] as String?,
+      subCategoryId: json['subCategoryId'] as String?,
     );
   }
 
@@ -149,6 +188,11 @@ class ReminderModel extends Equatable {
     'doneHistory': [for (final d in doneHistory) d.toIso8601String()],
     'snoozedUntil': snoozedUntil?.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
+    'notify': notify,
+    'paymentIds': paymentIds,
+    'accountId': accountId,
+    'categoryId': categoryId,
+    'subCategoryId': subCategoryId,
   };
 }
 

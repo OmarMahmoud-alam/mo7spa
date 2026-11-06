@@ -37,6 +37,7 @@ class TransactionFormScreen extends StatefulWidget {
     this.initialLoanId,
     this.initialPersonId,
     this.initialTransaction,
+    this.draft,
   });
 
   final TransactionType? initialType;
@@ -45,6 +46,11 @@ class TransactionFormScreen extends StatefulWidget {
 
   /// When set, the form edits this transaction instead of creating one.
   final TransactionModel? initialTransaction;
+
+  /// Prefills a new transaction (e.g. paying a bill reminder). Unlike
+  /// [initialTransaction] it is saved as a new one. A zero amount is left
+  /// empty. The saved transaction is returned when the form pops.
+  final TransactionModel? draft;
 
   @override
   State<TransactionFormScreen> createState() => _TransactionFormScreenState();
@@ -90,7 +96,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     _selectedPersonId = t.personId;
     _noteController.text = t.note ?? '';
     _loanTitleController.text = t.loanTitle ?? '';
-    _amountController.text = (t.amount / 100).toStringAsFixed(2);
+    if (t.amount > 0) {
+      _amountController.text = (t.amount / 100).toStringAsFixed(2);
+    }
     _isExpensePercentage = false;
     if (t.expenseAmount > 0) {
       _expenseController.text = (t.expenseAmount / 100).toStringAsFixed(2);
@@ -121,9 +129,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialTransaction != null) {
-      _prefillFrom(widget.initialTransaction!);
-    }
+    final seed = widget.initialTransaction ?? widget.draft;
+    if (seed != null) _prefillFrom(seed);
     if (widget.initialType != null && !_isEditing) {
       _type = widget.initialType!;
     }
@@ -579,7 +586,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           ? AddTransaction(transaction)
           : UpdateTransaction(transaction),
     );
-    Navigator.pop(context);
+    Navigator.pop(context, transaction);
   }
 
   /// Loans use the picked person; repayments inherit their loan's person.

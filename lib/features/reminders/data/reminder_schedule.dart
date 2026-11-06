@@ -97,9 +97,10 @@ class ReminderSchedule {
     return snoozeUntil(r, DateTime(today.year, today.month, today.day + days));
   }
 
-  /// Moment the notification for [r] should fire (null if inactive).
+  /// Moment the notification for [r] should fire (null if inactive or a
+  /// silent task).
   static DateTime? notifyAt(ReminderModel r) {
-    if (!r.isActive) return null;
+    if (!r.isActive || !r.notify) return null;
     final d = dateOnly(r.effectiveDate);
     return DateTime(
       d.year,

@@ -142,13 +142,21 @@ class _ReminderDetails extends StatelessWidget {
                 _InfoRow(
                   Icons.schedule_rounded,
                   'وقت التنبيه',
-                  ReminderText.time(r.notifyMinutes),
+                  r.notify
+                      ? ReminderText.time(r.notifyMinutes)
+                      : 'من غير تنبيه',
                 ),
                 if (r.amount != null)
                   _InfoRow(
                     Icons.payments_outlined,
                     'المبلغ',
                     '${MoneyFormat.decimal(r.amount! / 100)} ج.م',
+                  ),
+                if (r.paymentIds.isNotEmpty)
+                  _InfoRow(
+                    Icons.receipt_long_rounded,
+                    'اتسجلت مصروف',
+                    '${r.paymentIds.length} مرة',
                   ),
                 if (r.notes != null && r.notes!.isNotEmpty)
                   _InfoRow(Icons.notes_rounded, 'ملاحظات', r.notes!),

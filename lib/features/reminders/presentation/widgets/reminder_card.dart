@@ -38,6 +38,7 @@ class ReminderCard extends StatelessWidget {
     final meta = <String>[
       if (showPerson) person?.name ?? 'أنا',
       r.repeat.label,
+      if (!r.notify) 'من غير تنبيه',
       if (r.amount != null) '${MoneyFormat.decimal(r.amount! / 100)} ج.م',
     ];
 
